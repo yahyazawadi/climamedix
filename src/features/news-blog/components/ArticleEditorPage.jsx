@@ -3,7 +3,7 @@ import { RichTextEditor } from '../../shared/components/RichTextEditor';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { uploadFileToR2 } from '../../../utils/s3Client';
 import { supabase } from '../../../utils/supabaseClient';
-import { deleteArticleById } from '../services/articleService';
+import { deleteArticleById, resolveArticleFilter } from '../services/articleService';
 import './ArticleEditorPage.css';
 
 const CATEGORIES = [
@@ -84,9 +84,10 @@ export function ArticleEditorPage({ lang, onNavigate }) {
     if (id) {
       setArticleId(id);
       setIsLoadingArticle(true);
-      supabase.from('news_articles').select('*').eq('id', id).single()
+      resolveArticleFilter(supabase.from('news_articles').select('*'), id).single()
         .then(({ data, error }) => {
           if (!error && data) {
+            setArticleId(data.id);
             setExistingArticle(data);
             setForm({
               title_ar: data.title_ar || '',

@@ -6,6 +6,7 @@ import { AmbientParticles } from '../../shared/components/AmbientParticles';
 import { ShareActionButtons } from '../../shared/components/ShareActionButtons';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { formatArticleContent } from '../../../utils/contentFormatter';
+import { resolveArticleFilter, toShortArticleId } from '../services/articleService';
 import 'react-quill/dist/quill.snow.css';
 
 export function ArticleReaderPage({ lang, onNavigate }) {
@@ -30,11 +31,12 @@ export function ArticleReaderPage({ lang, onNavigate }) {
           return;
         }
 
-        const { data, error } = await supabase
-          .from('news_articles_accessible')
-          .select('*')
-          .eq('id', articleId)
-          .single();
+        const { data, error } = await resolveArticleFilter(
+          supabase
+            .from('news_articles_accessible')
+            .select('*'),
+          articleId
+        ).single();
 
         if (error) throw error;
         if (!data) {
@@ -58,13 +60,13 @@ export function ArticleReaderPage({ lang, onNavigate }) {
             const { data: reaction } = await supabase
               .from('article_reactions')
               .select('user_id')
-              .eq('article_id', articleId)
+              .eq('article_id', data.id)
               .eq('user_id', user.id)
               .single();
             if (reaction) userLiked = true;
           }
 
-          supabase.rpc('increment_article_view', { article_id: articleId }).then();
+          supabase.rpc('increment_article_view', { article_id: data.id }).then();
 
           setArticle({ 
             ...data, 
@@ -256,7 +258,7 @@ export function ArticleReaderPage({ lang, onNavigate }) {
                   onEdit={
                     (hasPermission?.('manage:any_article') ||
                     (hasPermission?.('write:articles') && user?.id === article.created_by))
-                      ? () => onNavigate('write-article', `id=${article.id}`)
+                      ? () => onNavigate('write-article', `id=${toShortArticleId(article.id)}`)
                       : undefined
                   }
                 />

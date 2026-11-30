@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/preact';
 import { ArticleEditorPage } from '../features/news-blog/components/ArticleEditorPage';
 import { NewsFeed } from '../features/news-blog/components/NewsFeed';
 import { evaluatePermission } from '../features/auth/hooks/useAuth';
+import { toShortArticleId, resolveArticleFilter } from '../features/news-blog/services/articleService';
 
 const SHAZA_USER = {
   id: '9ea2b099-4f12-4d16-8ca3-9b5b99865b7d',
@@ -212,5 +213,25 @@ describe('Shaza Alsoufi (shazabusiness0@gmail.com) Article Writing, Date & Delet
     );
     expect(screen.queryByRole('button', { name: /كتابة مقال جديد/i })).toBeNull();
     expect(screen.queryAllByRole('button', { name: /حذف المقال/i })).toHaveLength(0);
+  });
+
+  it('shortens UUIDs to 7 chars and resolves 7-char hex prefixes to UUID range queries', () => {
+    expect(toShortArticleId('95ce5bad-8ef0-407d-9b7f-4011d61d3573')).toBe('95ce5ba');
+    expect(toShortArticleId('art-123')).toBe('art-123');
+
+    const mockChain = {
+      gte: vi.fn().mockReturnThis(),
+      lte: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+    };
+
+    resolveArticleFilter(mockChain, '95ce5ba');
+    expect(mockChain.gte).toHaveBeenCalledWith('id', '95ce5ba0-0000-0000-0000-000000000000');
+    expect(mockChain.lte).toHaveBeenCalledWith('id', '95ce5baf-ffff-ffff-ffff-ffffffffffff');
+    expect(mockChain.limit).toHaveBeenCalledWith(1);
+
+    resolveArticleFilter(mockChain, '95ce5bad-8ef0-407d-9b7f-4011d61d3573');
+    expect(mockChain.eq).toHaveBeenCalledWith('id', '95ce5bad-8ef0-407d-9b7f-4011d61d3573');
   });
 });

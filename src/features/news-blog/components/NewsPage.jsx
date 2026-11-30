@@ -4,7 +4,7 @@ import { supabase } from '../../../utils/supabaseClient';
 import { NewsFeed } from './NewsFeed';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { extractSnippet } from '../../../utils/contentFormatter';
-import { deleteArticleById } from '../services/articleService';
+import { deleteArticleById, toShortArticleId } from '../services/articleService';
 
 // Lazy-load the heavy Mapbox-based news map. An IntersectionObserver will
 // mount it only when scrolled into view and unmount (freeing WebGL GPU RAM)
@@ -184,8 +184,8 @@ export function NewsPage({ lang, onNavigate }) {
           <NewsFeed 
             articles={articles} 
             lang={lang}
-            onReadArticle={(article) => onNavigate('article', article.id)} 
-            onEditArticle={(article) => onNavigate('write-article', `id=${article.id}`)}
+            onReadArticle={(article) => onNavigate('article', toShortArticleId(article.id))} 
+            onEditArticle={(article) => onNavigate('write-article', `id=${toShortArticleId(article.id)}`)}
             onCreateArticle={() => onNavigate('write-article')}
             onDeleteArticle={handleDeleteArticle}
             user={user}

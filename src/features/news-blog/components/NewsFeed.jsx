@@ -53,6 +53,8 @@ export function NewsFeed({
   categories, 
   onReadArticle, 
   onEditArticle, 
+  onCreateArticle,
+  onDeleteArticle,
   user, 
   hasPermission, 
   lang = 'ar', 
@@ -60,6 +62,9 @@ export function NewsFeed({
   horizontalScroll = false 
 }) {
   const isRtl = lang === 'ar';
+  const canCreateArticle = Boolean(
+    onCreateArticle && (hasPermission?.('write:articles') || hasPermission?.('manage:any_article'))
+  );
   const [activeCategory, setActiveCategory] = useState('الكل');
   const [searchQuery, setSearchQuery] = useState('');
   const feedRef = useRef(null);
@@ -259,7 +264,7 @@ export function NewsFeed({
           </div>
 
           {/* Dynamically generated Category Filter Chips */}
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center' }}>
             {categoryList.map(catKey => {
               const label = KNOWN_CATEGORIES[catKey]?.[lang] || catKey;
               const isActive = activeCategory === catKey;
@@ -274,6 +279,32 @@ export function NewsFeed({
                 </button>
               );
             })}
+            {canCreateArticle && (
+              <button
+                onClick={onCreateArticle}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: '#15b47a',
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '8px 18px',
+                  borderRadius: '20px',
+                  cursor: 'pointer',
+                  fontSize: '13.5px',
+                  fontWeight: 'bold',
+                  fontFamily: isRtl ? 'Tajawal, sans-serif' : 'Outfit, sans-serif',
+                  boxShadow: '0 2px 8px rgba(21, 180, 122, 0.25)',
+                }}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                {isRtl ? 'كتابة مقال جديد' : 'Write New Article'}
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -286,6 +317,7 @@ export function NewsFeed({
             lang={lang}
             onClick={() => onReadArticle(art)}
             onEdit={() => onEditArticle?.(art)}
+            onDelete={onDeleteArticle ? () => onDeleteArticle(art) : undefined}
             canEdit={
               // manage:any_article = can edit ALL articles
               hasPermission?.('manage:any_article') ||

@@ -3,6 +3,7 @@ import { RichTextEditor } from '../../shared/components/RichTextEditor';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { uploadFileToR2 } from '../../../utils/s3Client';
 import { supabase } from '../../../utils/supabaseClient';
+import { deleteArticleById } from '../services/articleService';
 import './ArticleEditorPage.css';
 
 const CATEGORIES = [
@@ -44,10 +45,13 @@ export function ArticleEditorPage({ lang, onNavigate }) {
   const { user, userProfile, hasPermission, authLoading } = useAuth();
   const thumbnailInputRef = useRef(null);
 
+  const todayDateStr = new Date().toISOString().split('T')[0];
+
   const [form, setForm] = useState({
     title_ar: '', title_en: '',
     category: 'climate_health',
     author_name: '',
+    published_at: todayDateStr,
     teaser_permission_key: 'view:public_content',
     full_access_permission_key: 'view:free_content',
   });
@@ -89,6 +93,7 @@ export function ArticleEditorPage({ lang, onNavigate }) {
               title_en: data.title_en || '',
               category: data.category || 'climate_health',
               author_name: data.author_name || '',
+              published_at: data.published_at ? new Date(data.published_at).toISOString().split('T')[0] : todayDateStr,
               teaser_permission_key: data.teaser_permission_key || 'view:public_content',
               full_access_permission_key: data.full_access_permission_key || 'view:free_content',
             });
@@ -108,11 +113,11 @@ export function ArticleEditorPage({ lang, onNavigate }) {
   const canManageAny = hasPermission && hasPermission('manage:any_article');
   
   const canEditThis = articleId 
-    // manage:any_article = edit anything
+    // manage:any_article = edit/delete anything
     ? (canManageAny || 
-      // write:articles + own article = edit own only
+      // write:articles + own article = edit/delete own only
       (canWrite && existingArticle && user && existingArticle.created_by === user.id))
-    : canWrite;
+    : (canWrite || canManageAny);
 
   const applyThumbnailFile = async (file) => {
     if (!file || !file.type.startsWith('image/')) return;
@@ -185,6 +190,7 @@ export function ArticleEditorPage({ lang, onNavigate }) {
 
       const payload = {
         ...form,
+        published_at: form.published_at ? new Date(`${form.published_at}T12:00:00Z`).toISOString() : new Date().toISOString(),
         content_ar: finalContent,
         content_en: finalContent,
         cover_image: coverImageUrl,
@@ -205,6 +211,25 @@ export function ArticleEditorPage({ lang, onNavigate }) {
       setTimeout(() => { setSaveSuccess(false); onNavigate?.('news'); }, 2000);
     } catch (err) {
       setSaveError(err.message || 'Save failed');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!articleId || !canEditThis) return;
+    const confirmed = window.confirm(
+      isRtl ? 'هل أنت متأكد من حذف هذا المقال نهائياً؟' : 'Are you sure you want to permanently delete this article?'
+    );
+    if (!confirmed) return;
+
+    setSaving(true);
+    setSaveError('');
+    try {
+      await deleteArticleById(articleId);
+      onNavigate?.('news');
+    } catch (err) {
+      setSaveError(err.message || (isRtl ? 'فشل حذف المقال' : 'Delete failed'));
     } finally {
       setSaving(false);
     }
@@ -308,6 +333,13 @@ export function ArticleEditorPage({ lang, onNavigate }) {
             <select className="aep-select" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>
               {CATEGORIES.map(c => <option key={c.value} value={c.value}>{isRtl ? c.ar : c.en}</option>)}
             </select>
+            <label className="aep-label" style={{ marginTop: '14px' }}>{isRtl ? 'تاريخ النشر' : 'Publish Date'}</label>
+            <input
+              type="date"
+              className="aep-input"
+              value={form.published_at}
+              onChange={e => setForm({ ...form, published_at: e.target.value })}
+            />
             <label className="aep-label" style={{ marginTop: '14px' }}>{isRtl ? 'بيانات الكاتب' : 'Author Details'}</label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '6px' }}>
               {userProfile?.avatar_url ? (
@@ -345,6 +377,16 @@ export function ArticleEditorPage({ lang, onNavigate }) {
             {(saving || uploadingMedia) ? <span className="aep-spinner" /> : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>}
             {articleId ? (isRtl ? 'حفظ التعديلات' : 'Save Changes') : (isRtl ? 'نشر المقال' : 'Publish Article')}
           </button>
+          {articleId && canEditThis && (
+            <button
+              className="aep-btn-secondary"
+              style={{ color: '#dc2626', borderColor: 'rgba(220, 38, 38, 0.35)' }}
+              disabled={saving || uploadingMedia}
+              onClick={handleDelete}
+            >
+              {isRtl ? 'حذف المقال' : 'Delete Article'}
+            </button>
+          )}
           <button className="aep-btn-secondary" disabled={saving || uploadingMedia} onClick={() => onNavigate?.('news-blog')}>
             {isRtl ? 'إلغاء' : 'Cancel'}
           </button>

@@ -4,6 +4,7 @@ import { supabase } from '../../../utils/supabaseClient';
 import { NewsFeed } from './NewsFeed';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { extractSnippet } from '../../../utils/contentFormatter';
+import { deleteArticleById } from '../services/articleService';
 
 // Lazy-load the heavy Mapbox-based news map. An IntersectionObserver will
 // mount it only when scrolled into view and unmount (freeing WebGL GPU RAM)
@@ -91,6 +92,29 @@ export function NewsPage({ lang, onNavigate }) {
     fetchArticles();
   }, [lang]);
 
+  const handleDeleteArticle = async (article) => {
+    if (!article?.id) return;
+    const canDelete =
+      hasPermission?.('manage:any_article') ||
+      (hasPermission?.('write:articles') && user && user.id === article.created_by);
+    if (!canDelete) return;
+
+    const confirmed = window.confirm(
+      lang === 'ar'
+        ? `هل أنت متأكد من حذف المقال "${article.title || ''}" نهائياً؟`
+        : `Are you sure you want to permanently delete "${article.title || ''}"?`
+    );
+    if (!confirmed) return;
+
+    try {
+      await deleteArticleById(article.id);
+      setArticles(prev => prev.filter(a => a.id !== article.id));
+    } catch (err) {
+      console.error('Error deleting article:', err);
+      alert(lang === 'ar' ? 'حدث خطأ أثناء حذف المقال.' : 'Failed to delete article.');
+    }
+  };
+
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f8fafc' }}>
       
@@ -162,6 +186,8 @@ export function NewsPage({ lang, onNavigate }) {
             lang={lang}
             onReadArticle={(article) => onNavigate('article', article.id)} 
             onEditArticle={(article) => onNavigate('write-article', `id=${article.id}`)}
+            onCreateArticle={() => onNavigate('write-article')}
+            onDeleteArticle={handleDeleteArticle}
             user={user}
             hasPermission={hasPermission}
           />

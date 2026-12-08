@@ -819,7 +819,7 @@ describe('Suite 33: Header & Navigation Matrix Test Suite', () => {
       render(
         <Header
           user={{ id: 'usr-admin', email: 'admin@climamedix.org' }}
-          userProfile={{ full_name: 'مدير عام', role: 'admin' }}
+          userProfile={{ full_name: 'مدير عام', role: 'superadmin' }}
           lang="ar"
           currentView="home"
           onNavigate={onNavigate}
@@ -896,7 +896,7 @@ describe('Suite 33: Header & Navigation Matrix Test Suite', () => {
       render(
         <Header
           user={{ id: 'usr-admin', email: 'admin@climamedix.org' }}
-          userProfile={{ full_name: 'مدير عام', role: 'admin' }}
+          userProfile={{ full_name: 'مدير عام', role: 'superadmin' }}
           lang="ar"
           currentView="home"
           onNavigate={onNavigate}

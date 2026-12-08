@@ -15,7 +15,8 @@ const EXPECTED_PERMISSIONS = {
     'view:public_content', 'view:free_content', 'view:all_courses', 'view:all_articles', 'view:all_research',
     'write:articles', 'manage:any_course', 'manage:courses', 'manage:any_article', 'manage:any_publication',
     'write:research', 'approve:users', 'issue:certs', 'review:posts', 'write:opportunities', 'manage:any_opportunity',
-    'write:events', 'manage:any_event', 'write:courses', 'view:join_requests', 'edit:news_map', 'manage:slider'
+    'write:events', 'manage:any_event', 'write:courses', 'view:join_requests', 'edit:news_map', 'manage:slider',
+    'manage:network', 'review:network_content'
   ],
   superadmin: ALL_SYSTEM_PERMISSIONS
 };

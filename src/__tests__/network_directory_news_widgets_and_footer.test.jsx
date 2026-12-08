@@ -386,7 +386,7 @@ describe('Suite 32: Network Directory, Widgets, News, Footer & Admin LMS Service
 
       expect(screen.getByText('الأخبار والمدونة')).toBeInTheDocument();
       expect(screen.getByText(/اكتشف أحدث المقالات والأبحاث والفرص/i)).toBeInTheDocument();
-      expect(screen.getByTestId('news-map')).toBeInTheDocument();
+      expect(await screen.findByTestId('news-map')).toBeInTheDocument();
     });
 
     it('NewsPage renders hero header and subtitle in English when lang is en', async () => {

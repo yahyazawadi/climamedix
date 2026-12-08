@@ -520,7 +520,8 @@ describe('Crucial Content Uploads, Viewing & Permission Enforcement Matrix (18 T
 
       const { unmount } = render(<ArticleReaderPage lang="ar" onNavigate={vi.fn()} />);
       await waitFor(() => {
-        expect(screen.queryByText('تعديل')).toBeNull();
+        expect(screen.getByText('مقال تحت الاختبار')).toBeInTheDocument();
+        expect(screen.queryByTitle('تعديل المقال')).toBeNull();
       });
       unmount();
 
@@ -533,7 +534,7 @@ describe('Crucial Content Uploads, Viewing & Permission Enforcement Matrix (18 T
 
       render(<ArticleReaderPage lang="ar" onNavigate={vi.fn()} />);
       await waitFor(() => {
-        expect(screen.getByText('تعديل')).toBeInTheDocument();
+        expect(screen.getByTitle('تعديل المقال')).toBeInTheDocument();
       });
 
       window.history.pushState({}, '', '/');

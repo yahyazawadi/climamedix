@@ -1,7 +1,7 @@
 {
-  "scannedAt": "2026-10-31T18:54:39.946Z",
+  "scannedAt": "2026-12-08T14:44:31.375Z",
   "totalAssets": 67,
-  "totalReferences": 101,
+  "totalReferences": 102,
   "assets": [
     {
       "name": "icon_calendar.svg",
@@ -27,7 +27,7 @@
         },
         {
           "file": "src/features/news-blog/components/ArticleReaderPage.jsx",
-          "line": 226,
+          "line": 228,
           "snippet": "<line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"></line>",
           "matchType": "inline-clone"
         },
@@ -51,7 +51,7 @@
         },
         {
           "file": "src/features/news-blog/components/ArticleReaderPage.jsx",
-          "line": 227,
+          "line": 229,
           "snippet": "<line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"></line>",
           "matchType": "inline-clone"
         },
@@ -75,7 +75,7 @@
         },
         {
           "file": "src/features/news-blog/components/ArticleReaderPage.jsx",
-          "line": 228,
+          "line": 230,
           "snippet": "<line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"></line>",
           "matchType": "inline-clone"
         },
@@ -135,7 +135,7 @@
         },
         {
           "file": "src/features/news-blog/components/ArticleEditorPage.jsx",
-          "line": 345,
+          "line": 378,
           "snippet": "{(saving || uploadingMedia) ? <span className=\"aep-spinner\" /> : <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"",
           "matchType": "inline-clone"
         },
@@ -585,7 +585,7 @@
         },
         {
           "file": "src/features/main/components/Header.jsx",
-          "line": 14,
+          "line": 15,
           "snippet": "import iconCommunity from '../../../assets/icons/icon_community.svg'",
           "matchType": "file"
         }
@@ -675,7 +675,7 @@
       "references": [
         {
           "file": "src/features/main/components/Header.jsx",
-          "line": 13,
+          "line": 14,
           "snippet": "import iconGlobe from '../../../assets/icons/asset_1_globe.svg'",
           "matchType": "file"
         }
@@ -693,7 +693,7 @@
       "references": [
         {
           "file": "src/features/main/components/Header.jsx",
-          "line": 10,
+          "line": 11,
           "snippet": "import iconOpportunities from '../../../assets/icons/asset_2_opportunities.svg'",
           "matchType": "file"
         }
@@ -880,6 +880,24 @@
       ]
     },
     {
+      "name": "icon_globe.svg",
+      "path": "src/assets/icons/icon_globe.svg",
+      "ext": "svg",
+      "type": "svg",
+      "sizeBytes": 4375,
+      "directReferencesCount": 1,
+      "inlineReferencesCount": 0,
+      "referencesCount": 1,
+      "references": [
+        {
+          "file": "src/features/main/components/Header.jsx",
+          "line": 10,
+          "snippet": "import iconNetwork from '../../../assets/icons/icon_globe.svg'",
+          "matchType": "file"
+        }
+      ]
+    },
+    {
       "name": "icon_home.svg",
       "path": "src/assets/icons/icon_home.svg",
       "ext": "svg",
@@ -927,7 +945,7 @@
       "references": [
         {
           "file": "src/features/main/components/Header.jsx",
-          "line": 12,
+          "line": 13,
           "snippet": "import iconProfile from '../../../assets/icons/icon_profile.svg'",
           "matchType": "file"
         }
@@ -981,7 +999,7 @@
       "references": [
         {
           "file": "src/features/main/components/Header.jsx",
-          "line": 11,
+          "line": 12,
           "snippet": "import iconSearch from '../../../assets/icons/icon_search.svg'",
           "matchType": "file"
         }
@@ -1268,17 +1286,6 @@
       "ext": "svg",
       "type": "svg",
       "sizeBytes": 1820,
-      "directReferencesCount": 0,
-      "inlineReferencesCount": 0,
-      "referencesCount": 0,
-      "references": []
-    },
-    {
-      "name": "icon_globe.svg",
-      "path": "src/assets/icons/icon_globe.svg",
-      "ext": "svg",
-      "type": "svg",
-      "sizeBytes": 4375,
       "directReferencesCount": 0,
       "inlineReferencesCount": 0,
       "referencesCount": 0,

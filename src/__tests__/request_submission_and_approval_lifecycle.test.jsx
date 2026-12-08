@@ -371,17 +371,17 @@ describe('End-to-End Submission & Permission Review Lifecycle Matrix', () => {
       render(<CertificateAuditDashboard lang="ar" />);
 
       await waitFor(() => {
-        expect(screen.getByText('طارق عبد الله الزهراني / Tariq Al-Zahrani')).toBeInTheDocument();
+        expect(screen.getByText('طارق عبد الله الزهراني')).toBeInTheDocument();
       });
 
       // Click card to open Audit Details
-      const card = screen.getByText('طارق عبد الله الزهراني / Tariq Al-Zahrani');
+      const card = screen.getByText('طارق عبد الله الزهراني');
       fireEvent.click(card);
 
       await waitFor(() => {
         expect(screen.getByText('تفاصيل التدقيق')).toBeInTheDocument();
         expect(screen.getByText('✅ نشاط سليم')).toBeInTheDocument();
-        expect(screen.getByText('95% - مجتاز')).toBeInTheDocument();
+        expect(screen.getByText('95% ✓')).toBeInTheDocument();
       });
 
       // Click Approve Certificate
@@ -425,20 +425,18 @@ describe('End-to-End Submission & Permission Review Lifecycle Matrix', () => {
       render(<CertificateAuditDashboard lang="ar" />);
 
       await waitFor(() => {
-        expect(screen.getByText('مستمع متخطي / Skipping User')).toBeInTheDocument();
+        expect(screen.getByText('مستمع متخطي')).toBeInTheDocument();
       });
 
-      fireEvent.click(screen.getByText('مستمع متخطي / Skipping User'));
+      fireEvent.click(screen.getByText('مستمع متخطي'));
 
       await waitFor(() => {
         expect(screen.getByText('⚠️ نشاط مشبوه (تخطي الفيديو)')).toBeInTheDocument();
       });
 
-      // Try rejecting without reason -> should trigger validation alert
+      // Reject button is disabled until a rejection reason is provided
       const rejectBtn = screen.getByRole('button', { name: /رفض الطلب/i });
-      fireEvent.click(rejectBtn);
-
-      expect(window.alert).toHaveBeenCalledWith('يرجى كتابة سبب الرفض');
+      expect(rejectBtn).toBeDisabled();
 
       // Enter rejection reason
       const reasonInput = screen.getByPlaceholderText('سبب الرفض (إلزامي)');

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'preact/hooks';
 import { supabase } from '../../../utils/supabaseClient';
 import { useAuth } from '../../auth/hooks/useAuth';
+import { ResearchMembersBar } from '../../network/components/ResearchMembersBar';
 import './ResearchHubPage.css';
 
 export function ResearchHubPage({ lang, onNavigate }) {
@@ -121,6 +122,9 @@ export function ResearchHubPage({ lang, onNavigate }) {
           </div>
         </div>
       </div>
+
+      {/* Professionals Network: members-only research actions */}
+      <ResearchMembersBar lang={lang} onNavigate={onNavigate} />
 
       <div className="rhp-root" style={{ paddingTop: '20px' }}>
 

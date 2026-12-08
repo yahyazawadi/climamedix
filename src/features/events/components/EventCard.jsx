@@ -1,7 +1,8 @@
 import { Button } from '../../shared/components/Button';
 import { GlassCard } from '../../shared/components/GlassCard';
+import { downloadIcs } from '../utils/ics';
 
-export function EventCard({ title, date, time, type, desc, onRegister, isRegistered, isArabic = true }) {
+export function EventCard({ id, title, date, time, type, desc, link, onRegister, isRegistered, isArabic = true }) {
   const locale = isArabic ? 'ar-EG' : 'en-US';
   
   const day = new Date(date).getDate();
@@ -89,7 +90,35 @@ export function EventCard({ title, date, time, type, desc, onRegister, isRegiste
             {desc}
           </p>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginTop: '12px', borderTop: '1px solid rgba(11, 40, 73, 0.08)', paddingTop: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginTop: '12px', borderTop: '1px solid rgba(11, 40, 73, 0.08)', paddingTop: '12px' }}>
+            {date && (
+              <button
+                type="button"
+                className="event-card-ics-btn"
+                onClick={() => {
+                  try {
+                    downloadIcs({ id, title, date, time, desc, link });
+                  } catch (err) {
+                    console.error('Add to calendar failed:', err);
+                  }
+                }}
+                style={{
+                  minHeight: '32px',
+                  padding: '6px 12px',
+                  fontSize: '12px',
+                  fontWeight: 'bold',
+                  fontFamily: 'inherit',
+                  color: '#004c6d',
+                  background: 'transparent',
+                  border: '1px solid rgba(0, 76, 109, 0.3)',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  boxShadow: 'none'
+                }}
+              >
+                {isArabic ? 'أضف إلى التقويم' : 'Add to Calendar'}
+              </button>
+            )}
             <Button 
               variant={isRegistered ? "outline" : "gradient"} 
               onClick={onRegister}

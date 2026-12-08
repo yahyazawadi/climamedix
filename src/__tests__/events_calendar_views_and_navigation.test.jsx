@@ -73,9 +73,9 @@ describe('EventsCalendar Views, Interactive Navigation & Day Filters', () => {
       );
 
       expect(screen.getByText('الندوات والفعاليات البيئية')).toBeInTheDocument();
-      expect(screen.getByText('مؤتمر المناخ والصحة 2026')).toBeInTheDocument();
-      expect(screen.getByText('ورشة عمل طب الكوارث البيئية')).toBeInTheDocument();
-      expect(screen.getByText('ندوة التلوث وجودة الهواء')).toBeInTheDocument();
+      expect(screen.getAllByText('مؤتمر المناخ والصحة 2026').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('ورشة عمل طب الكوارث البيئية').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('ندوة التلوث وجودة الهواء').length).toBeGreaterThan(0);
     });
 
     it('renders English header and list elements when isArabic is false', () => {
@@ -113,7 +113,7 @@ describe('EventsCalendar Views, Interactive Navigation & Day Filters', () => {
       // Toggle back to list view
       const listBtn = screen.getByText('عرض القائمة');
       fireEvent.click(listBtn);
-      expect(screen.getByText('مؤتمر المناخ والصحة 2026')).toBeInTheDocument();
+      expect(screen.getAllByText('مؤتمر المناخ والصحة 2026').length).toBeGreaterThan(0);
     });
 
     it('invokes onRegisterEvent callback when clicking register in list view', () => {
@@ -197,8 +197,8 @@ describe('EventsCalendar Views, Interactive Navigation & Day Filters', () => {
       fireEvent.click(day15Cell);
 
       // Details pane now displays both events
-      expect(screen.getByText('مؤتمر المناخ والصحة 2026')).toBeInTheDocument();
-      expect(screen.getByText('ورشة عمل طب الكوارث البيئية')).toBeInTheDocument();
+      expect(screen.getAllByText('مؤتمر المناخ والصحة 2026').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('ورشة عمل طب الكوارث البيئية').length).toBeGreaterThan(0);
 
       // Register from calendar details view
       const registerButtons = screen.getAllByRole('button');
@@ -394,7 +394,7 @@ describe('EventsCalendar Views, Interactive Navigation & Day Filters', () => {
         }
       });
 
-      expect(screen.getByText('مؤتمر المناخ والصحة 2026')).toBeInTheDocument();
+      expect(screen.getAllByText('مؤتمر المناخ والصحة 2026').length).toBeGreaterThan(0);
 
       // Now rerender with empty events
       rerender(

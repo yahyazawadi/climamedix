@@ -27,6 +27,16 @@ vi.mock('../utils/supabaseClient', () => {
   };
 });
 
+// Mock CourseAnalyticsService so CourseAnalyticsPanel resolves cleanly on mount
+vi.mock('../features/admin/services/courseAnalyticsService', () => ({
+  fetchCourseStudentsProgress: vi.fn().mockResolvedValue({
+    courseTitle: 'Test Course',
+    totalLessons: 0,
+    students: [],
+    summary: { totalStudents: 0, completedCount: 0, activeCount: 0, notStartedCount: 0, avgProgress: 0 }
+  })
+}));
+
 describe('Stage 1 & Admin: Admin Dashboards Permissions & Safety Guards Test Suite', () => {
   const mockProfiles = [
     {
@@ -221,16 +231,17 @@ describe('Stage 1 & Admin: Admin Dashboards Permissions & Safety Guards Test Sui
     it('DENIES access to unauthorized users lacking view:user_stats in Arabic and English', () => {
       mockUseAuth.mockReturnValue({
         user: { id: 'u-1' },
+        userProfile: { role: 'user' },
         hasPermission: () => false,
         loading: false
       });
 
       const { rerender } = render(<UserStatsDashboard lang="ar" />);
-      expect(screen.getByText('غير مصرح لك بعرض الإحصائيات')).toBeInTheDocument();
-      expect(screen.queryByText('إحصائيات النظام')).toBeNull();
+      expect(screen.getByText('صلاحية خاصة بالمسؤول الرئيسي (Superadmin Only)')).toBeInTheDocument();
+      expect(screen.queryByText('لوحة التحليلات والإحصائيات')).toBeNull();
 
       rerender(<UserStatsDashboard lang="en" />);
-      expect(screen.getByText('Unauthorized to view stats')).toBeInTheDocument();
+      expect(screen.getByText('Superadmin Only Access')).toBeInTheDocument();
     });
 
     it('renders verifying permissions message when authLoading is true', () => {
@@ -251,6 +262,7 @@ describe('Stage 1 & Admin: Admin Dashboards Permissions & Safety Guards Test Sui
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       mockUseAuth.mockReturnValue({
         user: { id: 'admin-1' },
+        userProfile: { role: 'superadmin' },
         hasPermission: (perm) => perm === 'view:user_stats',
         loading: false
       });
@@ -272,6 +284,7 @@ describe('Stage 1 & Admin: Admin Dashboards Permissions & Safety Guards Test Sui
     it('ALLOWS access and computes metrics when user has view:user_stats', async () => {
       mockUseAuth.mockReturnValue({
         user: { id: 'admin-1' },
+        userProfile: { role: 'superadmin' },
         hasPermission: (perm) => perm === 'view:user_stats',
         loading: false
       });
@@ -292,11 +305,15 @@ describe('Stage 1 & Admin: Admin Dashboards Permissions & Safety Guards Test Sui
 
       const { container } = render(<UserStatsDashboard lang="ar" />);
 
-      expect(await screen.findByText('إحصائيات النظام')).toBeInTheDocument();
-      expect(screen.getByText('نظرة شاملة على بيانات المستخدمين')).toBeInTheDocument();
+      expect(await screen.findByText('لوحة التحليلات والإحصائيات')).toBeInTheDocument();
+      expect(screen.getByText('إحصائيات المستخدمين ومتابعة حضور وإنجاز طلاب المساق')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByText('إحصائيات المستخدمين العامة'));
 
       // Total users count should appear (3)
-      expect(screen.getAllByText('3').length).toBeGreaterThanOrEqual(1);
+      await waitFor(() => {
+        expect(screen.getAllByText('3').length).toBeGreaterThanOrEqual(1);
+      });
       // Online users count should appear (2)
       expect(screen.getAllByText('2').length).toBeGreaterThanOrEqual(1);
       // New signups in last 30 days (2)
@@ -306,6 +323,7 @@ describe('Stage 1 & Admin: Admin Dashboards Permissions & Safety Guards Test Sui
     it('clicking refresh button refetches user profiles from supabase', async () => {
       mockUseAuth.mockReturnValue({
         user: { id: 'admin-1' },
+        userProfile: { role: 'superadmin' },
         hasPermission: (perm) => perm === 'view:user_stats',
         loading: false
       });
@@ -320,9 +338,10 @@ describe('Stage 1 & Admin: Admin Dashboards Permissions & Safety Guards Test Sui
       supabase.from.mockReturnValue({ select: selectSpy });
 
       render(<UserStatsDashboard lang="ar" />);
-      await screen.findByText('إحصائيات النظام');
+      await screen.findByText('لوحة التحليلات والإحصائيات');
+      fireEvent.click(screen.getByText('إحصائيات المستخدمين العامة'));
 
-      const refreshBtn = screen.getByText('تحديث');
+      const refreshBtn = await screen.findByText('تحديث');
       fireEvent.click(refreshBtn);
 
       await waitFor(() => {
@@ -333,6 +352,7 @@ describe('Stage 1 & Admin: Admin Dashboards Permissions & Safety Guards Test Sui
     it('clicking online KPI card opens online users modal and displays active users', async () => {
       mockUseAuth.mockReturnValue({
         user: { id: 'admin-1' },
+        userProfile: { role: 'superadmin' },
         hasPermission: () => true,
         loading: false
       });
@@ -344,9 +364,10 @@ describe('Stage 1 & Admin: Admin Dashboards Permissions & Safety Guards Test Sui
       });
 
       render(<UserStatsDashboard lang="ar" />);
-      await screen.findByText('إحصائيات النظام');
+      await screen.findByText('لوحة التحليلات والإحصائيات');
+      fireEvent.click(screen.getByText('إحصائيات المستخدمين العامة'));
 
-      const onlineCard = screen.getByText('متصلون الآن');
+      const onlineCard = await screen.findByText('متصلون الآن');
       fireEvent.click(onlineCard);
 
       expect(screen.getByText(/المتصلون الآن/)).toBeInTheDocument();
@@ -358,6 +379,7 @@ describe('Stage 1 & Admin: Admin Dashboards Permissions & Safety Guards Test Sui
     it('clicking role legend item opens role users modal with role filter', async () => {
       mockUseAuth.mockReturnValue({
         user: { id: 'admin-1' },
+        userProfile: { role: 'superadmin' },
         hasPermission: () => true,
         loading: false
       });
@@ -369,10 +391,13 @@ describe('Stage 1 & Admin: Admin Dashboards Permissions & Safety Guards Test Sui
       });
 
       const { container } = render(<UserStatsDashboard lang="ar" />);
-      await screen.findByText('إحصائيات النظام');
+      await screen.findByText('لوحة التحليلات والإحصائيات');
+      fireEvent.click(screen.getByText('إحصائيات المستخدمين العامة'));
 
+      await waitFor(() => {
+        expect(container.querySelectorAll('.usd-legend-item').length).toBeGreaterThan(0);
+      });
       const legendItems = container.querySelectorAll('.usd-legend-item');
-      expect(legendItems.length).toBeGreaterThan(0);
       fireEvent.click(legendItems[0]);
 
       expect(container.querySelector('.usd-modal-overlay')).toBeInTheDocument();
@@ -382,6 +407,7 @@ describe('Stage 1 & Admin: Admin Dashboards Permissions & Safety Guards Test Sui
     it('clicking country and profession bars filters users in modal and handles null fallbacks', async () => {
       mockUseAuth.mockReturnValue({
         user: { id: 'admin-1' },
+        userProfile: { role: 'superadmin' },
         hasPermission: () => true,
         loading: false
       });
@@ -393,10 +419,13 @@ describe('Stage 1 & Admin: Admin Dashboards Permissions & Safety Guards Test Sui
       });
 
       const { container } = render(<UserStatsDashboard lang="ar" />);
-      await screen.findByText('إحصائيات النظام');
+      await screen.findByText('لوحة التحليلات والإحصائيات');
+      fireEvent.click(screen.getByText('إحصائيات المستخدمين العامة'));
 
+      await waitFor(() => {
+        expect(container.querySelectorAll('.usd-bar-item').length).toBeGreaterThan(0);
+      });
       const barItems = container.querySelectorAll('.usd-bar-item');
-      expect(barItems.length).toBeGreaterThan(0);
 
       // Click first country bar
       fireEvent.click(barItems[0]);
@@ -418,6 +447,7 @@ describe('Stage 1 & Admin: Admin Dashboards Permissions & Safety Guards Test Sui
     it('modal closes on backdrop click and stops propagation on modal content card', async () => {
       mockUseAuth.mockReturnValue({
         user: { id: 'admin-1' },
+        userProfile: { role: 'superadmin' },
         hasPermission: () => true,
         loading: false
       });
@@ -429,9 +459,10 @@ describe('Stage 1 & Admin: Admin Dashboards Permissions & Safety Guards Test Sui
       });
 
       const { container } = render(<UserStatsDashboard lang="ar" />);
-      await screen.findByText('إحصائيات النظام');
+      await screen.findByText('لوحة التحليلات والإحصائيات');
+      fireEvent.click(screen.getByText('إحصائيات المستخدمين العامة'));
 
-      fireEvent.click(screen.getByText('متصلون الآن'));
+      fireEvent.click(await screen.findByText('متصلون الآن'));
       expect(container.querySelector('.usd-modal-overlay')).toBeInTheDocument();
 
       // Clicking inner content does not close
@@ -448,6 +479,7 @@ describe('Stage 1 & Admin: Admin Dashboards Permissions & Safety Guards Test Sui
     it('renders English dashboard, fallback texts, and labels when lang is en', async () => {
       mockUseAuth.mockReturnValue({
         user: { id: 'admin-1' },
+        userProfile: { role: 'superadmin' },
         hasPermission: () => true,
         loading: false
       });
@@ -460,9 +492,11 @@ describe('Stage 1 & Admin: Admin Dashboards Permissions & Safety Guards Test Sui
 
       const { container } = render(<UserStatsDashboard lang="en" />);
 
-      expect(await screen.findByText('System Statistics')).toBeInTheDocument();
-      expect(screen.getByText('Comprehensive overview of user data')).toBeInTheDocument();
-      expect(screen.getByText('Total Users')).toBeInTheDocument();
+      expect(await screen.findByText('Analytics & Statistics Dashboard')).toBeInTheDocument();
+      expect(screen.getByText('User statistics & Course student progress tracking')).toBeInTheDocument();
+      fireEvent.click(screen.getByText('General User Stats'));
+
+      expect(await screen.findByText('Total Users')).toBeInTheDocument();
       expect(screen.getByText('Online Now')).toBeInTheDocument();
       expect(screen.getByText('Signups (Last 30 Days)')).toBeInTheDocument();
       expect(screen.getByText('Roles Distribution')).toBeInTheDocument();
@@ -480,6 +514,7 @@ describe('Stage 1 & Admin: Admin Dashboards Permissions & Safety Guards Test Sui
     it('handles unexpected category type safely returning empty modal list', async () => {
       mockUseAuth.mockReturnValue({
         user: { id: 'admin-1' },
+        userProfile: { role: 'superadmin' },
         hasPermission: () => true,
         loading: false
       });
@@ -491,10 +526,11 @@ describe('Stage 1 & Admin: Admin Dashboards Permissions & Safety Guards Test Sui
       });
 
       const { container } = render(<UserStatsDashboard lang="en" />);
-      await screen.findByText('System Statistics');
+      await screen.findByText('Analytics & Statistics Dashboard');
+      fireEvent.click(screen.getByText('General User Stats'));
 
       // Click online first to open modal
-      fireEvent.click(screen.getByText('Online Now'));
+      fireEvent.click(await screen.findByText('Online Now'));
       expect(container.querySelector('.usd-modal-overlay')).toBeInTheDocument();
     });
   });

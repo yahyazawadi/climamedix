@@ -34,6 +34,8 @@ function setupCanvasMock() {
     fill: vi.fn(),
     arc: vi.fn(),
     fillText: vi.fn(),
+    scale: vi.fn(),
+    drawImage: vi.fn(),
     fillStyle: '',
     strokeStyle: '',
     lineWidth: 0,
@@ -240,32 +242,27 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
 
     it('renders CertificateGenerator when certificate is successfully verified', async () => {
       render(<CertificateVerificationPage lang="ar" certId="cert-1" />);
-      expect(await screen.findByText('تحميل الشهادة بصيغة PNG')).toBeInTheDocument();
-      expect(screen.getByText('إغلاق النافذة')).toBeInTheDocument();
+      expect(await screen.findByText('PNG')).toBeInTheDocument();
+      expect(screen.getByText('مولد الشهادات الرقمي')).toBeInTheDocument();
+      expect(screen.getByText('×')).toBeInTheDocument();
     });
 
     it('draws recipient Arabic name on canvas when verified', async () => {
       render(<CertificateVerificationPage lang="ar" certId="cert-1" />);
-      await screen.findByText('تحميل الشهادة بصيغة PNG');
-      await waitFor(() => {
-        expect(mockCtx.fillText).toHaveBeenCalledWith('د. مريم العتيبي', 400, 280);
-      });
+      await screen.findByText('PNG');
+      expect(screen.getByText('د. مريم العتيبي')).toBeInTheDocument();
     });
 
     it('draws course title in Arabic when verified', async () => {
       render(<CertificateVerificationPage lang="ar" certId="cert-1" />);
-      await screen.findByText('تحميل الشهادة بصيغة PNG');
-      await waitFor(() => {
-        expect(mockCtx.fillText).toHaveBeenCalledWith('زمالة طب المناخ والكوارث', 400, 380);
-      });
+      await screen.findByText('PNG');
+      expect(screen.getByText('زمالة طب المناخ والكوارث')).toBeInTheDocument();
     });
 
     it('draws course title in English when lang is en', async () => {
       render(<CertificateVerificationPage lang="en" certId="cert-1" />);
-      await screen.findByText('تحميل الشهادة بصيغة PNG');
-      await waitFor(() => {
-        expect(mockCtx.fillText).toHaveBeenCalledWith('Climate & Disaster Medicine Fellowship', 400, 380);
-      });
+      await screen.findByText('PNG');
+      expect(screen.getByText('Climate & Disaster Medicine Fellowship')).toBeInTheDocument();
     });
 
     it('does not trigger verifyCert if certId is not provided', () => {
@@ -279,7 +276,7 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
       window.location = { href: 'https://climamedix.org/verify-cert?id=cert-1' };
 
       render(<CertificateVerificationPage lang="ar" certId="cert-1" />);
-      const closeBtn = await screen.findByText('إغلاق النافذة');
+      const closeBtn = await screen.findByText('×');
       fireEvent.click(closeBtn);
       expect(window.location.href).toBe('/');
     });
@@ -305,13 +302,14 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
         />
       );
 
-      const canvas = container.querySelector('canvas');
-      expect(canvas.width).toBe(800);
-      expect(canvas.height).toBe(560);
+      const svg = container.querySelector('svg[viewBox="0 0 800 560"]');
+      expect(svg).not.toBeNull();
+      expect(svg.getAttribute('width')).toBe('800');
+      expect(svg.getAttribute('height')).toBe('560');
     });
 
     it('draws linear gradient background on canvas', () => {
-      render(
+      const { container } = render(
         <CertificateGenerator
           recipientName="د. ريم الناصر"
           courseTitle="طب الطوارئ المناخي"
@@ -320,12 +318,12 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
         />
       );
 
-      expect(mockCtx.createLinearGradient).toHaveBeenCalledWith(0, 0, 800, 560);
-      expect(mockCtx.fillRect).toHaveBeenCalledWith(0, 0, 800, 560);
+      expect(container.querySelector('linearGradient#bg-grad')).not.toBeNull();
+      expect(container.querySelector('rect[fill="url(#bg-grad)"]')).not.toBeNull();
     });
 
     it('draws double decorative outer and inner borders', () => {
-      render(
+      const { container } = render(
         <CertificateGenerator
           recipientName="د. ريم الناصر"
           courseTitle="طب الطوارئ المناخي"
@@ -334,14 +332,14 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
         />
       );
 
-      // Outer border: (20, 20, 760, 520)
-      expect(mockCtx.strokeRect).toHaveBeenCalledWith(20, 20, 760, 520);
-      // Inner border: (30, 30, 740, 500)
-      expect(mockCtx.strokeRect).toHaveBeenCalledWith(30, 30, 740, 500);
+      // Outer border: (10, 10, 780, 540)
+      expect(container.querySelector('rect[x="10"][y="10"][width="780"][height="540"]')).not.toBeNull();
+      // Inner border: (25, 25, 750, 510)
+      expect(container.querySelector('rect[x="25"][y="25"][width="750"][height="510"]')).not.toBeNull();
     });
 
     it('draws 4 corner accent rectangles', () => {
-      render(
+      const { container } = render(
         <CertificateGenerator
           recipientName="د. ريم الناصر"
           courseTitle="طب الطوارئ المناخي"
@@ -350,10 +348,8 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
         />
       );
 
-      expect(mockCtx.fillRect).toHaveBeenCalledWith(20, 20, 40, 40);
-      expect(mockCtx.fillRect).toHaveBeenCalledWith(740, 20, 40, 40);
-      expect(mockCtx.fillRect).toHaveBeenCalledWith(20, 500, 40, 40);
-      expect(mockCtx.fillRect).toHaveBeenCalledWith(740, 500, 40, 40);
+      const corners = container.querySelectorAll('rect[width="40"][height="40"]');
+      expect(corners.length).toBe(4);
     });
 
     it('draws Climamedix Academy Arabic and English headers', () => {
@@ -366,8 +362,8 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
         />
       );
 
-      expect(mockCtx.fillText).toHaveBeenCalledWith('أكاديمية كلايما ميدكس للمناخ والصحة', 400, 85);
-      expect(mockCtx.fillText).toHaveBeenCalledWith('CLIMAMEDIX ACADEMY FOR CLIMATE & HEALTH', 400, 105);
+      expect(screen.getByText('أكاديمية كلايما ميدكس للمناخ والصحة')).toBeInTheDocument();
+      expect(screen.getByText('CLIMAMEDIX ACADEMY FOR CLIMATE & HEALTH')).toBeInTheDocument();
     });
 
     it('draws certificate main title "شهادة إتمام معتمدة"', () => {
@@ -380,7 +376,7 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
         />
       );
 
-      expect(mockCtx.fillText).toHaveBeenCalledWith('شهادة إتمام معتمدة', 400, 170);
+      expect(screen.getByText('شهادة إتمام معتمدة')).toBeInTheDocument();
     });
 
     it('draws certificate body intro text', () => {
@@ -393,7 +389,7 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
         />
       );
 
-      expect(mockCtx.fillText).toHaveBeenCalledWith('تشهد الأكاديمية بأن الباحث / الممارس الصحي', 400, 230);
+      expect(screen.getByText('تشهد الأكاديمية بأن الباحث / الممارس الصحي')).toBeInTheDocument();
     });
 
     it('draws recipient name centered with bold 28px font', () => {
@@ -406,7 +402,10 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
         />
       );
 
-      expect(mockCtx.fillText).toHaveBeenCalledWith('د. ريم الناصر', 400, 280);
+      const nameEl = screen.getByText('د. ريم الناصر');
+      expect(nameEl).toBeInTheDocument();
+      expect(nameEl.getAttribute('fontWeight') || nameEl.getAttribute('font-weight')).toBe('bold');
+      expect(nameEl.getAttribute('textAnchor') || nameEl.getAttribute('text-anchor')).toBe('middle');
     });
 
     it('draws course title centered with bold 20px font', () => {
@@ -419,7 +418,10 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
         />
       );
 
-      expect(mockCtx.fillText).toHaveBeenCalledWith('طب الطوارئ المناخي', 400, 380);
+      const courseEl = screen.getByText('طب الطوارئ المناخي');
+      expect(courseEl).toBeInTheDocument();
+      expect(courseEl.getAttribute('fontWeight') || courseEl.getAttribute('font-weight')).toBe('bold');
+      expect(courseEl.getAttribute('textAnchor') || courseEl.getAttribute('text-anchor')).toBe('middle');
     });
 
     it('draws issue date text', () => {
@@ -432,11 +434,11 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
         />
       );
 
-      expect(mockCtx.fillText).toHaveBeenCalledWith(expect.stringContaining('تاريخ الإصدار:'), 400, 435);
+      expect(screen.getByText(/تاريخ الإصدار:/)).toBeInTheDocument();
     });
 
     it('draws academic signature line and title', () => {
-      render(
+      const { container } = render(
         <CertificateGenerator
           recipientName="د. ريم الناصر"
           courseTitle="طب الطوارئ المناخي"
@@ -445,13 +447,12 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
         />
       );
 
-      expect(mockCtx.moveTo).toHaveBeenCalledWith(150, 485);
-      expect(mockCtx.lineTo).toHaveBeenCalledWith(280, 485);
-      expect(mockCtx.fillText).toHaveBeenCalledWith('مدير التدريب الأكاديمي', 215, 500);
+      expect(container.querySelector('line[x1="145"][y1="480"][x2="280"][y2="480"]')).not.toBeNull();
+      expect(screen.getByText('مدير التدريب الأكاديمي')).toBeInTheDocument();
     });
 
     it('draws circular gold seal with "SEAL" text', () => {
-      render(
+      const { container } = render(
         <CertificateGenerator
           recipientName="د. ريم الناصر"
           courseTitle="طب الطوارئ المناخي"
@@ -460,8 +461,8 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
         />
       );
 
-      expect(mockCtx.arc).toHaveBeenCalledWith(580, 475, 30, 0, 2 * Math.PI);
-      expect(mockCtx.fillText).toHaveBeenCalledWith('SEAL', 580, 478);
+      expect(container.querySelector('circle[cx="580"][cy="474"][r="30"]')).not.toBeNull();
+      expect(screen.getByText('SEAL')).toBeInTheDocument();
     });
 
     it('draws reference verification ID when certId is provided', () => {
@@ -474,7 +475,7 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
         />
       );
 
-      expect(mockCtx.fillText).toHaveBeenCalledWith('رقم التوثيق المرجعي: REF-HASH-9988', 400, 520);
+      expect(screen.getByText('رقم التوثيق المرجعي: REF-HASH-9988')).toBeInTheDocument();
     });
 
     it('does not draw verification ID when certId is null', () => {
@@ -487,36 +488,58 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
         />
       );
 
-      const calls = mockCtx.fillText.mock.calls.map(c => c[0]);
-      const hasRefId = calls.some(text => typeof text === 'string' && text.startsWith('رقم التوثيق المرجعي:'));
-      expect(hasRefId).toBe(false);
+      expect(screen.queryByText(/رقم التوثيق المرجعي:/)).toBeNull();
     });
 
-    it('triggers PNG download with sanitized recipient name in filename', () => {
+    it('triggers PNG download with sanitized recipient name in filename', async () => {
       const clickMock = vi.fn();
+      let downloadedFilename = '';
       const origCreateElement = document.createElement.bind(document);
       const createSpy = vi.spyOn(document, 'createElement').mockImplementation((tag) => {
         const el = origCreateElement(tag);
         if (tag === 'a') {
-          el.click = clickMock;
+          el.click = () => {
+            downloadedFilename = el.download;
+            clickMock();
+          };
         }
         return el;
       });
 
-      render(
-        <CertificateGenerator
-          recipientName="د. ريم الناصر"
-          courseTitle="طب الطوارئ المناخي"
-          certId="CERT-9900"
-          onClose={vi.fn()}
-        />
-      );
+      const origCreateObjectURL = URL.createObjectURL;
+      const origRevokeObjectURL = URL.revokeObjectURL;
+      const origImage = globalThis.Image;
+      URL.createObjectURL = vi.fn(() => 'blob:mock-svg');
+      URL.revokeObjectURL = vi.fn();
+      globalThis.Image = class MockImage {
+        set src(_val) {
+          setTimeout(() => this.onload?.(), 0);
+        }
+      };
 
-      const downloadBtn = screen.getByText('تحميل الشهادة بصيغة PNG');
-      fireEvent.click(downloadBtn);
+      try {
+        render(
+          <CertificateGenerator
+            recipientName="د. ريم الناصر"
+            courseTitle="طب الطوارئ المناخي"
+            certId="CERT-9900"
+            onClose={vi.fn()}
+          />
+        );
 
-      expect(clickMock).toHaveBeenCalled();
-      createSpy.mockRestore();
+        const downloadBtn = screen.getByText('PNG');
+        fireEvent.click(downloadBtn);
+
+        await waitFor(() => {
+          expect(clickMock).toHaveBeenCalled();
+        });
+        expect(downloadedFilename).toContain('د._ريم_الناصر.png');
+      } finally {
+        createSpy.mockRestore();
+        URL.createObjectURL = origCreateObjectURL;
+        URL.revokeObjectURL = origRevokeObjectURL;
+        globalThis.Image = origImage;
+      }
     });
 
     it('calls onClose callback when clicking "إغلاق النافذة" button', () => {
@@ -530,7 +553,7 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
         />
       );
 
-      const closeBtn = screen.getByText('إغلاق النافذة');
+      const closeBtn = screen.getByText('×');
       fireEvent.click(closeBtn);
 
       expect(closeMock).toHaveBeenCalled();
@@ -593,13 +616,13 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
     it('permits access if user has only "issue:certs"', async () => {
       mockPermissions = ['issue:certs'];
       render(<CertificateAuditDashboard lang="ar" />);
-      expect(await screen.findByText('مراجعة طلبات الشهادات (تدقيق النزاهة)')).toBeInTheDocument();
+      expect(await screen.findByText('تدقيق طلبات الشهادات')).toBeInTheDocument();
     });
 
     it('permits access if user has only "manage:system"', async () => {
       mockPermissions = ['manage:system'];
       render(<CertificateAuditDashboard lang="ar" />);
-      expect(await screen.findByText('مراجعة طلبات الشهادات (تدقيق النزاهة)')).toBeInTheDocument();
+      expect(await screen.findByText('تدقيق طلبات الشهادات')).toBeInTheDocument();
     });
 
     it('fetches pending certificate requests on mount', async () => {
@@ -620,13 +643,13 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
     it('shows empty state when there are 0 pending requests in Arabic', async () => {
       setupSupabaseMock({ certReqs: [] });
       render(<CertificateAuditDashboard lang="ar" />);
-      expect(await screen.findByText('لا توجد طلبات معلقة.')).toBeInTheDocument();
+      expect(await screen.findByText('لا توجد طلبات.')).toBeInTheDocument();
     });
 
     it('shows empty state when there are 0 pending requests in English', async () => {
       setupSupabaseMock({ certReqs: [] });
       render(<CertificateAuditDashboard lang="en" />);
-      expect(await screen.findByText('No pending requests.')).toBeInTheDocument();
+      expect(await screen.findByText('No requests found.')).toBeInTheDocument();
     });
 
     it('renders banner title and pending status badge in English', async () => {
@@ -643,8 +666,8 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
 
       expect(await screen.findByText('تفاصيل التدقيق')).toBeInTheDocument();
       expect(screen.getByText('المساق')).toBeInTheDocument();
-      expect(screen.getByText('نتائج الاختبارات النهائية')).toBeInTheDocument();
-      expect(screen.getByText('سجل تتبع النزاهة (Telemetry)')).toBeInTheDocument();
+      expect(screen.getByText('نتائج الاختبارات')).toBeInTheDocument();
+      expect(screen.getByText('سجل تتبع النزاهة')).toBeInTheDocument();
     });
 
     it('displays audit details panel in English', async () => {
@@ -654,8 +677,8 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
 
       expect(await screen.findByText('Audit Details')).toBeInTheDocument();
       expect(screen.getByText('Course')).toBeInTheDocument();
-      expect(screen.getByText('Final Quiz Results')).toBeInTheDocument();
-      expect(screen.getByText('Integrity Telemetry Log')).toBeInTheDocument();
+      expect(screen.getByText('Quiz Results')).toBeInTheDocument();
+      expect(screen.getByText('Integrity Telemetry')).toBeInTheDocument();
     });
 
     it('displays "لا يوجد أي اختبار مجتاز مسجل." when user has 0 passed quizzes', async () => {
@@ -678,7 +701,7 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
       fireEvent.click(card);
 
       expect(await screen.findByText('اختبار المناخ والصحة')).toBeInTheDocument();
-      expect(screen.getByText('92% - مجتاز')).toBeInTheDocument();
+      expect(screen.getByText('92% ✓')).toBeInTheDocument();
     });
 
     it('displays "لا يوجد أي سجل نشاط لهذا المستخدم." when watch metrics are empty', async () => {
@@ -687,7 +710,7 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
       const card = await screen.findByText(/د\. فاطمة الزهراء/);
       fireEvent.click(card);
 
-      expect(await screen.findByText(/لا يوجد أي سجل نشاط لهذا المستخدم/)).toBeInTheDocument();
+      expect(await screen.findByText(/لا يوجد أي سجل نشاط/)).toBeInTheDocument();
     });
 
     it('flags suspicious video scrubbing telemetry with warning alert', async () => {
@@ -701,8 +724,10 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
       fireEvent.click(card);
 
       expect(await screen.findByText('⚠️ نشاط مشبوه (تخطي الفيديو)')).toBeInTheDocument();
-      expect(screen.getByText('أقصى نسبة مشاهدة: 95%')).toBeInTheDocument();
-      expect(screen.getByText('مدة التشغيل الفعلية: 4 ثانية')).toBeInTheDocument();
+      expect(screen.getByText(/أقصى مشاهدة:/)).toBeInTheDocument();
+      expect(screen.getByText('95%')).toBeInTheDocument();
+      expect(screen.getByText(/وقت التشغيل:/)).toBeInTheDocument();
+      expect(screen.getByText('4s')).toBeInTheDocument();
     });
 
     it('approves certificate request and removes it from pending list', async () => {
@@ -710,7 +735,7 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
       const card = await screen.findByText(/د\. فاطمة الزهراء/);
       fireEvent.click(card);
 
-      const approveBtn = await screen.findByText('اعتماد الشهادة');
+      const approveBtn = await screen.findByText(/اعتماد الشهادة/);
       fireEvent.click(approveBtn);
 
       await waitFor(() => {

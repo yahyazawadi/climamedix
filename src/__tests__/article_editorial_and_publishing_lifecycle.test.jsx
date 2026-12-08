@@ -491,6 +491,11 @@ describe('Article Editorial & Publishing Lifecycle Test Suite (55 Tests)', () =>
   // 4. Cover Image / Thumbnail Upload Lifecycle (10 Tests)
   // ──────────────────────────────────────────────────────────────────────────
   describe('4. Cover Image / Thumbnail Upload Lifecycle (10 Tests)', () => {
+    const selectFile = (fileInput, file) => {
+      Object.defineProperty(fileInput, 'files', { value: [file], configurable: true });
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
     it('displays dropzone placeholder "ألصق أو اسحب صورة هنا" when no thumbnail is loaded', () => {
       render(<ArticleEditorPage lang="ar" onNavigate={vi.fn()} />);
 
@@ -516,7 +521,7 @@ describe('Article Editorial & Publishing Lifecycle Test Suite (55 Tests)', () =>
       const fileInput = container.querySelector('input[type="file"]');
       const fakeImage = new File(['bits'], 'cover.webp', { type: 'image/webp' });
 
-      fireEvent.change(fileInput, { target: { files: [fakeImage] } });
+      selectFile(fileInput, fakeImage);
 
       await waitFor(() => {
         const preview = container.querySelector('img.aep-thumb-preview');
@@ -591,7 +596,7 @@ describe('Article Editorial & Publishing Lifecycle Test Suite (55 Tests)', () =>
 
       const fileInput = container.querySelector('input[type="file"]');
       const fakeImage = new File(['bits'], 'cover.webp', { type: 'image/webp' });
-      fireEvent.change(fileInput, { target: { files: [fakeImage] } });
+      selectFile(fileInput, fakeImage);
 
       await waitFor(() => {
         expect(container.querySelector('img.aep-thumb-preview')).not.toBeNull();
@@ -618,7 +623,7 @@ describe('Article Editorial & Publishing Lifecycle Test Suite (55 Tests)', () =>
       // Attach thumbnail
       const fileInput = container.querySelector('input[type="file"]');
       const fakeImage = new File(['bits'], 'cover-photo.webp', { type: 'image/webp' });
-      fireEvent.change(fileInput, { target: { files: [fakeImage] } });
+      selectFile(fileInput, fakeImage);
 
       await waitFor(() => {
         expect(container.querySelector('img.aep-thumb-preview')).not.toBeNull();
@@ -646,7 +651,7 @@ describe('Article Editorial & Publishing Lifecycle Test Suite (55 Tests)', () =>
 
       const fileInput = container.querySelector('input[type="file"]');
       const fakeImage = new File(['bits'], 'cover.webp', { type: 'image/webp' });
-      fireEvent.change(fileInput, { target: { files: [fakeImage] } });
+      selectFile(fileInput, fakeImage);
 
       await waitFor(() => {
         expect(container.querySelector('img.aep-thumb-preview')).not.toBeNull();
@@ -765,7 +770,7 @@ describe('Article Editorial & Publishing Lifecycle Test Suite (55 Tests)', () =>
       // Pick new image
       const fileInput = container.querySelector('input[type="file"]');
       const newImage = new File(['new-bits'], 'brand_new_cover.webp', { type: 'image/webp' });
-      fireEvent.change(fileInput, { target: { files: [newImage] } });
+      selectFile(fileInput, newImage);
 
       await waitFor(() => {
         expect(container.querySelector('img.aep-thumb-preview')).not.toBeNull();

@@ -1,0 +1,146 @@
+// Shared helpers for the Professionals Network Pages Functions.
+// This module exports no onRequest* handlers, so Pages does not route it.
+import { createClient } from '@supabase/supabase-js';
+
+export const JSON_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, content-type',
+  'Access-Control-Allow-Methods': 'GET, POST, PATCH, PUT, OPTIONS',
+  'Content-Type': 'application/json',
+};
+
+export function json(body, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
+}
+
+export function options() {
+  const { 'Content-Type': _ct, ...cors } = JSON_HEADERS;
+  return new Response(null, { status: 204, headers: cors });
+}
+
+function supabaseConfig(env) {
+  const url = env.VITE_SUPABASE_URL || env.SUPABASE_URL;
+  const anonKey = env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY;
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !anonKey || !serviceKey) {
+    throw new Error('Server is missing Supabase configuration');
+  }
+  return { url, anonKey, serviceKey };
+}
+
+export function adminClient(env) {
+  const { url, serviceKey } = supabaseConfig(env);
+  return createClient(url, serviceKey, { auth: { persistSession: false } });
+}
+
+/**
+ * Resolve the signed-in caller from the Bearer token.
+ * Returns the Supabase user, or null when the header is missing or invalid.
+ */
+export async function getCaller(request, env) {
+  const header = request.headers.get('Authorization') || '';
+  const token = header.replace(/^Bearer\s+/i, '').trim();
+  if (!token) return null;
+  const { url, anonKey } = supabaseConfig(env);
+  const sbUser = createClient(url, anonKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false },
+  });
+  const { data, error } = await sbUser.auth.getUser();
+  if (error || !data?.user) return null;
+  return data.user;
+}
+
+/**
+ * Server-side mirror of evaluatePermission() for the Network permissions:
+ * admin/superadmin roles hold them by default; anyone else needs an explicit
+ * grant in user_permissions. (The client-side "disabled_permissions" toggle
+ * is a UI testing aid and deliberately has no effect here.)
+ */
+export async function hasNetworkPermission(sb, userId, permKey) {
+  if (!userId) return false;
+  const { data: profile } = await sb.from('profiles').select('role').eq('id', userId).maybeSingle();
+  if (profile && (profile.role === 'admin' || profile.role === 'superadmin')) return true;
+
+  const { data: grants } = await sb
+    .from('user_permissions')
+    .select('is_granted, permissions!inner(perm_key)')
+    .eq('user_id', userId)
+    .eq('permissions.perm_key', permKey);
+  return Array.isArray(grants) && grants.some((g) => g.is_granted !== false);
+}
+
+/** True only for an approved Network membership. */
+export async function isApprovedMember(sb, userId) {
+  if (!userId) return false;
+  const { data } = await sb
+    .from('network_memberships')
+    .select('status')
+    .eq('user_id', userId)
+    .maybeSingle();
+  return data?.status === 'approved';
+}
+
+export async function readJson(request) {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
+
+export function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function adminEmail(env) {
+  return env.NETWORK_ADMIN_EMAIL || 'contact@climamedix.org';
+}
+
+export function siteUrl(env) {
+  return (env.PUBLIC_SITE_URL || 'https://climamedix.org').replace(/\/$/, '');
+}
+
+/**
+ * Send an email through Resend's HTTP API.
+ * Pages Functions cannot open SMTP connections, so this is HTTP-only.
+ * Without RESEND_API_KEY it logs and returns { sent: false, skipped: true }
+ * so the rest of the request still succeeds. Email failures never throw.
+ */
+export async function sendNetworkEmail(env, { to, subject, html, text, replyTo }) {
+  if (!env.RESEND_API_KEY) {
+    console.log(`[network-email] RESEND_API_KEY not set; skipped "${subject}" to ${to}`);
+    return { sent: false, skipped: true };
+  }
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: env.NETWORK_EMAIL_FROM || 'ClimaMedix Professionals Network <network@climamedix.org>',
+        to: Array.isArray(to) ? to : [to],
+        subject,
+        html,
+        text,
+        ...(replyTo ? { reply_to: replyTo } : {}),
+      }),
+    });
+    if (!res.ok) {
+      const detail = await res.text().catch(() => '');
+      console.error(`[network-email] Resend error ${res.status}: ${detail.slice(0, 300)}`);
+      return { sent: false, error: res.status };
+    }
+    return { sent: true };
+  } catch (err) {
+    console.error('[network-email] send failed:', err?.message || err);
+    return { sent: false, error: 'network' };
+  }
+}

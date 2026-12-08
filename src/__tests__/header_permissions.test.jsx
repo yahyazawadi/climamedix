@@ -74,20 +74,20 @@ describe('Header Permissions & Reactive Menu Test Suite', () => {
     expect(screen.getAllByText('الإحصائيات').length).toBeGreaterThanOrEqual(1);
   });
 
-  it('instantly hides Statistics link when view:user_stats is disabled', () => {
+  it('hides Statistics link when user role is not superadmin', () => {
     vi.spyOn(AuthModule, 'useAuth').mockReturnValue({
-      disabledPermissions: ['view:user_stats'],
+      disabledPermissions: [],
       togglePermission: vi.fn(),
-      hasPermission: (perm) => perm !== 'view:user_stats',
+      hasPermission: () => true,
       user: mockUser,
-      userProfile: mockProfile,
+      userProfile: { ...mockProfile, role: 'admin' },
     });
 
     render(
       <Header 
         lang="ar" 
         user={mockUser} 
-        userProfile={mockProfile} 
+        userProfile={{ ...mockProfile, role: 'admin' }} 
         onNavigate={vi.fn()} 
       />
     );

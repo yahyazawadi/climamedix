@@ -377,7 +377,7 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
     });
 
     describe('Educator Role ("educator")', () => {
-      it('allows educator to access write-article (has write:articles)', () => {
+      it('allows educator to access write-article (has write:articles)', async () => {
         mockRole('educator');
 
         const { unmount } = render(
@@ -390,7 +390,7 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
           />
         );
 
-        expect(screen.getByTestId('page-write-article')).toBeInTheDocument();
+        expect(await screen.findByTestId('page-write-article')).toBeInTheDocument();
         expect(screen.getByText('ArticleEditorPage-ar')).toBeInTheDocument();
         expect(screen.queryByText('غير مصرح بالدخول')).toBeNull();
         unmount();
@@ -416,7 +416,7 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
     });
 
     describe('Researcher Role ("researcher")', () => {
-      it('allows researcher to access research-upload (has write:research)', () => {
+      it('allows researcher to access research-upload (has write:research)', async () => {
         mockRole('researcher');
 
         const { unmount } = render(
@@ -429,13 +429,13 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
           />
         );
 
-        expect(screen.getByTestId('page-research-upload')).toBeInTheDocument();
+        expect(await screen.findByTestId('page-research-upload')).toBeInTheDocument();
         expect(screen.getByText('ResearchUploadPage-ar')).toBeInTheDocument();
         expect(screen.queryByText('غير مصرح بالدخول')).toBeNull();
         unmount();
       });
 
-      it('allows researcher to access write-article (has write:articles) and admin-courses (has write:courses)', () => {
+      it('allows researcher to access write-article (has write:articles) and admin-courses (has write:courses)', async () => {
         mockRole('researcher');
 
         const { unmount: u1 } = render(
@@ -447,7 +447,7 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
             navigate={mockNavigate}
           />
         );
-        expect(screen.getByTestId('page-write-article')).toBeInTheDocument();
+        expect(await screen.findByTestId('page-write-article')).toBeInTheDocument();
         expect(screen.getByText('ArticleEditorPage-en')).toBeInTheDocument();
         expect(screen.queryByText('Access Denied')).toBeNull();
         u1();
@@ -461,7 +461,7 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
             navigate={mockNavigate}
           />
         );
-        expect(screen.getByTestId('page-admin-courses')).toBeInTheDocument();
+        expect(await screen.findByTestId('page-admin-courses')).toBeInTheDocument();
         expect(screen.getByText('CourseBuilderPage-en')).toBeInTheDocument();
         expect(screen.queryByText('Access Denied')).toBeNull();
         u2();
@@ -497,7 +497,7 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
       ];
 
       adminAllowedViews.forEach(({ view, testId, label }) => {
-        it(`allows admin to successfully open and render [${view}]`, () => {
+        it(`allows admin to successfully open and render [${view}]`, async () => {
           mockRole('admin');
 
           const { unmount } = render(
@@ -509,7 +509,7 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
               navigate={mockNavigate}
             />
           );
-          expect(screen.getByTestId(testId)).toBeInTheDocument();
+          expect(await screen.findByTestId(testId)).toBeInTheDocument();
           expect(screen.getByText(label)).toBeInTheDocument();
           expect(screen.queryByText('غير مصرح بالدخول')).toBeNull();
           unmount();
@@ -545,7 +545,7 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
       ];
 
       superadminViews.forEach(({ view, testId, label }) => {
-        it(`allows superadmin unrestricted access and loads [${view}]`, () => {
+        it(`allows superadmin unrestricted access and loads [${view}]`, async () => {
           mockRole('superadmin');
 
           const { unmount } = render(
@@ -557,7 +557,7 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
               navigate={mockNavigate}
             />
           );
-          expect(screen.getByTestId(testId)).toBeInTheDocument();
+          expect(await screen.findByTestId(testId)).toBeInTheDocument();
           expect(screen.getByText(label)).toBeInTheDocument();
           expect(screen.queryByText('Access Denied')).toBeNull();
           unmount();
@@ -589,7 +589,7 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
       });
     });
 
-    it('renders AboutUsPage and connects onJoinClick and onNavigate', () => {
+    it('renders AboutUsPage and connects onJoinClick and onNavigate', async () => {
       render(
         <AppRouter
           currentView="about"
@@ -600,7 +600,7 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
         />
       );
 
-      expect(screen.getByTestId('page-about')).toBeInTheDocument();
+      expect(await screen.findByTestId('page-about')).toBeInTheDocument();
       fireEvent.click(screen.getByText('JoinBtn'));
       expect(mockNavigate).toHaveBeenCalledWith('join');
 
@@ -608,7 +608,7 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
       expect(mockNavigate).toHaveBeenCalledWith('opportunities', 'section1');
     });
 
-    it('renders AuthPage and handles onAuthSuccess', () => {
+    it('renders AuthPage and handles onAuthSuccess', async () => {
       render(
         <AppRouter
           currentView="auth"
@@ -619,12 +619,12 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
         />
       );
 
-      expect(screen.getByTestId('page-auth')).toBeInTheDocument();
+      expect(await screen.findByTestId('page-auth')).toBeInTheDocument();
       fireEvent.click(screen.getByText('AuthSuccessBtn'));
       expect(mockSetCurrentView).toHaveBeenCalledWith('newhome');
     });
 
-    it('renders OpportunitiesPage and triggers onNavigate', () => {
+    it('renders OpportunitiesPage and triggers onNavigate', async () => {
       render(
         <AppRouter
           currentView="opportunities"
@@ -635,12 +635,12 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
         />
       );
 
-      expect(screen.getByTestId('page-opportunities')).toBeInTheDocument();
+      expect(await screen.findByTestId('page-opportunities')).toBeInTheDocument();
       fireEvent.click(screen.getByText('OppNavBtn'));
       expect(mockNavigate).toHaveBeenCalledWith('home');
     });
 
-    it('renders JoinUsPage and triggers onNavigate', () => {
+    it('renders JoinUsPage and triggers onNavigate', async () => {
       render(
         <AppRouter
           currentView="join"
@@ -651,12 +651,12 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
         />
       );
 
-      expect(screen.getByTestId('page-join')).toBeInTheDocument();
+      expect(await screen.findByTestId('page-join')).toBeInTheDocument();
       fireEvent.click(screen.getByText('JoinNavBtn'));
       expect(mockNavigate).toHaveBeenCalledWith('home');
     });
 
-    it('renders ProfilePage and triggers onNavigate', () => {
+    it('renders ProfilePage and triggers onNavigate', async () => {
       render(
         <AppRouter
           currentView="profile"
@@ -667,12 +667,12 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
         />
       );
 
-      expect(screen.getByTestId('page-profile')).toBeInTheDocument();
+      expect(await screen.findByTestId('page-profile')).toBeInTheDocument();
       fireEvent.click(screen.getByText('ProfileNavBtn'));
       expect(mockNavigate).toHaveBeenCalledWith('home');
     });
 
-    it('renders EventsPage and triggers onNavigate', () => {
+    it('renders EventsPage and triggers onNavigate', async () => {
       render(
         <AppRouter
           currentView="events"
@@ -683,12 +683,12 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
         />
       );
 
-      expect(screen.getByTestId('page-events')).toBeInTheDocument();
+      expect(await screen.findByTestId('page-events')).toBeInTheDocument();
       fireEvent.click(screen.getByText('EventsNavBtn'));
       expect(mockNavigate).toHaveBeenCalledWith('home');
     });
 
-    it('renders LearningHubPage for courses view and triggers onNavigate', () => {
+    it('renders LearningHubPage for courses view and triggers onNavigate', async () => {
       render(
         <AppRouter
           currentView="courses"
@@ -699,12 +699,12 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
         />
       );
 
-      expect(screen.getByTestId('page-courses')).toBeInTheDocument();
+      expect(await screen.findByTestId('page-courses')).toBeInTheDocument();
       fireEvent.click(screen.getByText('CoursesNavBtn'));
       expect(mockNavigate).toHaveBeenCalledWith('home');
     });
 
-    it('renders ResearchDetailPage and triggers onNavigate', () => {
+    it('renders ResearchDetailPage and triggers onNavigate', async () => {
       render(
         <AppRouter
           currentView="research-detail"
@@ -715,12 +715,12 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
         />
       );
 
-      expect(screen.getByTestId('page-research-detail')).toBeInTheDocument();
+      expect(await screen.findByTestId('page-research-detail')).toBeInTheDocument();
       fireEvent.click(screen.getByText('DetailNavBtn'));
       expect(mockNavigate).toHaveBeenCalledWith('research');
     });
 
-    it('renders CertificateVerificationPage on verify view with certId from URL', () => {
+    it('renders CertificateVerificationPage on verify view with certId from URL', async () => {
       delete window.location;
       window.location = new URL('http://localhost:3000/verify/CERT-12345');
 
@@ -734,7 +734,7 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
         />
       );
 
-      expect(screen.getByTestId('page-verify')).toBeInTheDocument();
+      expect(await screen.findByTestId('page-verify')).toBeInTheDocument();
       expect(screen.getByText('CertificateVerificationPage-en-CERT-12345')).toBeInTheDocument();
     });
 
@@ -790,7 +790,7 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
       mockRole(null);
     });
 
-    it('handles NewsPage navigation callbacks (article with id, write-article with id, simple view)', () => {
+    it('handles NewsPage navigation callbacks (article with id, write-article with id, simple view)', async () => {
       render(
         <AppRouter
           currentView="news"
@@ -801,7 +801,7 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('OpenArticleBtn'));
+      fireEvent.click(await screen.findByText('OpenArticleBtn'));
       expect(mockNavigate).toHaveBeenCalledWith('article', null, 'id=art-123');
 
       fireEvent.click(screen.getByText('EditArticleBtn'));
@@ -811,7 +811,7 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
       expect(mockNavigate).toHaveBeenCalledWith('home');
     });
 
-    it('handles ArticleReaderPage navigation callbacks (write-article with id, news)', () => {
+    it('handles ArticleReaderPage navigation callbacks (write-article with id, news)', async () => {
       render(
         <AppRouter
           currentView="article"
@@ -822,14 +822,14 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('ReaderEditBtn'));
+      fireEvent.click(await screen.findByText('ReaderEditBtn'));
       expect(mockNavigate).toHaveBeenCalledWith('write-article', null, 'art-999');
 
       fireEvent.click(screen.getByText('ReaderNewsBtn'));
       expect(mockNavigate).toHaveBeenCalledWith('news');
     });
 
-    it('handles ResearchHubPage navigation callbacks (research-detail with id, simple view)', () => {
+    it('handles ResearchHubPage navigation callbacks (research-detail with id, simple view)', async () => {
       render(
         <AppRouter
           currentView="research"
@@ -840,7 +840,7 @@ describe('AppRouter Comprehensive Permission Matrix & Routing Suite', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('OpenPubBtn'));
+      fireEvent.click(await screen.findByText('OpenPubBtn'));
       expect(mockNavigate).toHaveBeenCalledWith('research-detail', null, 'id=pub-456');
 
       fireEvent.click(screen.getByText('ResearchNavBtn'));

@@ -7,6 +7,7 @@ import iconNews from '../../../assets/icons/asset_3_news.svg'
 import iconTraining from '../../../assets/icons/icon_training.svg'
 import iconResearch from '../../../assets/icons/icon_research.svg'
 import iconAbout from '../../../assets/icons/icon_about.svg'
+import iconNetwork from '../../../assets/icons/icon_globe.svg'
 import iconOpportunities from '../../../assets/icons/asset_2_opportunities.svg'
 import iconSearch from '../../../assets/icons/icon_search.svg'
 import iconProfile from '../../../assets/icons/icon_profile.svg'
@@ -608,6 +609,42 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
                         </a>
                       )}
 
+                      {hasPermission('manage:network') && (
+                        <a 
+                          href="/admin/network"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            onNavigate('admin-network');
+                            setShowProfileDropdown(false);
+                          }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            padding: '10px 12px',
+                            borderRadius: '8px',
+                            color: '#ffffff',
+                            textDecoration: 'none',
+                            fontSize: '14px',
+                            fontWeight: 'bold',
+                            background: 'rgba(225, 239, 250, 0.05)',
+                            border: '1px solid rgba(225, 239, 250, 0.1)',
+                            transition: 'all 0.2s',
+                            marginTop: '4px'
+                          }}
+                          onMouseEnter={(e) => {
+                            e.target.style.background = 'rgba(21, 180, 122, 0.15)';
+                            e.target.style.borderColor = 'rgba(21, 180, 122, 0.3)';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.target.style.background = 'rgba(225, 239, 250, 0.05)';
+                            e.target.style.borderColor = 'rgba(225, 239, 250, 0.1)';
+                          }}
+                        >
+                          {lang === 'ar' ? 'إدارة شبكة المهنيين' : 'Network Admin'}
+                        </a>
+                      )}
+
                       {hasPermission('manage:slider') && (
                         <a 
                           href="#admin-slider"
@@ -784,6 +821,23 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
             >
               <img src={iconCommunity} class="figma-nav-icon" alt="انضم إلينا" />
               <span class="figma-nav-text">{formatTwoLines(t.joinUs)}</span>
+            </a>
+
+            {/* ClimaMedix Professionals Network (NEW) */}
+            <a 
+              href="/network" 
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('network');
+              }}
+              class={`figma-nav-item cmn-header-item ${(typeof currentView === 'string' && currentView.startsWith('network')) ? 'active' : ''}`}
+            >
+              <span class="cmn-header-icon-wrap">
+                <img src={iconNetwork} class="figma-nav-icon" alt="" />
+                <span class="cmn-new-badge" aria-hidden="true">{t.newBadge}</span>
+              </span>
+              <span class="figma-nav-text">{formatTwoLines(t.professionalsNetwork)}</span>
+              <span class="cmn-sr-only">({t.newBadge})</span>
             </a>
 
             {/* Research */}
@@ -1105,6 +1159,26 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
                     {lang === 'ar' ? 'منشئ المساقات' : 'Course Builder'}
                   </a>
                 )}
+
+                {hasPermission('manage:network') && (
+                  <a 
+                    href="/admin/network" 
+                    onClick={(e) => { e.preventDefault(); onNavigate('admin-network'); setDrawerOpen(false); }} 
+                    style={{ 
+                      color: '#15b47a', 
+                      textDecoration: 'none', 
+                      fontSize: '12px', 
+                      fontWeight: 'bold',
+                      padding: '5px 10px',
+                      borderRadius: '6px',
+                      background: 'rgba(21, 180, 122, 0.12)',
+                      display: 'inline-flex',
+                      alignItems: 'center'
+                    }}
+                  >
+                    {lang === 'ar' ? 'إدارة الشبكة' : 'Network Admin'}
+                  </a>
+                )}
               </div>
             </div>
           ) : (
@@ -1117,6 +1191,10 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
           <a href="#opportunities" onClick={(e) => { e.preventDefault(); onNavigate('opportunities'); setDrawerOpen(false); }} class="drawer-link">{t.opportunities}</a>
           <a href="#news" onClick={(e) => { e.preventDefault(); onNavigate('news'); setDrawerOpen(false); }} class="drawer-link">{t.newsBlog}</a>
           <a href="#join-us" onClick={(e) => { e.preventDefault(); onNavigate('join'); setDrawerOpen(false); }} class="drawer-link">{t.joinUs}</a>
+          <a href="/network" onClick={(e) => { e.preventDefault(); onNavigate('network'); setDrawerOpen(false); }} class="drawer-link cmn-drawer-link">
+            {t.professionalsNetwork}
+            <span class="cmn-new-badge cmn-new-badge--inline">{t.newBadge}</span>
+          </a>
         </nav>
       </div>
       <div onClick={() => setDrawerOpen(false)} class={`drawer-overlay ${drawerOpen ? 'open' : ''}`}></div>

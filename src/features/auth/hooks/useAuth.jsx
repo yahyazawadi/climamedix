@@ -31,14 +31,16 @@ export const ROLE_PERMISSIONS = {
     'view:public_content', 'view:free_content', 'view:all_courses', 'view:all_articles', 'view:all_research',
     'write:articles', 'manage:any_course', 'manage:courses', 'manage:any_article', 'manage:any_publication',
     'write:research', 'approve:users', 'issue:certs', 'review:posts', 'write:opportunities', 'manage:any_opportunity',
-    'write:events', 'manage:any_event', 'write:courses', 'view:join_requests', 'edit:news_map', 'manage:slider'
+    'write:events', 'manage:any_event', 'write:courses', 'view:join_requests', 'edit:news_map', 'manage:slider',
+    'manage:network', 'review:network_content'
   ],
   superadmin: [
     'view:public_content', 'view:free_content', 'view:all_courses', 'view:all_articles', 'view:all_research',
     'write:articles', 'manage:any_course', 'manage:courses', 'manage:any_article', 'manage:any_publication',
     'approve:users', 'issue:certs', 'review:posts', 'write:opportunities', 'manage:any_opportunity',
     'write:events', 'manage:any_event', 'write:courses', 'write:research', 'apply:specialized_roles',
-    'manage:system', 'view:join_requests', 'edit:news_map', 'view:user_stats', 'manage:slider'
+    'manage:system', 'view:join_requests', 'edit:news_map', 'view:user_stats', 'manage:slider',
+    'manage:network', 'review:network_content'
   ]
 };
 
@@ -67,7 +69,11 @@ export const ALL_SYSTEM_PERMISSIONS = [
   'edit:news_map',
   'manage:slider',
   'manage:system',
-  'view:user_stats'
+  'view:user_stats',
+  // Professionals Network. Granted to non-admins through user_permissions,
+  // never through profiles.role, so Network roles stay separate from course access.
+  'manage:network',          // Network Manager
+  'review:network_content'   // Network Content Editor
 ];
 
 export function evaluatePermission(perm, role, custom_permissions = [], disabledPermissions = []) {

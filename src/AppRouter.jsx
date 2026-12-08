@@ -26,6 +26,8 @@ const SliderManagerPage = lazy(() => import('./features/admin/components/SliderM
 const LoadingViewerPage = lazy(() => import('./features/shared/components/LoadingViewerPage').then(m => ({ default: m.LoadingViewerPage })));
 const PrivacyPolicyPage = lazy(() => import('./features/legal/PrivacyPolicyPage').then(m => ({ default: m.PrivacyPolicyPage })));
 const CopyrightPolicyPage = lazy(() => import('./features/legal/CopyrightPolicyPage').then(m => ({ default: m.CopyrightPolicyPage })));
+const NetworkSection = lazy(() => import('./features/network/components/NetworkSection').then(m => ({ default: m.NetworkSection })));
+const NetworkAdminDashboard = lazy(() => import('./features/network/components/admin/NetworkAdminDashboard').then(m => ({ default: m.NetworkAdminDashboard })));
 const AssetsExplorerPage = lazy(() => import('./features/assets/AssetsExplorerPage').then(m => ({ default: m.AssetsExplorerPage })));
 
 const ROUTE_ALIASES = {
@@ -59,7 +61,28 @@ const ROUTE_ALIASES = {
   'admin-stats': ['/admin/stats', '/admin/analytics', '/admin/dashboard'],
   'admin-courses': ['/admin/courses', '/admin/lms', '/admin/builder'],
   'admin-certificates': ['/admin/certificates', '/admin/certs', '/admin/audit'],
-  'admin-slider': ['/admin/slider', '/admin/homepage-slider']
+  'admin-slider': ['/admin/slider', '/admin/homepage-slider'],
+  'admin-network': ['/admin/network'],
+
+  // ClimaMedix Professionals Network
+  'network': ['/network', '/professionals-network'],
+  'network-about': ['/network/about'],
+  'network-focus': ['/network/focus-areas'],
+  'network-membership': ['/network/membership', '/network/join'],
+  'network-opportunities': ['/network/opportunities'],
+  'network-activities': ['/network/activities'],
+  'network-community': ['/network/community'],
+  'network-contact': ['/network/contact']
+};
+
+// Focus-area detail pages: /network/focus-areas/<slug> <-> view 'network-focus:<slug>'
+export const NETWORK_FOCUS_SLUGS = ['research', 'education', 'sustainability', 'advocacy', 'opportunities'];
+const NETWORK_FOCUS_PREFIX = '/network/focus-areas/';
+
+const getNetworkFocusView = (p) => {
+  if (!p.startsWith(NETWORK_FOCUS_PREFIX)) return null;
+  const slug = p.slice(NETWORK_FOCUS_PREFIX.length);
+  return NETWORK_FOCUS_SLUGS.includes(slug) ? `network-focus:${slug}` : null;
 };
 
 export const getViewFromPath = (path) => {
@@ -70,6 +93,9 @@ export const getViewFromPath = (path) => {
   for (const [view, aliases] of Object.entries(ROUTE_ALIASES)) {
     if (aliases.includes(p)) return view;
   }
+
+  const focusView = getNetworkFocusView(p);
+  if (focusView) return focusView;
 
   // Dynamic parameterized routes
   if (p.startsWith('/verify/') || p.startsWith('/certificate/') || p.startsWith('/cert/')) {
@@ -100,6 +126,7 @@ export const isKnownPath = (path) => {
   if (!p) return true;
 
   if (p === '/meeting' || p === '/meet') return true;
+  if (getNetworkFocusView(p)) return true;
 
   for (const aliases of Object.values(ROUTE_ALIASES)) {
     if (aliases.includes(p)) return true;
@@ -118,6 +145,9 @@ export const isKnownPath = (path) => {
 };
 
 export const getPathFromView = (view) => {
+  if (typeof view === 'string' && view.startsWith('network-focus:')) {
+    return NETWORK_FOCUS_PREFIX + view.slice('network-focus:'.length);
+  }
   // The first alias in the array is treated as the "canonical" or primary URL for that view
   return ROUTE_ALIASES[view] ? ROUTE_ALIASES[view][0] : '/newhome';
 };
@@ -461,6 +491,16 @@ export function AppRouter({ currentView, setCurrentView, lang, setOpenedModal, n
       </ProtectedRoute>
     );
     
+    // ClimaMedix Professionals Network (public pages; member-only actions are enforced server-side)
+    if (typeof currentView === 'string' && currentView.startsWith('network')) {
+      return <NetworkSection view={currentView} lang={lang} navigate={navigate} />;
+    }
+    if (currentView === 'admin-network') return (
+      <ProtectedRoute permission="manage:network" lang={lang} onNavigate={simpleNav}>
+        <NetworkAdminDashboard lang={lang} onNavigate={simpleNav} />
+      </ProtectedRoute>
+    );
+
     if (currentView === 'research') return <ResearchHubPage lang={lang} onNavigate={(v, id) => {
       if (v === 'research-detail') paramNav('research-detail', 'id', id); else simpleNav(v);
     }} />;

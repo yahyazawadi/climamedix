@@ -28,3 +28,13 @@ To keep track of the growing application surface area, here is a definitive list
 *   [http://localhost:5174/admin/certificates](http://localhost:5174/admin/certificates) | **`/admin/certificates` / `/admin/certs`** - Certificate Audit Dashboard *(Requires: `issue:certs`)*
 ## Remote SSH Setup  
 Verified remote connection 
+
+### 🌐 Professionals Network
+*   **`/network` / `/professionals-network`** - Network Home
+*   **`/network/about`** - About the Network
+*   **`/network/focus-areas`** - Focus Areas overview, plus `/network/focus-areas/{research|education|sustainability|advocacy|opportunities}`
+*   **`/network/membership` / `/network/join`** - Membership + application form (`?apply=1` scrolls to the form; login required to submit)
+*   **`/network/opportunities`**, **`/network/activities`** - existing Opportunities / Events pages under the Network sub-nav (upgraded in Phase 2)
+*   **`/network/community`** - Aggregate member stats, working groups
+*   **`/network/contact`** - Contact form (`?topic=trainer|collaboration|volunteer|representative` prefills the subject)
+*   **`/admin/network`** - Network Admin Dashboard *(Requires: `manage:network`)*

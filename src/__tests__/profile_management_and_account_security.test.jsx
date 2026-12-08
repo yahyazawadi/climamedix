@@ -131,26 +131,29 @@ describe('Profile Management & Account Security Test Suite (48 Tests)', () => {
   // 1. Unauthenticated Visitor Flow (4 Tests)
   // ──────────────────────────────────────────────────────────────────────────
   describe('1. Unauthenticated Visitor Flow (4 Tests)', () => {
-    it('renders login prompt when user is not authenticated in Arabic', () => {
-      renderProfileWithAuth(<ProfilePage lang="ar" onNavigate={vi.fn()} />, { isGuest: true });
+    it('redirects to auth page and stores redirect path when user is not authenticated in Arabic', () => {
+      sessionStorage.clear();
+      const onNavigate = vi.fn();
+      const { container } = renderProfileWithAuth(<ProfilePage lang="ar" onNavigate={onNavigate} />, { isGuest: true });
 
-      expect(screen.getByText('سجل الدخول للمتابعة')).toBeDefined();
-      expect(screen.getByText('دخول')).toBeDefined();
+      expect(onNavigate).toHaveBeenCalledWith('auth');
+      expect(sessionStorage.getItem('cm_auth_redirect')).toBe('/profile');
+      expect(container.firstChild).toBeNull();
     });
 
-    it('renders login prompt in English when lang is en', () => {
-      renderProfileWithAuth(<ProfilePage lang="en" onNavigate={vi.fn()} />, { isGuest: true });
+    it('redirects to auth page when user is not authenticated in English', () => {
+      sessionStorage.clear();
+      const onNavigate = vi.fn();
+      const { container } = renderProfileWithAuth(<ProfilePage lang="en" onNavigate={onNavigate} />, { isGuest: true });
 
-      expect(screen.getByText('Please Login to Continue')).toBeDefined();
-      expect(screen.getByText('Login')).toBeDefined();
+      expect(onNavigate).toHaveBeenCalledWith('auth');
+      expect(sessionStorage.getItem('cm_auth_redirect')).toBe('/profile');
+      expect(container.firstChild).toBeNull();
     });
 
-    it('clicking login button on guest screen navigates to auth page', () => {
+    it('navigates to auth page automatically on guest mount', () => {
       const onNavigate = vi.fn();
       renderProfileWithAuth(<ProfilePage lang="ar" onNavigate={onNavigate} />, { isGuest: true });
-
-      const loginBtn = screen.getByText('دخول');
-      fireEvent.click(loginBtn);
 
       expect(onNavigate).toHaveBeenCalledWith('auth');
     });
@@ -233,7 +236,7 @@ describe('Profile Management & Account Security Test Suite (48 Tests)', () => {
         profileOverrides: { title: 'Dr' }
       });
 
-      const select = container.querySelector('select.select-field');
+      const select = container.querySelector('#profileTitleSelect');
       expect(select.value).toBe('Dr');
     });
 

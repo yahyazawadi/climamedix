@@ -3834,3 +3834,59 @@ body.dark-mode .search-filter-tag.active {
     box-sizing: border-box !important;
   }
 }
+/* ==========================================================================
+   Professionals Network — main header entry (NEW badge)
+   Page styles live in src/features/network/network.css (lazy-loaded).
+   ========================================================================== */
+.cmn-header-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cmn-new-badge {
+  position: absolute;
+  top: -7px;
+  right: -20px;
+  background: #15b47a;
+  color: #ffffff;
+  font-family: 'Outfit', 'Tajawal', sans-serif;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: 5px;
+  pointer-events: none;
+}
+
+.cmn-new-badge--inline {
+  position: static;
+  display: inline-block;
+  margin-inline-start: 8px;
+  vertical-align: middle;
+}
+
+.cmn-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* One more top-level item: give the desktop nav a little room before the
+   hamburger takes over at 1200px. */
+@media (min-width: 1201px) and (max-width: 1440px) {
+  .figma-nav-menu {
+    gap: 20px;
+  }
+  .figma-search-container {
+    width: 190px;
+  }
+}

@@ -386,7 +386,7 @@ describe('Admin Operations & Feature Permissions Test Suite (38 Tests)', () => {
       );
 
       // In list view, event card is displayed
-      expect(screen.getByText('مؤتمر المناخ والصحة 2026')).toBeDefined();
+      expect(screen.getAllByText('مؤتمر المناخ والصحة 2026').length).toBeGreaterThan(0);
     });
 
     it('disabling write:events for educator immediately revokes event creation rights', () => {
@@ -433,7 +433,7 @@ describe('Admin Operations & Feature Permissions Test Suite (38 Tests)', () => {
       renderWithAuth(<CertificateAuditDashboard lang="ar" />, { role: 'admin' });
 
       await waitFor(() => {
-        expect(screen.getByText('مراجعة طلبات الشهادات (تدقيق النزاهة)')).toBeDefined();
+        expect(screen.getByText('تدقيق طلبات الشهادات')).toBeDefined();
         expect(screen.getByText(/د\. أحمد السالم/)).toBeDefined();
         expect(screen.getByText('مقدمة في التغير المناخي والطب')).toBeDefined();
       });
@@ -465,10 +465,10 @@ describe('Admin Operations & Feature Permissions Test Suite (38 Tests)', () => {
       fireEvent.click(screen.getByText(/د\. أحمد السالم/));
 
       await waitFor(() => {
-        expect(screen.getByText('اعتماد الشهادة')).toBeDefined();
+        expect(screen.getByText(/اعتماد الشهادة/)).toBeDefined();
       });
 
-      const approveBtn = screen.getByText('اعتماد الشهادة');
+      const approveBtn = screen.getByText(/اعتماد الشهادة/);
       fireEvent.click(approveBtn);
 
       await waitFor(() => {

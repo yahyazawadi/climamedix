@@ -138,7 +138,7 @@ describe('Stage 4: Article Engagement, Reactions & Author Permissions Test Suite
 
     await screen.findByText('تأثير درجات الحرارة المرتفعة على صحة الجهاز التنفسي');
 
-    const likeButton = screen.getByTitle('الإعجابات');
+    const likeButton = screen.getByTitle('الإعجاب بالمقال');
     fireEvent.click(likeButton);
 
     await waitFor(() => {
@@ -163,7 +163,7 @@ describe('Stage 4: Article Engagement, Reactions & Author Permissions Test Suite
     await screen.findByText('تأثير درجات الحرارة المرتفعة على صحة الجهاز التنفسي');
     expect(screen.getByText('7')).toBeInTheDocument();
 
-    const likeButton = screen.getByTitle('الإعجابات');
+    const likeButton = screen.getByTitle('الإعجاب بالمقال');
     await fireEvent.click(likeButton);
 
     // Likes count should increment to 8
@@ -207,7 +207,7 @@ describe('Stage 4: Article Engagement, Reactions & Author Permissions Test Suite
     await screen.findByText('تأثير درجات الحرارة المرتفعة على صحة الجهاز التنفسي');
 
     const editBtns = screen.getAllByTitle('تعديل المقال');
-    expect(editBtns.length).toBe(2); // Top header button + share bar button
+    expect(editBtns.length).toBe(1); // Share bar button
 
     fireEvent.click(editBtns[0]);
     expect(onNavigate).toHaveBeenCalledWith('write-article', 'id=art-101');
@@ -228,6 +228,6 @@ describe('Stage 4: Article Engagement, Reactions & Author Permissions Test Suite
     await screen.findByText('تأثير درجات الحرارة المرتفعة على صحة الجهاز التنفسي');
 
     const editBtns = screen.getAllByTitle('تعديل المقال');
-    expect(editBtns.length).toBe(2);
+    expect(editBtns.length).toBe(1);
   });
 });

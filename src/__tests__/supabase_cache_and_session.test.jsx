@@ -102,15 +102,32 @@ describe('Supabase Cache, Session Persistence & Lifecycle Test Suite (40 Tests)'
       const staleProfile = { id: 'u_stale', role: 'user' };
       authService.setCachedProfile('u_stale', staleProfile);
 
-      const spy = vi.spyOn(supabase, 'from').mockReturnValueOnce({
-        select: () => ({
-          eq: () => ({
-            single: async () => ({
-              data: { id: 'u_stale', role: 'admin' },
-              error: null
+      const spy = vi.spyOn(supabase, 'from').mockImplementation((table) => {
+        if (table === 'profiles') {
+          return {
+            select: () => ({
+              eq: () => ({
+                single: async () => ({
+                  data: { id: 'u_stale', role: 'admin' },
+                  error: null
+                })
+              })
             })
-          })
-        })
+          };
+        }
+        if (table === 'user_permissions') {
+          return {
+            select: () => ({
+              eq: () => ({
+                eq: async () => ({
+                  data: [],
+                  error: null
+                })
+              })
+            })
+          };
+        }
+        return {};
       });
 
       const fresh = await authService.getUserProfile('u_stale', { forceRefresh: true });

@@ -39,13 +39,19 @@ export function NetworkCommunity({ lang, go }) {
               ))}
             </dl>
           ) : (
-            <p class="cmn-empty">{c.statsUnavailable}</p>
+            <p class="cmn-muted" style={{ marginBottom: '14px' }}>
+              {lang === 'ar'
+                ? 'تعرّف على زملاء كلايما ميدكس وفرقنا البحثية والمجتمعية، أو قدّم طلب الانضمام.'
+                : 'Explore ClimaMedix Fellows and our collaborative teams, or apply to join.'}
+            </p>
           )}
           <div class="cmn-actions">
-            <button type="button" class="cmn-btn cmn-btn--secondary" disabled aria-describedby="cmn-soon-members">
-              {c.meetMembers}
-            </button>
-            <span id="cmn-soon-members" class="cmn-tag">{c.soon}</span>
+            <LinkButton href="/fellows" onClick={() => go('fellows')}>
+              {lang === 'ar' ? 'استعراض الزملاء والخريجين' : 'Explore Fellows & Alumni'}
+            </LinkButton>
+            <LinkButton variant="secondary" href="/network/membership?apply=1" onClick={() => go('network-membership', 'apply=1')}>
+              {s.nav.join}
+            </LinkButton>
           </div>
         </div>
       </section>
@@ -54,13 +60,51 @@ export function NetworkCommunity({ lang, go }) {
         <div class="cmn-container">
           <h2 id="cmn-groups" class="cmn-h2">{c.groupsTitle}</h2>
           <ul class="cmn-groups">
-            {GROUPS.map((g) => (
-              <li key={g} class="cmn-group">
-                <h3 class="cmn-h3">{c.groups[g].title}</h3>
-                <p class="cmn-muted">{c.groups[g].body}</p>
-              </li>
-            ))}
+            {GROUPS.map((g) => {
+              const target = g === 'research' ? 'research' : g === 'education' ? 'courses' : g === 'climate_health' ? 'news' : 'fellows';
+              const href = target === 'research' ? '/research' : target === 'courses' ? '/courses' : target === 'news' ? '/news' : '/fellows';
+              return (
+                <li key={g} class="cmn-group">
+                  <h3 class="cmn-h3">{c.groups[g].title}</h3>
+                  <p class="cmn-muted">{c.groups[g].body}</p>
+                  <a
+                    href={href}
+                    class="cmn-textlink"
+                    style={{ marginTop: '8px', display: 'inline-flex' }}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      go(target);
+                    }}
+                  >
+                    {lang === 'ar' ? 'انتقل للقسم' : 'Open section'}
+                  </a>
+                </li>
+              );
+            })}
           </ul>
+        </div>
+      </section>
+
+      <section class="cmn-section" aria-labelledby="cmn-nabd">
+        <div class="cmn-container cmn-split">
+          <h2 id="cmn-nabd" class="cmn-h2">
+            {lang === 'ar' ? 'نبض أخضر والمحتوى العلمي' : 'Nabd Akhdar & Public Education'}
+          </h2>
+          <div>
+            <p class="cmn-body">
+              {lang === 'ar'
+                ? 'يعمل أعضاء المجتمع على ترجمة الأبحاث والأدلة العلمية إلى مقالات ومواد تثقيفية مبسطة للجمهور.'
+                : 'Community members translate scientific evidence into accessible public health education and articles.'}
+            </p>
+            <div class="cmn-actions">
+              <LinkButton variant="secondary" href="/news" onClick={() => go('news')}>
+                {lang === 'ar' ? 'تصفح المقالات والأخبار' : 'Browse Articles & News'}
+              </LinkButton>
+              <LinkButton variant="secondary" href="/research" onClick={() => go('research')}>
+                {lang === 'ar' ? 'استكشف الأبحاث' : 'Explore Research Hub'}
+              </LinkButton>
+            </div>
+          </div>
         </div>
       </section>
 

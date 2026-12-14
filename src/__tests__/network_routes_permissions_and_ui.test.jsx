@@ -167,7 +167,7 @@ describe('Network pages', () => {
     for (const label of ['Explore Research', 'Explore Education', 'Explore Sustainability', 'Explore Initiatives', 'Explore Opportunities']) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
-    expect(screen.getByRole('navigation', { name: 'Professionals Network navigation' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'ClimaMedix Community navigation' })).toBeInTheDocument();
   });
 
   it('renders RTL in Arabic', () => {

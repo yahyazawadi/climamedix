@@ -251,9 +251,8 @@ html[lang="en"] .cmn-root {
   align-items: center;
   gap: 20px;
   height: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 24px;
+  width: 100%;
+  padding: 0 28px;
 }
 
 .cmn-subnav__brand {
@@ -307,6 +306,12 @@ html[lang="en"] .cmn-root {
   border-top: 3px solid transparent;
 }
 .cmn-subnav__link:hover { color: var(--cmn-navy); }
+.cmn-subnav__link:focus { outline: none; }
+.cmn-subnav__link:focus-visible {
+  outline: 2px solid var(--cmn-emerald);
+  outline-offset: -4px;
+  border-radius: 6px;
+}
 .cmn-subnav__link.is-active {
   color: var(--cmn-navy);
   border-bottom-color: var(--cmn-emerald);

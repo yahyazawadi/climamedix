@@ -131,32 +131,42 @@ export function NetworkHome({ lang, go }) {
                 : 'Membership based on commitment and active engagement'}
             </p>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px', marginBottom: '24px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '14px', marginBottom: '24px' }}>
             {[
-              { ar: 'التعاون البحثي', en: 'Research collaboration' },
-              { ar: 'المنح والتدريب', en: 'Scholarships & training' },
-              { ar: 'فرص المؤتمرات', en: 'Conference opportunities' },
-              { ar: 'التبادل الدولي', en: 'International exchanges' },
-              { ar: 'التشبيك المهني', en: 'Professional networking' },
-              { ar: 'الإرشاد المتخصص', en: 'Expert mentorship' },
-              { ar: 'التمثيل الدولي', en: 'International representation' },
-              { ar: 'مزايا تعليمية مختارة', en: 'Selected learning benefits' },
+              { ar: 'التعاون البحثي', en: 'Research collaboration', descAr: 'انضم لفرق بحثية متعددة التخصصات', descEn: 'Join interdisciplinary research teams', target: 'research', href: '/research' },
+              { ar: 'المنح والتدريب', en: 'Scholarships & training', descAr: 'مسارات تعليمية ومنح متخصصة', descEn: 'Training tracks and learning grants', target: 'courses', href: '/courses' },
+              { ar: 'فرص المؤتمرات', en: 'Conference opportunities', descAr: 'مشاركات إقليمية ودولية', descEn: 'Regional and international participation', target: 'network-opportunities', href: '/network/opportunities' },
+              { ar: 'التبادل الدولي', en: 'International exchanges', descAr: 'فرص التبادل والتدريب الخارجي', descEn: 'Global exchange programmes', target: 'network-opportunities', href: '/network/opportunities' },
+              { ar: 'التشبيك المهني', en: 'Professional networking', descAr: 'تواصل مع مختصين من العالم العربي', descEn: 'Connect across health disciplines', target: 'network-community', href: '/network/community' },
+              { ar: 'الإرشاد المتخصص', en: 'Expert mentorship', descAr: 'توجيه علمي ومهني مستمر', descEn: 'Guided mentorship from experts', target: 'fellows', href: '/fellows' },
+              { ar: 'التمثيل الدولي', en: 'International representation', descAr: 'تمثيل كلايما ميدكس في المحافل', descEn: 'Represent ClimaMedix globally', target: 'network-contact', href: '/network/contact' },
+              { ar: 'مزايا تعليمية مختارة', en: 'Selected learning benefits', descAr: 'وصول لمحتوى وموارد مختارة', descEn: 'Curated courses and resources', target: 'courses', href: '/courses' },
             ].map((item) => (
-              <div
+              <a
                 key={item.en}
+                href={item.href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  go(item.target);
+                }}
                 style={{
-                  background: 'var(--cmn-mint, #e8f6f0)',
+                  display: 'block',
+                  textDecoration: 'none',
+                  background: '#ffffff',
                   color: 'var(--cmn-navy, #0b2849)',
                   border: '1px solid var(--cmn-line, rgba(11, 40, 73, 0.12))',
                   borderRadius: '12px',
-                  padding: '14px 16px',
-                  fontWeight: 700,
-                  fontSize: '14.5px',
-                  textAlign: 'center',
+                  padding: '16px',
+                  transition: 'border-color 0.15s ease',
                 }}
               >
-                {lang === 'ar' ? item.ar : item.en}
-              </div>
+                <div style={{ fontWeight: 800, fontSize: '15px', marginBottom: '4px' }}>
+                  {lang === 'ar' ? item.ar : item.en}
+                </div>
+                <div style={{ fontSize: '13px', color: 'var(--cmn-ink-2, #3d5470)', lineHeight: 1.45 }}>
+                  {lang === 'ar' ? item.descAr : item.descEn}
+                </div>
+              </a>
             ))}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>

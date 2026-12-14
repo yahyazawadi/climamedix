@@ -54,10 +54,8 @@ export function NetworkSubNav({ view, lang, go }) {
             go('network');
           }}
         >
-          <span class="cmn-subnav__mark" aria-hidden="true" />
           <span class="cmn-subnav__brand-text">
             <strong>{s.nav.brand}</strong>
-            <small>{s.nav.brandSub}</small>
           </span>
         </a>
         <ul class="cmn-subnav__list" ref={listRef}>

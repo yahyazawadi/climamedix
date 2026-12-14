@@ -139,6 +139,16 @@ html[lang="en"] .figma-nav-text {
   color: #15b47a;
 }
 
+.figma-nav-item:focus {
+  outline: none;
+}
+
+.figma-nav-item:focus-visible {
+  outline: 2px solid #15b47a;
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
 .figma-nav-icon {
   height: 28px;
   max-width: 34px;

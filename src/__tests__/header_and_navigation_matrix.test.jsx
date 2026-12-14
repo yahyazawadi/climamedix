@@ -106,8 +106,8 @@ describe('Suite 33: Header & Navigation Matrix Test Suite', () => {
       expect(desktopNav.querySelector('a[href="#news"]').textContent).toBe('الأخبار والمقالات');
       expect(desktopNav.querySelector('a[href="#courses"]').textContent).toBe('المركز التعليمي');
       expect(desktopNav.querySelector('a[href="#research"]').textContent).toBe('أبحاث');
-      expect(desktopNav.querySelector('a[href="#opportunities"]').textContent).toBe('الفرص');
-      expect(desktopNav.querySelector('a[href="#join-us"]').textContent).toBe('انضم إلينا');
+      expect(desktopNav.querySelector('a[href="/community"]').textContent).toBe('مجتمعنا');
+      expect(desktopNav.querySelector('a[href="/fellows"]').textContent).toBe('الزملاء والخريجون');
       expect(desktopNav.querySelector('a[href="#about"]').textContent).toBe('من نحن');
     });
 
@@ -126,8 +126,8 @@ describe('Suite 33: Header & Navigation Matrix Test Suite', () => {
       expect(desktopNav.querySelector('a[href="#news"]').textContent).toBe('News & Blog');
       expect(desktopNav.querySelector('a[href="#courses"]').textContent).toBe('Learning Hub');
       expect(desktopNav.querySelector('a[href="#research"]').textContent).toBe('Research');
-      expect(desktopNav.querySelector('a[href="#opportunities"]').textContent).toBe('Opportunities');
-      expect(desktopNav.querySelector('a[href="#join-us"]').textContent).toBe('Join Us');
+      expect(desktopNav.querySelector('a[href="/community"]').textContent).toBe('Our Community');
+      expect(desktopNav.querySelector('a[href="/fellows"]').textContent).toBe('Fellows');
       expect(desktopNav.querySelector('a[href="#about"]').textContent).toBe('About Us');
     });
 
@@ -152,11 +152,11 @@ describe('Suite 33: Header & Navigation Matrix Test Suite', () => {
       fireEvent.click(desktopNav.querySelector('a[href="#research"]'));
       expect(onNavigate).toHaveBeenCalledWith('research');
 
-      fireEvent.click(desktopNav.querySelector('a[href="#opportunities"]'));
-      expect(onNavigate).toHaveBeenCalledWith('opportunities');
+      fireEvent.click(desktopNav.querySelector('a[href="/community"]'));
+      expect(onNavigate).toHaveBeenCalledWith('network');
 
-      fireEvent.click(desktopNav.querySelector('a[href="#join-us"]'));
-      expect(onNavigate).toHaveBeenCalledWith('join');
+      fireEvent.click(desktopNav.querySelector('a[href="/fellows"]'));
+      expect(onNavigate).toHaveBeenCalledWith('fellows');
 
       fireEvent.click(desktopNav.querySelector('a[href="#about"]'));
       expect(onNavigate).toHaveBeenCalledWith('about');
@@ -882,8 +882,12 @@ describe('Suite 33: Header & Navigation Matrix Test Suite', () => {
       expect(onNavigate).toHaveBeenCalledWith('news');
 
       openDrawer();
-      fireEvent.click(document.querySelector('.mobile-drawer a[href="#join-us"]'));
-      expect(onNavigate).toHaveBeenCalledWith('join');
+      fireEvent.click(document.querySelector('.mobile-drawer a[href="/community"]'));
+      expect(onNavigate).toHaveBeenCalledWith('network');
+
+      openDrawer();
+      fireEvent.click(document.querySelector('.mobile-drawer a[href="/fellows"]'));
+      expect(onNavigate).toHaveBeenCalledWith('fellows');
     });
 
     it('navigates through admin quick links in mobile drawer', () => {

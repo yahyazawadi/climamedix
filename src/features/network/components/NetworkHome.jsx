@@ -119,6 +119,71 @@ export function NetworkHome({ lang, go }) {
         </div>
       </section>
 
+      <section class="cmn-section cmn-section--tint" aria-labelledby="cmn-benefits">
+        <div class="cmn-container">
+          <div class="cmn-section__head">
+            <h2 id="cmn-benefits" class="cmn-h2">
+              {lang === 'ar' ? 'مجتمع كلايما ميدكس — المزايا والفرص' : 'ClimaMedix Community'}
+            </h2>
+            <p class="cmn-muted">
+              {lang === 'ar'
+                ? 'عضوية مبنية على الالتزام والمشاركة الفاعلة'
+                : 'Membership based on commitment and active engagement'}
+            </p>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px', marginBottom: '24px' }}>
+            {[
+              { ar: 'التعاون البحثي', en: 'Research collaboration' },
+              { ar: 'المنح والتدريب', en: 'Scholarships & training' },
+              { ar: 'فرص المؤتمرات', en: 'Conference opportunities' },
+              { ar: 'التبادل الدولي', en: 'International exchanges' },
+              { ar: 'التشبيك المهني', en: 'Professional networking' },
+              { ar: 'الإرشاد المتخصص', en: 'Expert mentorship' },
+              { ar: 'التمثيل الدولي', en: 'International representation' },
+              { ar: 'مزايا تعليمية مختارة', en: 'Selected learning benefits' },
+            ].map((item) => (
+              <div
+                key={item.en}
+                style={{
+                  background: 'var(--cmn-mint, #e8f6f0)',
+                  color: 'var(--cmn-navy, #0b2849)',
+                  border: '1px solid var(--cmn-line, rgba(11, 40, 73, 0.12))',
+                  borderRadius: '12px',
+                  padding: '14px 16px',
+                  fontWeight: 700,
+                  fontSize: '14.5px',
+                  textAlign: 'center',
+                }}
+              >
+                {lang === 'ar' ? item.ar : item.en}
+              </div>
+            ))}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
+            <div style={{ background: '#fff', border: '1px solid var(--cmn-line, rgba(11, 40, 73, 0.12))', borderRadius: '14px', padding: '18px' }}>
+              <h3 class="cmn-h3" style={{ color: 'var(--cmn-navy, #0b2849)', marginBottom: '6px' }}>
+                {lang === 'ar' ? 'الأثر العلمي' : 'Scientific Impact'}
+              </h3>
+              <p class="cmn-muted" style={{ margin: 0 }}>
+                {lang === 'ar'
+                  ? 'أبحاث متعددة التخصصات وإنتاج معرفي مشترك'
+                  : 'Interdisciplinary research and knowledge production'}
+              </p>
+            </div>
+            <div style={{ background: '#fff', border: '1px solid var(--cmn-line, rgba(11, 40, 73, 0.12))', borderRadius: '14px', padding: '18px' }}>
+              <h3 class="cmn-h3" style={{ color: 'var(--cmn-navy, #0b2849)', marginBottom: '6px' }}>
+                {lang === 'ar' ? 'الأثر المجتمعي' : 'Community Impact'}
+              </h3>
+              <p class="cmn-muted" style={{ margin: 0 }}>
+                {lang === 'ar'
+                  ? 'تثقيف صحي مجاني للجمهور عبر نبض أخضر'
+                  : 'Free public education through Nabd Akhdar'}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="cmn-section" aria-labelledby="cmn-cta">
         <div class="cmn-container">
           <div class="cmn-ctaband">

@@ -16,7 +16,7 @@ const EXPECTED_PERMISSIONS = {
     'write:articles', 'manage:any_course', 'manage:courses', 'manage:any_article', 'manage:any_publication',
     'write:research', 'approve:users', 'issue:certs', 'review:posts', 'write:opportunities', 'manage:any_opportunity',
     'write:events', 'manage:any_event', 'write:courses', 'view:join_requests', 'edit:news_map', 'manage:slider',
-    'manage:network', 'review:network_content'
+    'manage:network', 'review:network_content', 'manage:people'
   ],
   superadmin: ALL_SYSTEM_PERMISSIONS
 };

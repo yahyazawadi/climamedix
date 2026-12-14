@@ -5,6 +5,7 @@ import iconInnovation   from '../../assets/icons/icon_innovation.svg';
 import iconCommunity    from '../../assets/icons/icon_community.svg';
 import aboutBg          from '../../assets/about_bg.webp';
 import { translations } from '../../i18n/translations';
+import { PeopleSection } from '../people/PeopleSection';
 
 export function AboutUsPage({ onJoinClick, lang }) {
   const t = translations[lang] || translations.ar;
@@ -149,6 +150,20 @@ export function AboutUsPage({ onJoinClick, lang }) {
                 ? 'بدأت ClimaMedix كمبادرة بحثية تهدف إلى سد الفجوة بين الصحة والتغير المناخي. منذ انطلاقنا، ركزنا على دعم الباحثين وتوفير بيئة علمية مناسبة لإجراء دراسات متخصصة تساهم في إيجاد حلول عملية للمشاكل الصحية الناتجة عن التغيرات البيئية.'
                 : 'ClimaMedix began as a research initiative aiming to bridge the gap between health and climate change. Since our launch, we have focused on supporting researchers and providing an appropriate scientific environment to conduct specialized studies.'}
             </p>
+          </div>
+        </div>
+      </section>
+
+      {/* ══ OUR TEAM ══ */}
+      <section className="au-section">
+        <div className="au-container">
+          <div className="au-card">
+            <PeopleSection
+              kind="team"
+              lang={lang}
+              title={lang === 'ar' ? 'فريقنا' : 'Our Team'}
+              emptyText={lang === 'ar' ? 'سيتم إضافة أعضاء الفريق قريباً.' : 'Team members will be added soon.'}
+            />
           </div>
         </div>
       </section>

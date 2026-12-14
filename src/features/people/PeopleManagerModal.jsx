@@ -1,0 +1,285 @@
+import { useState, useEffect } from 'preact/hooks';
+import { createPerson, updatePerson, deletePerson, fetchPeople } from './peopleService';
+
+const EMPTY_FORM = (kind) => ({
+  id: null,
+  kind,
+  cohort: kind === 'fellow' ? '2026' : '',
+  name_ar: '',
+  name_en: '',
+  role_ar: '',
+  role_en: '',
+  bio_ar: '',
+  bio_en: '',
+  photo_url: '',
+  sort_order: 0,
+  is_visible: true,
+});
+
+export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
+  const isAr = lang === 'ar';
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [form, setForm] = useState(() => EMPTY_FORM(kind));
+
+  const loadAll = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const list = await fetchPeople({ kind, includeHidden: true });
+      setItems(list);
+    } catch (e) {
+      setError(e.message || 'Error loading list');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAll();
+  }, [kind]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!form.name_ar.trim() && !form.name_en.trim()) {
+      setError(isAr ? 'الاسم بالعربية أو الإنجليزية مطلوب' : 'Name (Arabic or English) is required');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      if (form.id) {
+        await updatePerson(form);
+      } else {
+        await createPerson(form);
+      }
+      setForm(EMPTY_FORM(kind));
+      await loadAll();
+      if (onSaved) onSaved();
+    } catch (err) {
+      setError(err.message || 'Save failed');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleVisible = async (item) => {
+    try {
+      await updatePerson({ id: item.id, is_visible: !item.is_visible });
+      await loadAll();
+      if (onSaved) onSaved();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await deletePerson(id);
+      if (form.id === id) setForm(EMPTY_FORM(kind));
+      await loadAll();
+      if (onSaved) onSaved();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const title = kind === 'team'
+    ? (isAr ? 'إدارة فريق العمل' : 'Manage Our Team')
+    : (isAr ? 'إدارة الزملاء والخريجين' : 'Manage Fellows & Alumni');
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      dir={isAr ? 'rtl' : 'ltr'}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 2000,
+        background: 'rgba(13, 27, 22, 0.6)',
+        backdropFilter: 'blur(4px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '16px',
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        style={{
+          background: '#fff',
+          borderRadius: '18px',
+          width: '100%',
+          maxWidth: '760px',
+          maxHeight: '90vh',
+          overflowY: 'auto',
+          padding: '24px',
+          boxShadow: '0 24px 64px rgba(0,0,0,0.25)',
+          color: '#0b2849',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+          <h3 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: '#0b2849' }}>{title}</h3>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{
+              border: '1px solid #d5e2dc',
+              background: '#f7f8f7',
+              borderRadius: '8px',
+              padding: '6px 12px',
+              cursor: 'pointer',
+              fontWeight: 700,
+            }}
+          >
+            {isAr ? 'إغلاق' : 'Close'}
+          </button>
+        </div>
+
+        {error && (
+          <div style={{ background: '#fee2e2', color: '#991b1b', padding: '10px 14px', borderRadius: '10px', marginBottom: '14px', fontSize: '14px' }}>
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', marginBottom: '22px', padding: '16px', background: '#f2f6f9', borderRadius: '12px', border: '1px solid rgba(11, 40, 73, 0.12)' }}>
+          <div>
+            <label style={labelStyle}>{isAr ? 'الاسم (عربي)' : 'Name (Arabic)'}</label>
+            <input style={inputStyle} value={form.name_ar} onInput={(e) => setForm({ ...form, name_ar: e.target.value })} placeholder="د. ..." />
+          </div>
+          <div>
+            <label style={labelStyle}>{isAr ? 'الاسم (إنجليزي)' : 'Name (English)'}</label>
+            <input style={inputStyle} value={form.name_en} onInput={(e) => setForm({ ...form, name_en: e.target.value })} placeholder="Dr. ..." />
+          </div>
+          <div>
+            <label style={labelStyle}>{isAr ? 'الدور / التخصص (عربي)' : 'Role / Discipline (Arabic)'}</label>
+            <input style={inputStyle} value={form.role_ar} onInput={(e) => setForm({ ...form, role_ar: e.target.value })} />
+          </div>
+          <div>
+            <label style={labelStyle}>{isAr ? 'الدور / التخصص (إنجليزي)' : 'Role / Discipline (English)'}</label>
+            <input style={inputStyle} value={form.role_en} onInput={(e) => setForm({ ...form, role_en: e.target.value })} />
+          </div>
+          {kind === 'fellow' && (
+            <div>
+              <label style={labelStyle}>{isAr ? 'الدفعة / السنة' : 'Cohort / Year'}</label>
+              <input style={inputStyle} value={form.cohort} onInput={(e) => setForm({ ...form, cohort: e.target.value })} placeholder="2026" />
+            </div>
+          )}
+          <div>
+            <label style={labelStyle}>{isAr ? 'رابط الصورة (URL)' : 'Photo URL'}</label>
+            <input style={inputStyle} value={form.photo_url} onInput={(e) => setForm({ ...form, photo_url: e.target.value })} placeholder="https://..." />
+          </div>
+          <div>
+            <label style={labelStyle}>{isAr ? 'الترتيب' : 'Order'}</label>
+            <input type="number" style={inputStyle} value={form.sort_order} onInput={(e) => setForm({ ...form, sort_order: Number(e.target.value) || 0 })} />
+          </div>
+          <div style={{ gridColumn: '1 / -1' }}>
+            <label style={labelStyle}>{isAr ? 'نبذة قصيرة (عربي)' : 'Short Bio (Arabic)'}</label>
+            <textarea rows="2" style={inputStyle} value={form.bio_ar} onInput={(e) => setForm({ ...form, bio_ar: e.target.value })} />
+          </div>
+          <div style={{ gridColumn: '1 / -1' }}>
+            <label style={labelStyle}>{isAr ? 'نبذة قصيرة (إنجليزي)' : 'Short Bio (English)'}</label>
+            <textarea rows="2" style={inputStyle} value={form.bio_en} onInput={(e) => setForm({ ...form, bio_en: e.target.value })} />
+          </div>
+          <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <button
+              type="submit"
+              disabled={saving}
+              style={{
+                background: '#0b2849',
+                color: '#fff',
+                border: 'none',
+                borderRadius: '10px',
+                padding: '10px 18px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              {saving ? (isAr ? 'جاري الحفظ...' : 'Saving...') : (form.id ? (isAr ? 'حفظ التعديل' : 'Save Changes') : (isAr ? 'إضافة' : 'Add'))}
+            </button>
+            {form.id && (
+              <button
+                type="button"
+                onClick={() => setForm(EMPTY_FORM(kind))}
+                style={{ background: '#e5e7eb', border: 'none', borderRadius: '10px', padding: '10px 14px', cursor: 'pointer', fontWeight: 600 }}
+              >
+                {isAr ? 'إلغاء التعديل' : 'Cancel Edit'}
+              </button>
+            )}
+          </div>
+        </form>
+
+        <div>
+          <h4 style={{ margin: '0 0 10px', fontSize: '15px', color: '#0b2849' }}>
+            {isAr ? `القائمة الحالية (${items.length})` : `Current List (${items.length})`}
+          </h4>
+          {loading ? (
+            <p style={{ color: '#6b7280' }}>{isAr ? 'جاري التحميل...' : 'Loading...'}</p>
+          ) : items.length === 0 ? (
+            <p style={{ color: '#6b7280' }}>{isAr ? 'لا يوجد عناصر مضافة بعد.' : 'No entries added yet.'}</p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {items.map((item) => (
+                <div
+                  key={item.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
+                    border: '1px solid #e5e7eb',
+                    background: item.is_visible ? '#fff' : '#f9fafb',
+                    opacity: item.is_visible ? 1 : 0.7,
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                    {item.photo_url ? (
+                      <img src={item.photo_url} alt="" style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+                    ) : (
+                      <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#e8f6f0', color: '#0b2849', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, flexShrink: 0 }}>
+                        {(item.name_en || item.name_ar || '?').slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 700, fontSize: '14px' }}>
+                        {isAr ? (item.name_ar || item.name_en) : (item.name_en || item.name_ar)}
+                        {item.cohort ? <span style={{ marginInlineStart: '8px', fontSize: '12px', color: '#167568' }}>({item.cohort})</span> : null}
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                        {isAr ? (item.role_ar || item.role_en) : (item.role_en || item.role_ar)}
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
+                    <button type="button" onClick={() => setForm({ ...item })} style={smallBtnStyle}>
+                      {isAr ? 'تعديل' : 'Edit'}
+                    </button>
+                    <button type="button" onClick={() => handleToggleVisible(item)} style={smallBtnStyle}>
+                      {item.is_visible ? (isAr ? 'إخفاء' : 'Hide') : (isAr ? 'إظهار' : 'Show')}
+                    </button>
+                    <button type="button" onClick={() => handleDelete(item.id)} style={{ ...smallBtnStyle, color: '#b91c1c', borderColor: '#fecaca' }}>
+                      {isAr ? 'حذف' : 'Delete'}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const labelStyle = { display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '4px', color: '#0b2849' };
+const inputStyle = { width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px', boxSizing: 'border-box' };
+const smallBtnStyle = { padding: '5px 10px', borderRadius: '7px', border: '1px solid #d1d5db', background: '#fff', cursor: 'pointer', fontSize: '12px', fontWeight: 600 };
+

@@ -1,7 +1,7 @@
 {
-  "scannedAt": "2026-12-08T14:44:31.375Z",
-  "totalAssets": 67,
-  "totalReferences": 102,
+  "scannedAt": "2026-12-14T18:10:18.269Z",
+  "totalAssets": 68,
+  "totalReferences": 104,
   "assets": [
     {
       "name": "icon_calendar.svg",
@@ -435,7 +435,7 @@
       "references": [
         {
           "file": "src/app.css",
-          "line": 1782,
+          "line": 1792,
           "snippet": "background-image: url('./assets/about_bg.webp');",
           "matchType": "file"
         },
@@ -459,13 +459,13 @@
       "references": [
         {
           "file": "src/app.css",
-          "line": 420,
+          "line": 430,
           "snippet": "background-image: url('./assets/bg_4.webp');",
           "matchType": "file"
         },
         {
           "file": "src/app.css",
-          "line": 1404,
+          "line": 1414,
           "snippet": "background-image: url('./assets/bg_4.webp');",
           "matchType": "file"
         }
@@ -664,6 +664,30 @@
       ]
     },
     {
+      "name": "og-default.png",
+      "path": "public/og-default.png",
+      "ext": "png",
+      "type": "image",
+      "sizeBytes": 426829,
+      "directReferencesCount": 2,
+      "inlineReferencesCount": 0,
+      "referencesCount": 2,
+      "references": [
+        {
+          "file": "index.html",
+          "line": 20,
+          "snippet": "<meta property=\"og:image\" content=\"https://climamedix.org/og-default.png\" />",
+          "matchType": "file"
+        },
+        {
+          "file": "index.html",
+          "line": 26,
+          "snippet": "<meta name=\"twitter:image\" content=\"https://climamedix.org/og-default.png\" />",
+          "matchType": "file"
+        }
+      ]
+    },
+    {
       "name": "asset_1_globe.svg",
       "path": "src/assets/icons/asset_1_globe.svg",
       "ext": "svg",
@@ -819,7 +843,7 @@
       "references": [
         {
           "file": "src/app.css",
-          "line": 392,
+          "line": 402,
           "snippet": "background-image: url('./assets/footer_background.webp');",
           "matchType": "file"
         }

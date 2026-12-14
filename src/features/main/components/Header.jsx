@@ -810,34 +810,30 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
               <span class="figma-nav-text">{formatTwoLines(t.about)}</span>
             </a>
 
-            {/* Community / Join Us */}
+            {/* Our Community (replaces Join Us + Professionals Network) */}
             <a 
-              href="#join-us" 
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('join');
-              }}
-              class={`figma-nav-item ${currentView === 'join' ? 'active' : ''}`}
-            >
-              <img src={iconCommunity} class="figma-nav-icon" alt="انضم إلينا" />
-              <span class="figma-nav-text">{formatTwoLines(t.joinUs)}</span>
-            </a>
-
-            {/* ClimaMedix Professionals Network (NEW) */}
-            <a 
-              href="/network" 
+              href="/community" 
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate('network');
               }}
               class={`figma-nav-item cmn-header-item ${(typeof currentView === 'string' && currentView.startsWith('network')) ? 'active' : ''}`}
             >
-              <span class="cmn-header-icon-wrap">
-                <img src={iconNetwork} class="figma-nav-icon" alt="" />
-                <span class="cmn-new-badge" aria-hidden="true">{t.newBadge}</span>
-              </span>
-              <span class="figma-nav-text">{formatTwoLines(t.professionalsNetwork)}</span>
-              <span class="cmn-sr-only">({t.newBadge})</span>
+              <img src={iconCommunity} class="figma-nav-icon" alt={lang === 'ar' ? 'مجتمعنا' : 'Our Community'} />
+              <span class="figma-nav-text">{formatTwoLines(lang === 'ar' ? 'مجتمعنا' : 'Our Community')}</span>
+            </a>
+
+            {/* Fellows & Alumni */}
+            <a 
+              href="/fellows" 
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('fellows');
+              }}
+              class={`figma-nav-item ${currentView === 'fellows' ? 'active' : ''}`}
+            >
+              <img src={iconNetwork} class="figma-nav-icon" alt={lang === 'ar' ? 'الزملاء' : 'Fellows'} />
+              <span class="figma-nav-text">{formatTwoLines(lang === 'ar' ? 'الزملاء والخريجون' : 'Fellows')}</span>
             </a>
 
             {/* Research */}
@@ -851,19 +847,6 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
             >
               <img src={iconResearch} class="figma-nav-icon" alt="أبحاث" />
               <span class="figma-nav-text">{formatTwoLines(t.research)}</span>
-            </a>
-
-            {/* Opportunities */}
-            <a 
-              href="#opportunities" 
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('opportunities');
-              }}
-              class={`figma-nav-item ${currentView === 'opportunities' ? 'active' : ''}`}
-            >
-              <img src={iconOpportunities} class="figma-nav-icon" alt="الفرص" />
-              <span class="figma-nav-text">{formatTwoLines(t.opportunities)}</span>
             </a>
 
             {/* News */}
@@ -1190,11 +1173,8 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
           <a href="#research" onClick={(e) => { e.preventDefault(); onNavigate('research'); setDrawerOpen(false); }} class="drawer-link">{t.research}</a>
           <a href="#opportunities" onClick={(e) => { e.preventDefault(); onNavigate('opportunities'); setDrawerOpen(false); }} class="drawer-link">{t.opportunities}</a>
           <a href="#news" onClick={(e) => { e.preventDefault(); onNavigate('news'); setDrawerOpen(false); }} class="drawer-link">{t.newsBlog}</a>
-          <a href="#join-us" onClick={(e) => { e.preventDefault(); onNavigate('join'); setDrawerOpen(false); }} class="drawer-link">{t.joinUs}</a>
-          <a href="/network" onClick={(e) => { e.preventDefault(); onNavigate('network'); setDrawerOpen(false); }} class="drawer-link cmn-drawer-link">
-            {t.professionalsNetwork}
-            <span class="cmn-new-badge cmn-new-badge--inline">{t.newBadge}</span>
-          </a>
+          <a href="/community" onClick={(e) => { e.preventDefault(); onNavigate('network'); setDrawerOpen(false); }} class="drawer-link">{lang === 'ar' ? 'مجتمعنا' : 'Our Community'}</a>
+          <a href="/fellows" onClick={(e) => { e.preventDefault(); onNavigate('fellows'); setDrawerOpen(false); }} class="drawer-link">{lang === 'ar' ? 'الزملاء والخريجون' : 'Fellows & Alumni'}</a>
         </nav>
       </div>
       <div onClick={() => setDrawerOpen(false)} class={`drawer-overlay ${drawerOpen ? 'open' : ''}`}></div>

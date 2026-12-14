@@ -249,17 +249,16 @@ describe('Network pages', () => {
 describe('Main header entry', () => {
   afterEach(() => cleanup());
 
-  it('shows "Professionals Network" with a NEW badge to guests and navigates to /network', () => {
+  it('shows "Our Community" to guests and navigates to /network', () => {
     mockUseAuth.mockReturnValue({ user: null, userProfile: null, hasPermission: () => false, disabledPermissions: [], togglePermission: vi.fn() });
     const onNavigate = vi.fn();
     render(<Header lang="en" currentView="newhome" onNavigate={onNavigate} user={null} userProfile={null} />);
     const link = document.querySelector('a.cmn-header-item');
     expect(link).toBeTruthy();
-    expect(link).toHaveTextContent('Professionals');
-    expect(link).toHaveTextContent('NEW');
+    expect(link).toHaveTextContent('Our');
+    expect(link).toHaveTextContent('Community');
     fireEvent.click(link);
     expect(onNavigate).toHaveBeenCalledWith('network');
-    expect(document.querySelector('.cmn-drawer-link')).toBeTruthy();
   });
 
   it('marks the entry active on any network view', () => {

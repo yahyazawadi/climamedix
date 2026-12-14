@@ -29,12 +29,14 @@ const CopyrightPolicyPage = lazy(() => import('./features/legal/CopyrightPolicyP
 const NetworkSection = lazy(() => import('./features/network/components/NetworkSection').then(m => ({ default: m.NetworkSection })));
 const NetworkAdminDashboard = lazy(() => import('./features/network/components/admin/NetworkAdminDashboard').then(m => ({ default: m.NetworkAdminDashboard })));
 const AssetsExplorerPage = lazy(() => import('./features/assets/AssetsExplorerPage').then(m => ({ default: m.AssetsExplorerPage })));
+const FellowsPage = lazy(() => import('./features/people/FellowsPage').then(m => ({ default: m.FellowsPage })));
 
 const ROUTE_ALIASES = {
   // Public Pages
   'newhome': ['/newhome', '/home', '/index', '/main', '/', '/footer', '/contact'],
   'home': ['/home', '/newhome', '/index', '/main', '/', '/footer', '/contact'],
   'about': ['/about', '/about-us', '/info', '/who-we-are'],
+  'fellows': ['/fellows', '/alumni', '/our-fellows'],
   'auth': ['/login', '/auth', '/signin', '/register', '/signup'],
   'join': ['/join', '/apply', '/membership', '/register-network'],
   'profile': ['/profile', '/account', '/me', '/settings'],
@@ -65,7 +67,7 @@ const ROUTE_ALIASES = {
   'admin-network': ['/admin/network'],
 
   // ClimaMedix Professionals Network
-  'network': ['/network', '/professionals-network'],
+  'network': ['/network', '/community', '/professionals-network'],
   'network-about': ['/network/about'],
   'network-focus': ['/network/focus-areas'],
   'network-membership': ['/network/membership', '/network/join'],
@@ -513,6 +515,7 @@ export function AppRouter({ currentView, setCurrentView, lang, setOpenedModal, n
     if (currentView === 'research-detail') return <ResearchDetailPage lang={lang} onNavigate={simpleNav} />;
     
     if (currentView === 'verify') return <CertificateVerificationPage lang={lang} certId={window.location.pathname.split('/').pop()} />;
+    if (currentView === 'fellows') return <FellowsPage lang={lang} />;
     
     if (currentView === 'loading') return <LoadingViewerPage lang={lang} />;
     if (currentView === 'assets') return <AssetsExplorerPage lang={lang} onNavigate={simpleNav} />;

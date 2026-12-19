@@ -4,25 +4,7 @@ import { useNetworkCms } from '../hooks/useNetworkData';
 import { fetchUpcomingEvents } from '../services/networkApi';
 import { FOCUS_AREA_SLUGS } from '../networkSchema';
 import { Arrow, LinkButton } from './NetworkUi';
-
-function NetworkMotif() {
-  // Abstract "connected nodes" illustration (decorative).
-  const nodes = [
-    [40, 60], [120, 30], [200, 70], [280, 40], [90, 140], [170, 150], [250, 130], [320, 110],
-    [60, 220], [140, 230], [220, 210], [300, 200],
-  ];
-  const links = [[0, 1], [1, 2], [2, 3], [0, 4], [4, 5], [5, 2], [5, 6], [6, 7], [3, 7], [4, 8], [8, 9], [9, 5], [9, 10], [10, 6], [10, 11], [11, 7]];
-  return (
-    <svg class="cmn-hero__motif" viewBox="0 0 360 260" aria-hidden="true" focusable="false">
-      {links.map(([a, b], i) => (
-        <line key={i} x1={nodes[a][0]} y1={nodes[a][1]} x2={nodes[b][0]} y2={nodes[b][1]} />
-      ))}
-      {nodes.map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r={i % 4 === 1 ? 7 : 4} class={i % 4 === 1 ? 'is-accent' : ''} />
-      ))}
-    </svg>
-  );
-}
+import { WorldDotMap } from './WorldDotMap';
 
 function formatDate(iso, lang) {
   try {
@@ -63,7 +45,7 @@ export function NetworkHome({ lang, go }) {
               </LinkButton>
             </div>
           </div>
-          <NetworkMotif />
+          <WorldDotMap />
         </div>
       </section>
 

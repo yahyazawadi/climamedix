@@ -17,25 +17,30 @@ export function FellowsPage({ lang }) {
   }, []);
 
   return (
-    <main className="au-page" dir={isAr ? 'rtl' : 'ltr'}>
-      {/* ══ HERO / INTRO ══ */}
-      <section className="au-section">
-        <div className="au-container">
-          <div className="au-card">
-            <p style={{ margin: '0 0 6px', fontSize: '13px', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#0e8a5c' }}>
-              {isAr ? 'تعلّم · تخصص · اصنع أثراً' : 'Learn. Specialize. Create Impact.'}
-            </p>
-            <h1 className="au-heading" style={{ marginBottom: '10px' }}>
-              {isAr ? 'زمالات كلايما ميدكس' : 'ClimaMedix Fellowships'}
-            </h1>
-            <p className="au-body" style={{ margin: 0 }}>
-              {isAr
-                ? 'برامج زمالة منظمة تجمع مختلف التخصصات الصحية بين التعلم التأسيسي، والتدريب المتخصص في البحث العلمي أو التثقيف الصحي المبني على الأدلة.'
-                : 'Structured fellowship programmes bringing healthcare disciplines together across foundational learning and specialized tracks in scientific research or evidence-based health education.'}
-            </p>
-          </div>
+    <main dir={isAr ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: '#f8fafc', paddingBottom: '64px' }}>
+      {/* ══ SIGNATURE CLIMAMEDIX BANNER ══ */}
+      <div
+        style={{
+          background: 'linear-gradient(90deg, #15b47a 0%, #12a978 5%, #0c8774 23%, #066d71 41%, #025a6e 60%, #004f6d 79%, #004c6d 100%)',
+          padding: '150px 20px 56px 20px',
+          textAlign: 'center',
+          boxShadow: '0 4px 20px rgba(11, 40, 73, 0.1)',
+        }}
+      >
+        <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
+          <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#e8f6f0' }}>
+            {isAr ? 'تعلّم · تخصص · اصنع أثراً' : 'Learn. Specialize. Create Impact.'}
+          </p>
+          <h1 style={{ margin: '0 0 14px', fontSize: 'clamp(28px, 4vw, 40px)', fontWeight: 800, color: '#ffffff', textShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>
+            {isAr ? 'زمالات كلايما ميدكس' : 'ClimaMedix Fellowships'}
+          </h1>
+          <p style={{ margin: '0 auto', maxWidth: '700px', fontSize: 'clamp(14px, 1.8vw, 16px)', lineHeight: 1.7, color: 'rgba(255, 255, 255, 0.92)' }}>
+            {isAr
+              ? 'برامج زمالة منظمة تجمع مختلف التخصصات الصحية بين التعلم التأسيسي، والتدريب المتخصص في البحث العلمي أو التثقيف الصحي المبني على الأدلة.'
+              : 'Structured fellowship programmes bringing healthcare disciplines together across foundational learning and specialized tracks in scientific research or evidence-based health education.'}
+          </p>
         </div>
-      </section>
+      </div>
 
       {/* ══ UPCOMING FELLOWSHIP ANNOUNCEMENT (Section 4.3) ══ */}
       <section className="au-section">

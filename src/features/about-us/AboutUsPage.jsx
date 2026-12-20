@@ -1,9 +1,9 @@
-import iconEmpowerment  from '../../assets/icons/icon_empowerment.svg';
-import iconScience      from '../../assets/icons/icon_science.svg';
+import iconEmpowerment from '../../assets/icons/icon_empowerment.svg';
+import iconScience from '../../assets/icons/icon_science.svg';
 import iconEmpowerment2 from '../../assets/icons/icon_empowerment2.svg';
-import iconInnovation   from '../../assets/icons/icon_innovation.svg';
-import iconCommunity    from '../../assets/icons/icon_community.svg';
-import aboutBg          from '../../assets/about_bg.webp';
+import iconInnovation from '../../assets/icons/icon_innovation.svg';
+import iconCommunity from '../../assets/icons/icon_community.svg';
+import aboutBg from '../../assets/about_bg.webp';
 import { translations } from '../../i18n/translations';
 import { PeopleSection } from '../people/PeopleSection';
 
@@ -119,6 +119,11 @@ export function AboutUsPage({ onJoinClick, lang }) {
             <ul className="au-checklist">
               <li>
                 {lang === 'ar'
+                  ? 'للمؤسسات والجامعات والمنظمات الراغبة في بناء شراكة بحثية أو مجتمعية معنا، يمكنكم التواصل معنا مباشرة.'
+                  : 'For institutions, universities, and organizations interested in building a research or community partnership with us, please reach out directly.'}
+              </li>
+              <li>
+                {lang === 'ar'
                   ? 'إذا كنت مهتماً بالبحث العلمي في مجال الصحة والتغير المناخي، يمكنك الانضمام إلى فريق ClimaMedix البحثي.'
                   : 'If you are interested in scientific research in health and climate change, you can join the ClimaMedix research team.'}
               </li>
@@ -133,9 +138,17 @@ export function AboutUsPage({ onJoinClick, lang }) {
                   : 'Participate in our research and be part of a team leading scientific change towards a healthy, sustainable future.'}
               </li>
             </ul>
-            <button className="au-btn-primary" onClick={onJoinClick}>
-              {lang === 'ar' ? 'انضم لفريق البحث' : 'Join the Research Team'}
-            </button>
+            <div className="au-btn-actions">
+              <a
+                className="au-btn-secondary"
+                href={`mailto:contact@climamedix.org?subject=${encodeURIComponent(lang === 'ar' ? 'طلب شراكة مع ClimaMedix' : 'Partnership Inquiry - ClimaMedix')}`}
+              >
+                {lang === 'ar' ? 'تواصل للشراكات' : 'Partner With Us'}
+              </a>
+              <button className="au-btn-primary" onClick={onJoinClick}>
+                {lang === 'ar' ? 'انضم لفريق البحث' : 'Join the Research Team'}
+              </button>
+            </div>
           </div>
         </div>
       </section>

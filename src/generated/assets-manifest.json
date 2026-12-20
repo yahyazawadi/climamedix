@@ -1,5 +1,5 @@
 {
-  "scannedAt": "2026-12-19T19:56:43.271Z",
+  "scannedAt": "2026-12-20T13:01:03.100Z",
   "totalAssets": 68,
   "totalReferences": 104,
   "assets": [
@@ -442,7 +442,7 @@
         {
           "file": "src/features/about-us/AboutUsPage.jsx",
           "line": 6,
-          "snippet": "import aboutBg          from '../../assets/about_bg.webp';",
+          "snippet": "import aboutBg from '../../assets/about_bg.webp';",
           "matchType": "file"
         }
       ]
@@ -580,7 +580,7 @@
         {
           "file": "src/features/about-us/AboutUsPage.jsx",
           "line": 5,
-          "snippet": "import iconCommunity    from '../../assets/icons/icon_community.svg';",
+          "snippet": "import iconCommunity from '../../assets/icons/icon_community.svg';",
           "matchType": "file"
         },
         {
@@ -880,7 +880,7 @@
         {
           "file": "src/features/about-us/AboutUsPage.jsx",
           "line": 1,
-          "snippet": "import iconEmpowerment  from '../../assets/icons/icon_empowerment.svg';",
+          "snippet": "import iconEmpowerment from '../../assets/icons/icon_empowerment.svg';",
           "matchType": "file"
         }
       ]
@@ -952,7 +952,7 @@
         {
           "file": "src/features/about-us/AboutUsPage.jsx",
           "line": 4,
-          "snippet": "import iconInnovation   from '../../assets/icons/icon_innovation.svg';",
+          "snippet": "import iconInnovation from '../../assets/icons/icon_innovation.svg';",
           "matchType": "file"
         }
       ]
@@ -1006,7 +1006,7 @@
         {
           "file": "src/features/about-us/AboutUsPage.jsx",
           "line": 2,
-          "snippet": "import iconScience      from '../../assets/icons/icon_science.svg';",
+          "snippet": "import iconScience from '../../assets/icons/icon_science.svg';",
           "matchType": "file"
         }
       ]

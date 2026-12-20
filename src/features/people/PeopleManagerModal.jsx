@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useState, useEffect, useRef } from 'preact/hooks';
 import { createPerson, updatePerson, deletePerson, fetchPeople } from './peopleService';
+import { uploadFileToR2 } from '../../utils/s3Client';
 
 const EMPTY_FORM = (kind) => ({
   id: null,
@@ -21,8 +22,38 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [form, setForm] = useState(() => EMPTY_FORM(kind));
+  const fileInputRef = useRef(null);
+
+  const handlePhotoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError(isAr ? 'الرجاء اختيار ملف صورة فقط (JPG, PNG, WebP)' : 'Please select an image file only (JPG, PNG, WebP)');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError(isAr ? 'حجم الصورة يجب أن يكون أقل من 10 ميجابايت' : 'Image size must be under 10 MB');
+      e.target.value = '';
+      return;
+    }
+    setUploading(true);
+    setError('');
+    try {
+      const publicUrl = await uploadFileToR2(file, 'people');
+      if (publicUrl) {
+        setForm((prev) => ({ ...prev, photo_url: publicUrl }));
+      }
+    } catch (err) {
+      setError(err?.message || (isAr ? 'فشل رفع الصورة' : 'Photo upload failed'));
+    } finally {
+      setUploading(false);
+      e.target.value = '';
+    }
+  };
 
   const loadAll = async () => {
     setLoading(true);
@@ -171,9 +202,60 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
               <input style={inputStyle} value={form.cohort} onInput={(e) => setForm({ ...form, cohort: e.target.value })} placeholder="2026" />
             </div>
           )}
-          <div>
-            <label style={labelStyle}>{isAr ? 'رابط الصورة (URL)' : 'Photo URL'}</label>
-            <input style={inputStyle} value={form.photo_url} onInput={(e) => setForm({ ...form, photo_url: e.target.value })} placeholder="https://..." />
+          <div style={{ gridColumn: '1 / -1' }}>
+            <label style={labelStyle}>{isAr ? 'الصورة الشخصية' : 'Photo'}</label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+              {form.photo_url ? (
+                <img
+                  src={form.photo_url}
+                  alt=""
+                  style={{ width: '56px', height: '56px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #0b2849', flexShrink: 0 }}
+                />
+              ) : (
+                <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: '#e2e8f0', color: '#475569', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700, flexShrink: 0 }}>
+                  {isAr ? 'بدون' : 'None'}
+                </div>
+              )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoUpload}
+                style={{ display: 'none' }}
+              />
+              <button
+                type="button"
+                disabled={uploading}
+                onClick={() => fileInputRef.current?.click()}
+                style={{
+                  background: '#016c7f',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '8px 14px',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: uploading ? 'wait' : 'pointer',
+                }}
+              >
+                {uploading ? (isAr ? 'جاري رفع الصورة...' : 'Uploading...') : (isAr ? 'رفع صورة من الجهاز' : 'Upload Photo')}
+              </button>
+              {form.photo_url && (
+                <button
+                  type="button"
+                  onClick={() => setForm((prev) => ({ ...prev, photo_url: '' }))}
+                  style={{ ...smallBtnStyle, color: '#b91c1c', borderColor: '#fecaca' }}
+                >
+                  {isAr ? 'إزالة الصورة' : 'Remove'}
+                </button>
+              )}
+            </div>
+            <input
+              style={{ ...inputStyle, marginTop: '8px', fontSize: '12px' }}
+              value={form.photo_url}
+              onInput={(e) => setForm({ ...form, photo_url: e.target.value })}
+              placeholder={isAr ? 'أو الصق رابط صورة (اختياري): https://...' : 'Or paste an image URL (optional): https://...'}
+            />
           </div>
           <div>
             <label style={labelStyle}>{isAr ? 'الترتيب' : 'Order'}</label>
@@ -190,7 +272,7 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
           <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || uploading}
               style={{
                 background: '#0b2849',
                 color: '#fff',

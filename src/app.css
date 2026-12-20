@@ -2020,6 +2020,43 @@ html[lang="en"] .figma-nav-text {
   transform: translateY(-3px);
 }
 
+.au-btn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.au-btn-actions .au-btn-primary {
+  margin: 0;
+}
+
+.au-btn-secondary {
+  font-family: 'Tajawal', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: #016c7f;
+  background: transparent;
+  border: 2px solid #016c7f;
+  border-radius: 100px;
+  padding: 12px 36px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: all 0.25s ease;
+  min-width: 180px;
+}
+
+.au-btn-secondary:hover {
+  background: #016c7f;
+  color: #ffffff;
+  transform: translateY(-3px);
+}
+
 /* ══════════════════════════════════════════════
    RESPONSIVE — TABLET
 ══════════════════════════════════════════════ */

@@ -1,5 +1,5 @@
 {
-  "scannedAt": "2026-12-20T13:05:17.601Z",
+  "scannedAt": "2026-12-20T13:08:22.918Z",
   "totalAssets": 68,
   "totalReferences": 104,
   "assets": [
@@ -237,13 +237,13 @@
         },
         {
           "file": "vite.config.js",
-          "line": 66,
+          "line": 69,
           "snippet": "src: 'favicon.svg',",
           "matchType": "file"
         },
         {
           "file": "vite.config.js",
-          "line": 71,
+          "line": 74,
           "snippet": "src: 'favicon.svg',",
           "matchType": "file"
         }

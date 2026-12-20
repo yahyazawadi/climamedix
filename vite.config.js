@@ -50,6 +50,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg}'],
         maximumFileSizeToCacheInBytes: 3000000,
         navigateFallback: null,
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
       },
       manifest: {
         name: 'كلايما ميدكس | العمل المناخي والصحة',

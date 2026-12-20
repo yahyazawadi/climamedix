@@ -1,15 +1,20 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { useNetworkStrings } from '../networkI18n';
+import { useNetworkMembership } from '../hooks/useNetworkData';
+import { useAuth } from '../../auth/hooks/useAuth';
 
-const ITEMS = [
+const PUBLIC_ITEMS = [
   ['network', 'home'],
   ['network-about', 'about'],
   ['network-focus', 'focus'],
   ['network-membership', 'membership'],
+  ['network-contact', 'contact'],
+];
+
+const MEMBER_ITEMS = [
   ['network-opportunities', 'opportunities'],
   ['network-activities', 'activities'],
   ['network-community', 'community'],
-  ['network-contact', 'contact'],
 ];
 
 const isActive = (view, target) =>
@@ -17,6 +22,12 @@ const isActive = (view, target) =>
 
 export function NetworkSubNav({ view, lang, go }) {
   const s = useNetworkStrings(lang);
+  const { hasPermission } = useAuth();
+  const membership = useNetworkMembership();
+  const canSeeMembersArea = Boolean(membership?.isMember) || (typeof hasPermission === 'function' && hasPermission('manage:network'));
+  const items = canSeeMembersArea
+    ? [...PUBLIC_ITEMS.slice(0, 4), ...MEMBER_ITEMS, PUBLIC_ITEMS[4]]
+    : PUBLIC_ITEMS;
   const listRef = useRef(null);
 
   // Keep the active item visible when the bar scrolls horizontally on phones.
@@ -59,7 +70,7 @@ export function NetworkSubNav({ view, lang, go }) {
           </span>
         </a>
         <ul class="cmn-subnav__list" ref={listRef}>
-          {ITEMS.map(([v, key]) => (
+          {items.map(([v, key]) => (
             <li key={v}>
               <a
                 href={pathFor(v)}

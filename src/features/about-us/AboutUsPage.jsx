@@ -146,7 +146,7 @@ export function AboutUsPage({ onJoinClick, lang }) {
                 {lang === 'ar' ? 'تواصل للشراكات' : 'Partner With Us'}
               </a>
               <button className="au-btn-primary" onClick={onJoinClick}>
-                {lang === 'ar' ? 'انضم لفريق البحث' : 'Join the Research Team'}
+                {lang === 'ar' ? 'انضم لفريق كلايماميدكس' : 'Join the ClimaMedix Team'}
               </button>
             </div>
           </div>

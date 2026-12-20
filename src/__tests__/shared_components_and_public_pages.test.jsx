@@ -446,7 +446,7 @@ describe('Shared UI Components & Public Pages Exhaustive Matrix (36 Tests)', () 
       const onJoinClick = vi.fn();
       render(<AboutUsPage lang="ar" onJoinClick={onJoinClick} />);
 
-      const joinBtn = screen.getByText('انضم لفريق البحث');
+      const joinBtn = screen.getByText('انضم لفريق كلايماميدكس');
       fireEvent.click(joinBtn);
 
       expect(onJoinClick).toHaveBeenCalled();
@@ -456,7 +456,7 @@ describe('Shared UI Components & Public Pages Exhaustive Matrix (36 Tests)', () 
       const onJoinClick = vi.fn();
       render(<AboutUsPage lang="en" onJoinClick={onJoinClick} />);
 
-      const joinBtn = screen.getByText('Join the Research Team');
+      const joinBtn = screen.getByText('Join the ClimaMedix Team');
       fireEvent.click(joinBtn);
 
       expect(onJoinClick).toHaveBeenCalled();

@@ -645,6 +645,114 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
                         </a>
                       )}
 
+                      {(hasPermission('write:research') || hasPermission('manage:any_publication')) && (
+                        <a
+                          href="/research"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            onNavigate('research');
+                            setShowProfileDropdown(false);
+                          }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            padding: '10px 12px',
+                            borderRadius: '8px',
+                            color: '#ffffff',
+                            textDecoration: 'none',
+                            fontSize: '14px',
+                            fontWeight: 'bold',
+                            background: 'rgba(225, 239, 250, 0.05)',
+                            border: '1px solid rgba(225, 239, 250, 0.1)',
+                            transition: 'all 0.2s',
+                            marginTop: '4px'
+                          }}
+                          onMouseEnter={(e) => {
+                            e.target.style.background = 'rgba(56, 189, 248, 0.15)';
+                            e.target.style.borderColor = 'rgba(56, 189, 248, 0.3)';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.target.style.background = 'rgba(225, 239, 250, 0.05)';
+                            e.target.style.borderColor = 'rgba(225, 239, 250, 0.1)';
+                          }}
+                        >
+                          {lang === 'ar' ? 'إدارة البحث' : 'Manage Research'}
+                        </a>
+                      )}
+
+                      {(hasPermission('write:articles') || hasPermission('manage:any_article')) && (
+                        <a
+                          href="/news"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            onNavigate('news');
+                            setShowProfileDropdown(false);
+                          }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            padding: '10px 12px',
+                            borderRadius: '8px',
+                            color: '#ffffff',
+                            textDecoration: 'none',
+                            fontSize: '14px',
+                            fontWeight: 'bold',
+                            background: 'rgba(225, 239, 250, 0.05)',
+                            border: '1px solid rgba(225, 239, 250, 0.1)',
+                            transition: 'all 0.2s',
+                            marginTop: '4px'
+                          }}
+                          onMouseEnter={(e) => {
+                            e.target.style.background = 'rgba(168, 85, 247, 0.15)';
+                            e.target.style.borderColor = 'rgba(168, 85, 247, 0.3)';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.target.style.background = 'rgba(225, 239, 250, 0.05)';
+                            e.target.style.borderColor = 'rgba(225, 239, 250, 0.1)';
+                          }}
+                        >
+                          {lang === 'ar' ? 'إدارة المقالات' : 'Manage Articles'}
+                        </a>
+                      )}
+
+                      {hasPermission('manage:people') && (
+                        <a
+                          href="/fellows"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            onNavigate('fellows');
+                            setShowProfileDropdown(false);
+                          }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            padding: '10px 12px',
+                            borderRadius: '8px',
+                            color: '#ffffff',
+                            textDecoration: 'none',
+                            fontSize: '14px',
+                            fontWeight: 'bold',
+                            background: 'rgba(225, 239, 250, 0.05)',
+                            border: '1px solid rgba(225, 239, 250, 0.1)',
+                            transition: 'all 0.2s',
+                            marginTop: '4px'
+                          }}
+                          onMouseEnter={(e) => {
+                            e.target.style.background = 'rgba(20, 184, 166, 0.15)';
+                            e.target.style.borderColor = 'rgba(20, 184, 166, 0.3)';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.target.style.background = 'rgba(225, 239, 250, 0.05)';
+                            e.target.style.borderColor = 'rgba(225, 239, 250, 0.1)';
+                          }}
+                        >
+                          {lang === 'ar' ? 'إدارة الزمالات' : 'Manage Fellowships'}
+                        </a>
+                      )}
+
                       {hasPermission('manage:slider') && (
                         <a 
                           href="#admin-slider"
@@ -1160,6 +1268,66 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
                     }}
                   >
                     {lang === 'ar' ? 'إدارة الشبكة' : 'Network Admin'}
+                  </a>
+                )}
+
+                {(hasPermission('write:research') || hasPermission('manage:any_publication')) && (
+                  <a
+                    href="/research"
+                    onClick={(e) => { e.preventDefault(); onNavigate('research'); setDrawerOpen(false); }}
+                    style={{
+                      color: '#38bdf8',
+                      textDecoration: 'none',
+                      fontSize: '12px',
+                      fontWeight: 'bold',
+                      padding: '5px 10px',
+                      borderRadius: '6px',
+                      background: 'rgba(56, 189, 248, 0.12)',
+                      display: 'inline-flex',
+                      alignItems: 'center'
+                    }}
+                  >
+                    {lang === 'ar' ? 'إدارة البحث' : 'Manage Research'}
+                  </a>
+                )}
+
+                {(hasPermission('write:articles') || hasPermission('manage:any_article')) && (
+                  <a
+                    href="/news"
+                    onClick={(e) => { e.preventDefault(); onNavigate('news'); setDrawerOpen(false); }}
+                    style={{
+                      color: '#c084fc',
+                      textDecoration: 'none',
+                      fontSize: '12px',
+                      fontWeight: 'bold',
+                      padding: '5px 10px',
+                      borderRadius: '6px',
+                      background: 'rgba(168, 85, 247, 0.12)',
+                      display: 'inline-flex',
+                      alignItems: 'center'
+                    }}
+                  >
+                    {lang === 'ar' ? 'إدارة المقالات' : 'Manage Articles'}
+                  </a>
+                )}
+
+                {hasPermission('manage:people') && (
+                  <a
+                    href="/fellows"
+                    onClick={(e) => { e.preventDefault(); onNavigate('fellows'); setDrawerOpen(false); }}
+                    style={{
+                      color: '#2dd4bf',
+                      textDecoration: 'none',
+                      fontSize: '12px',
+                      fontWeight: 'bold',
+                      padding: '5px 10px',
+                      borderRadius: '6px',
+                      background: 'rgba(20, 184, 166, 0.12)',
+                      display: 'inline-flex',
+                      alignItems: 'center'
+                    }}
+                  >
+                    {lang === 'ar' ? 'إدارة الزمالات' : 'Manage Fellowships'}
                   </a>
                 )}
               </div>

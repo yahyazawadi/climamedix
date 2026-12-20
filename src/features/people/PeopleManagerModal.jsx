@@ -60,9 +60,10 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
     setError('');
     try {
       const list = await fetchPeople({ kind, includeHidden: true });
-      setItems(list);
+      setItems(Array.isArray(list) ? list : []);
     } catch (e) {
-      setError(e.message || 'Error loading list');
+      setError(e?.message || 'Error loading list');
+      setItems([]);
     } finally {
       setLoading(false);
     }
@@ -74,7 +75,7 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.name_ar.trim() && !form.name_en.trim()) {
+    if (!String(form.name_ar ?? '').trim() && !String(form.name_en ?? '').trim()) {
       setError(isAr ? 'الاسم بالعربية أو الإنجليزية مطلوب' : 'Name (Arabic or English) is required');
       return;
     }
@@ -90,7 +91,7 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
       await loadAll();
       if (onSaved) onSaved();
     } catch (err) {
-      setError(err.message || 'Save failed');
+      setError(err?.message || 'Save failed');
     } finally {
       setSaving(false);
     }
@@ -102,18 +103,22 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
       await loadAll();
       if (onSaved) onSaved();
     } catch (err) {
-      setError(err.message);
+      setError(err?.message || 'Update failed');
     }
   };
 
   const handleDelete = async (id) => {
+    if (typeof window !== 'undefined' && typeof window.confirm === 'function') {
+      const ok = window.confirm(isAr ? 'هل أنت متأكد من الحذف؟' : 'Are you sure you want to delete this item?');
+      if (!ok) return;
+    }
     try {
       await deletePerson(id);
       if (form.id === id) setForm(EMPTY_FORM(kind));
       await loadAll();
       if (onSaved) onSaved();
     } catch (err) {
-      setError(err.message);
+      setError(err?.message || 'Delete failed');
     }
   };
 

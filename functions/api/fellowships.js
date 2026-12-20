@@ -53,7 +53,8 @@ export async function onRequestGet({ request, env }) {
     let canSeeDrafts = false;
     if (includeDrafts) {
       const user = await getCaller(request, env);
-      if (!user || !(await hasNetworkPermission(sb, user.id, 'manage:fellowships'))) {
+      if (!user) return json({ error: 'unauthorized' }, 401);
+      if (!(await hasNetworkPermission(sb, user.id, 'manage:fellowships'))) {
         return json({ error: 'forbidden' }, 403);
       }
       canSeeDrafts = true;
@@ -164,6 +165,20 @@ export async function onRequestPost({ request, env }) {
       const slug = slugify(body.slug || name_en || `fellowship-${Date.now()}`);
       if (!name_ar && !name_en) return json({ error: 'name_required' }, 400);
       const type = FELLOWSHIP_TYPES.includes(body.type) ? body.type : 'multidisciplinary';
+      const cover_url = cleanText(body.cover_url, 1000);
+      if (cover_url) {
+        const isSafeCover =
+          (cover_url.startsWith('/') && !cover_url.startsWith('//')) ||
+          (() => {
+            try {
+              const u = new URL(cover_url);
+              return u.protocol === 'https:' || u.protocol === 'http:';
+            } catch {
+              return false;
+            }
+          })();
+        if (!isSafeCover) return json({ error: 'invalid_cover_url' }, 400);
+      }
       const { data, error } = await sb
         .from('fellowships')
         .insert({
@@ -177,7 +192,7 @@ export async function onRequestPost({ request, env }) {
           objectives_en: cleanText(body.objectives_en, 3000),
           eligibility_ar: cleanText(body.eligibility_ar, 2000),
           eligibility_en: cleanText(body.eligibility_en, 2000),
-          cover_url: cleanText(body.cover_url, 1000),
+          cover_url,
           funding_note_ar: cleanText(body.funding_note_ar, 500),
           funding_note_en: cleanText(body.funding_note_en, 500),
           is_published: Boolean(body.is_published),
@@ -194,6 +209,12 @@ export async function onRequestPost({ request, env }) {
       const cohort_label = cleanText(body.cohort_label, 60);
       if (!cohort_label) return json({ error: 'cohort_label_required' }, 400);
       const status = COHORT_STATUSES.includes(body.status) ? body.status : 'draft';
+      const rawSeats = body.available_seats;
+      let available_seats = null;
+      if (rawSeats !== '' && rawSeats !== null && rawSeats !== undefined && Number.isFinite(Number(rawSeats))) {
+        available_seats = Number(rawSeats);
+        if (available_seats < 0) return json({ error: 'invalid_available_seats' }, 400);
+      }
       const { data, error } = await sb
         .from('fellowship_cohorts')
         .insert({
@@ -206,10 +227,7 @@ export async function onRequestPost({ request, env }) {
           application_deadline: body.application_deadline || null,
           start_date: body.start_date || null,
           end_date: body.end_date || null,
-          available_seats:
-            body.available_seats !== '' && body.available_seats !== null && body.available_seats !== undefined && Number.isFinite(Number(body.available_seats))
-              ? Number(body.available_seats)
-              : null,
+          available_seats,
           available_tracks: Array.isArray(body.available_tracks) && body.available_tracks.length
             ? body.available_tracks.filter((t) => t === 'research' || t === 'health_education')
             : ['research', 'health_education'],
@@ -262,6 +280,13 @@ export async function onRequestPatch({ request, env }) {
       const updates = {};
       if (body.name_ar !== undefined) updates.name_ar = cleanText(body.name_ar, 200);
       if (body.name_en !== undefined) updates.name_en = cleanText(body.name_en, 200);
+      if (
+        (body.name_ar !== undefined || body.name_en !== undefined) &&
+        !updates.name_ar &&
+        !updates.name_en
+      ) {
+        return json({ error: 'name_required' }, 400);
+      }
       if (body.type !== undefined && FELLOWSHIP_TYPES.includes(body.type)) updates.type = body.type;
       if (body.description_ar !== undefined) updates.description_ar = cleanText(body.description_ar, 3000);
       if (body.description_en !== undefined) updates.description_en = cleanText(body.description_en, 3000);

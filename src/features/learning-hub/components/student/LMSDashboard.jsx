@@ -100,7 +100,9 @@ export function LMSDashboard({ enrolledCourses = [], completedCourses = [], onSe
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                   <span style={{ fontSize: '11px', background: 'rgba(21,180,122,0.1)', color: '#15b47a', padding: '2px 8px', borderRadius: '10px', fontWeight: 'bold' }}>✓ منجز</span>
-                  <span style={{ fontSize: '11px', color: 'rgba(11,40,73,0.5)' }}>درجة الاختبار: {course.quizScore || '90%'}</span>
+                  {course.quizScore != null && (
+                    <span style={{ fontSize: '11px', color: 'rgba(11,40,73,0.5)' }}>درجة الاختبار: {course.quizScore}</span>
+                  )}
                 </div>
 
                 <h4 style={{ margin: '0 0 15px 0', color: '#0b2849', fontSize: '16px', fontWeight: 'bold' }}>{course.title}</h4>

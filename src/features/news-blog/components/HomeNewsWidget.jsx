@@ -7,6 +7,7 @@ import { extractSnippet } from '../../../utils/contentFormatter';
 export function HomeNewsWidget({ lang, onNavigate }) {
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     async function fetchLatest() {
@@ -59,6 +60,11 @@ export function HomeNewsWidget({ lang, onNavigate }) {
         setArticles(mappedArticles);
       } catch (err) {
         console.error('Error fetching latest news:', err);
+        setLoadError(
+          lang === 'ar'
+            ? 'تعذر تحميل أحدث الأخبار.'
+            : 'Latest news is temporarily unavailable.'
+        );
       } finally {
         setLoading(false);
       }
@@ -66,7 +72,19 @@ export function HomeNewsWidget({ lang, onNavigate }) {
     fetchLatest();
   }, [lang]);
 
-  if (loading || articles.length === 0) return null;
+  if (loading) return null;
+  if (loadError) {
+    return (
+      <section className="figma-training-section" style={{ position: 'relative', zIndex: 10 }}>
+        <div className="figma-section-container">
+          <div role="alert" style={{ padding: '16px', borderRadius: '10px', background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', textAlign: 'center' }}>
+            {loadError}
+          </div>
+        </div>
+      </section>
+    );
+  }
+  if (articles.length === 0) return null;
 
   return (
     <section className="figma-training-section" style={{ position: 'relative', zIndex: 10 }}>

@@ -8,6 +8,8 @@ export function CalendarSidebarWidget({ lang = 'ar', onNavigate }) {
   const [isOpen, setIsOpen] = useState(false);
   const [sidebarEvents, setSidebarEvents] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [registeredEvents, setRegisteredEvents] = useState({});
 
   const t = translations[lang] || translations.ar;
   const isArabic = lang === 'ar';
@@ -15,17 +17,21 @@ export function CalendarSidebarWidget({ lang = 'ar', onNavigate }) {
   useEffect(() => {
     const fetchRealEvents = async () => {
       setIsLoading(true);
+      setLoadError('');
       try {
         const { data, error } = await supabase
           .from('events')
           .select('*')
           .order('event_date', { ascending: true });
-          
-        if (data && !error) {
+
+        if (error) {
+          setLoadError(isArabic ? 'تعذر تحميل الفعاليات.' : 'Events are temporarily unavailable.');
+          setSidebarEvents([]);
+        } else if (data) {
           const mapped = data.map(db => ({
             id: db.id,
             title: db.title_ar || db.title_en || 'بدون عنوان',
-            date: db.event_date ? db.event_date.split('T')[0] : '', 
+            date: db.event_date ? db.event_date.split('T')[0] : '',
             time: db.time,
             type: db.type_ar || db.type_en || db.type || 'فعالية',
             desc: db.description_ar || db.description_en || '',
@@ -35,6 +41,7 @@ export function CalendarSidebarWidget({ lang = 'ar', onNavigate }) {
         }
       } catch (e) {
         console.warn('Failed to fetch events:', e);
+        setLoadError(isArabic ? 'تعذر تحميل الفعاليات.' : 'Events are temporarily unavailable.');
       }
       setIsLoading(false);
     };
@@ -139,11 +146,17 @@ export function CalendarSidebarWidget({ lang = 'ar', onNavigate }) {
             <div style={{ textAlign: 'center', padding: '40px', color: '#0b2849' }}>
               {isArabic ? 'جاري تحميل الفعاليات...' : 'Loading events...'}
             </div>
+          ) : loadError ? (
+            <div role="alert" style={{ padding: '16px', borderRadius: '10px', background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', textAlign: 'center' }}>
+              {loadError}
+            </div>
           ) : (
-            <EventsCalendar 
-              events={sidebarEvents} 
-              isArabic={isArabic} 
+            <EventsCalendar
+              events={sidebarEvents}
+              isArabic={isArabic}
               canManageEvents={false}
+              registeredEvents={registeredEvents}
+              onRegisterEvent={(id) => setRegisteredEvents(prev => ({ ...prev, [id]: !prev[id] }))}
             />
           )}
         </div>

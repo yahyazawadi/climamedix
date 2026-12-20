@@ -15,6 +15,7 @@ export function NewsPage({ lang, onNavigate }) {
   const { user, hasPermission } = useAuth();
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [mapVisible, setMapVisible] = useState(false);
   const mapContainerRef = useRef(null);
 
@@ -73,9 +74,15 @@ export function NewsPage({ lang, onNavigate }) {
             category: categoryLabel,  // For display
             image: article.cover_image,
             author: article.author_name,
-            date: new Date(article.published_at).toLocaleDateString(lang === 'en' ? 'en-US' : 'ar-SA', {
-              year: 'numeric', month: 'long', day: 'numeric'
-            }),
+            date: (() => {
+              if (!article.published_at) return '';
+              const d = new Date(article.published_at);
+              return Number.isNaN(d.getTime())
+                ? ''
+                : d.toLocaleDateString(lang === 'en' ? 'en-US' : 'ar-SA', {
+                    year: 'numeric', month: 'long', day: 'numeric'
+                  });
+            })(),
             views_count: article.views_count || 0,
             likes_count: article.likes_count || 0,
             created_by: article.created_by
@@ -85,6 +92,11 @@ export function NewsPage({ lang, onNavigate }) {
         setArticles(mappedArticles);
       } catch (err) {
         console.error('Error fetching articles:', err);
+        setLoadError(
+          lang === 'ar'
+            ? 'تعذر تحميل المقالات. يرجى المحاولة لاحقاً.'
+            : 'Failed to load articles. Please try again later.'
+        );
       } finally {
         setLoading(false);
       }
@@ -179,6 +191,10 @@ export function NewsPage({ lang, onNavigate }) {
         {loading ? (
           <div style={{ textAlign: 'center', padding: '50px', color: '#0b2849' }}>
             {lang === 'ar' ? 'جاري التحميل...' : 'Loading...'}
+          </div>
+        ) : loadError ? (
+          <div role="alert" style={{ maxWidth: '700px', margin: '24px auto', textAlign: 'center', padding: '24px', borderRadius: '12px', background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b' }}>
+            {loadError}
           </div>
         ) : (
           <NewsFeed 

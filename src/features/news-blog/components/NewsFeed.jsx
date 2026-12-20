@@ -73,7 +73,8 @@ export function NewsFeed({
   // Maximum 4 top categories, and the 5th one is "أخرى" (Other) if more categories exist.
   const { categoryList, top4Categories } = useMemo(() => {
     const counts = new Map();
-    articles.forEach(art => {
+    (articles || []).forEach(art => {
+      if (!art) return;
       const key = art.categoryKey || art.category;
       if (key && key !== 'الكل' && key !== 'All' && key !== 'all' && key !== 'أخرى' && key !== 'other' && key !== 'Other') {
         counts.set(key, (counts.get(key) || 0) + 1);
@@ -118,7 +119,8 @@ export function NewsFeed({
     const query = searchQuery.trim().toLowerCase();
     const isOtherActive = categoriesMatch(activeCategory, 'أخرى') || activeCategory === 'other' || activeCategory === 'Other';
 
-    return articles.filter(art => {
+    return (articles || []).filter(art => {
+      if (!art) return false;
       const catKey = art.categoryKey || art.category;
 
       let matchesCategory = false;
@@ -322,7 +324,7 @@ export function NewsFeed({
               // manage:any_article = can edit ALL articles
               hasPermission?.('manage:any_article') ||
               // write:articles = can only edit OWN articles
-              (hasPermission?.('write:articles') && user && user.id === art.created_by)
+              (hasPermission?.('write:articles') && Boolean(user?.id) && Boolean(art?.created_by) && user.id === art.created_by)
             }
           />
         ))}

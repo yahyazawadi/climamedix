@@ -12,16 +12,12 @@ export function AdminSubmissionsModal({ userProfile, courseId, lessonId, onClose
   const isArabic = lang === 'ar';
   const isAdmin = userProfile && (userProfile.role === 'admin' || userProfile.role === 'superadmin');
 
-  // Hard safety guard: Render nothing if caller is not an admin
-  if (!isAdmin) {
-    return null;
-  }
-
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (!isAdmin) return undefined;
     let mounted = true;
     async function load() {
       try {
@@ -40,7 +36,12 @@ export function AdminSubmissionsModal({ userProfile, courseId, lessonId, onClose
     }
     load();
     return () => { mounted = false; };
-  }, [userProfile, courseId, lessonId]);
+  }, [isAdmin, userProfile, courseId, lessonId]);
+
+  // Hard safety guard: Render nothing if caller is not an admin
+  if (!isAdmin) {
+    return null;
+  }
 
   return (
     <div className="cmas-modal-overlay" onClick={onClose}>

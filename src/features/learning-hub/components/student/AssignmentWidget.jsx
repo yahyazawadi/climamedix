@@ -41,10 +41,20 @@ export function AssignmentWidget({ lesson, courseId, userId, userProfile, lang =
 
   useEffect(() => {
     let mounted = true;
+    setSubmission(null);
+    setSolutionUrl('');
+    setNotes('');
+    setUploadedFileUrl('');
+    setUploadedFileName('');
+    setSelectedFile(null);
+    setErrorMessage('');
+    setSuccessMessage('');
+
     async function loadData() {
-      const assign = await getAssignmentForLesson(lessonId, courseId);
-      const sub = await getUserSubmission(userId, lessonId);
-      if (mounted) {
+      try {
+        const assign = await getAssignmentForLesson(lessonId, courseId);
+        const sub = await getUserSubmission(userId, lessonId);
+        if (!mounted) return;
         setAssignment(assign);
         if (sub) {
           setSubmission(sub);
@@ -55,6 +65,10 @@ export function AssignmentWidget({ lesson, courseId, userId, userProfile, lang =
             setUploadedFileName(sub.file_name || 'Attached_Assignment_File');
           }
         }
+      } catch (err) {
+        if (!mounted) return;
+        console.error('Error loading assignment:', err);
+        setErrorMessage(isArabic ? 'تعذر تحميل الواجب.' : 'Failed to load assignment.');
       }
     }
     loadData();

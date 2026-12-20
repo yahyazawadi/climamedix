@@ -7,14 +7,19 @@ export function FellowsPage({ lang }) {
   const isAr = lang === 'ar';
   const [cohorts, setCohorts] = useState([]);
   const [selectedCohort, setSelectedCohort] = useState('all');
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     fetchPeople({ kind: 'fellow' })
       .then((list) => {
-        const unique = Array.from(new Set(list.map((p) => p.cohort).filter(Boolean)));
+        const safeList = Array.isArray(list) ? list : [];
+        const unique = Array.from(new Set(safeList.map((p) => p.cohort).filter(Boolean)));
         setCohorts(unique);
       })
-      .catch(() => {});
+      .catch((err) => {
+        console.error('Error loading fellows cohorts:', err);
+        setLoadError(isAr ? 'تعذر تحميل قائمة الزملاء.' : 'Unable to load fellows list.');
+      });
   }, []);
 
   return (
@@ -47,6 +52,11 @@ export function FellowsPage({ lang }) {
       <FellowshipProgramsSection lang={lang} />
 
       {/* ══ UPCOMING FELLOWSHIP ANNOUNCEMENT (Section 4.3) ══ */}
+      {loadError && (
+        <div role="alert" style={{ maxWidth: '1000px', margin: '20px auto 0', padding: '12px 16px', borderRadius: '10px', background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: '14px' }}>
+          {loadError}
+        </div>
+      )}
       <section className="au-section">
         <div className="au-container">
           <div

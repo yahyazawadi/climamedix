@@ -18,8 +18,9 @@ export function EventsCalendar({ events = [], onRegisterEvent, registeredEvents 
   const MONTHS = isArabic ? ARABIC_MONTHS : ENGLISH_MONTHS;
   const DAYS_OF_WEEK = isArabic ? DAYS_OF_WEEK_AR : DAYS_OF_WEEK_EN;
   const [viewMode, setViewMode] = useState('list'); // 'list' or 'calendar'
-  const [currentMonth, setCurrentMonth] = useState(6); // Default: July 2026 (6)
-  const [currentYear, setCurrentYear] = useState(2026);
+  const now = new Date();
+  const [currentMonth, setCurrentMonth] = useState(now.getMonth());
+  const [currentYear, setCurrentYear] = useState(now.getFullYear());
   const [selectedDate, setSelectedDate] = useState(null);
 
   const containerRef = useRef(null);
@@ -153,7 +154,7 @@ export function EventsCalendar({ events = [], onRegisterEvent, registeredEvents 
             <EventCard
               key={e.id}
               {...e}
-              onRegister={() => onRegisterEvent(e.id)}
+              onRegister={() => onRegisterEvent?.(e.id)}
               isRegistered={!!registeredEvents[e.id]}
               isArabic={isArabic}
             />
@@ -187,7 +188,15 @@ export function EventsCalendar({ events = [], onRegisterEvent, registeredEvents 
                 return (
                   <div
                     key={idx}
+                    role={cell.day && cell.hasEvent ? 'button' : undefined}
+                    tabIndex={cell.day && cell.hasEvent ? 0 : undefined}
                     onClick={() => cell.day && cell.hasEvent && setSelectedDate(cell.dateStr)}
+                    onKeyDown={(ev) => {
+                      if (cell.day && cell.hasEvent && (ev.key === 'Enter' || ev.key === ' ')) {
+                        ev.preventDefault();
+                        setSelectedDate(cell.dateStr);
+                      }
+                    }}
                     style={{
                       aspectRatio: '1',
                       borderRadius: '8px',
@@ -243,7 +252,7 @@ export function EventsCalendar({ events = [], onRegisterEvent, registeredEvents 
                   <EventCard
                     key={e.id}
                     {...e}
-                    onRegister={() => onRegisterEvent(e.id)}
+                    onRegister={() => onRegisterEvent?.(e.id)}
                     isRegistered={!!registeredEvents[e.id]}
                     isArabic={isArabic}
                   />

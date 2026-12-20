@@ -2,6 +2,21 @@ import { createElement } from 'preact';
 import { CustomVideoPlayer } from '../../learning-hub/components/player/CustomVideoPlayer';
 import { CustomAudioPlayer } from './CustomAudioPlayer';
 
+const BLOCKED_TAGS = new Set(['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'form', 'input', 'button', 'textarea', 'select', 'meta', 'link', 'base']);
+
+function isSafeUrl(rawUrl) {
+  const s = String(rawUrl ?? '').trim();
+  if (!s) return false;
+  if (s.startsWith('/') && !s.startsWith('//')) return true;
+  if (s.startsWith('#')) return true;
+  try {
+    const parsed = new URL(s);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' || parsed.protocol === 'mailto:';
+  } catch {
+    return false;
+  }
+}
+
 export function RichTextRenderer({ html, lang = 'ar', userId, lessonId, courseId, onVideoCompleted }) {
   if (!html) return null;
 
@@ -19,16 +34,18 @@ export function RichTextRenderer({ html, lang = 'ar', userId, lessonId, courseId
     // 2. Element Node
     if (node.nodeType === Node.ELEMENT_NODE) {
       const tagName = node.tagName.toLowerCase();
+      if (BLOCKED_TAGS.has(tagName)) return null;
       
       // -- Intercept Media Tags --
       if (tagName === 'video') {
         const src = node.getAttribute('src');
+        if (!src || !isSafeUrl(src)) return null;
         const trackNodes = Array.from(node.querySelectorAll('track'));
         const embeddedTracks = trackNodes.map((tr, idx) => ({
           id: tr.getAttribute('srclang') || tr.getAttribute('id') || `track-${idx}`,
           label: tr.getAttribute('label') || tr.getAttribute('srclang') || 'Subtitle',
           srclang: tr.getAttribute('srclang') || 'ar',
-          src: tr.getAttribute('src') || ''
+          src: isSafeUrl(tr.getAttribute('src')) ? tr.getAttribute('src') : ''
         }));
         return (
           <div key={index} style={{ margin: '20px 0' }}>
@@ -47,11 +64,12 @@ export function RichTextRenderer({ html, lang = 'ar', userId, lessonId, courseId
       
       if (tagName === 'audio') {
         const src = node.getAttribute('src');
+        if (!src || !isSafeUrl(src)) return null;
         let title = 'Audio Track';
         if (src) {
            const parts = src.split('/');
            title = parts[parts.length - 1] || 'Audio Track';
-           title = decodeURIComponent(title).replace(/\.[^/.]+$/, "");
+           try { title = decodeURIComponent(title).replace(/\.[^/.]+$/, ""); } catch {}
         }
         return <div key={index} style={{ margin: '20px 0' }}><CustomAudioPlayer src={src} title={title} userId={userId} lessonId={lessonId} /></div>;
       }
@@ -59,9 +77,12 @@ export function RichTextRenderer({ html, lang = 'ar', userId, lessonId, courseId
       // -- Standard HTML Tags --
       const props = { key: index };
       
-      // Map attributes
+      // Map attributes (strip event handlers and unsafe URLs)
       for (let attr of node.attributes) {
-        let name = attr.name;
+        let name = attr.name.toLowerCase();
+        if (name.startsWith('on')) continue;
+        if (name === 'srcdoc' || name === 'formaction') continue;
+        if ((name === 'href' || name === 'src') && !isSafeUrl(attr.value)) continue;
         if (name === 'class') name = 'className';
         if (name === 'for') name = 'htmlFor';
         

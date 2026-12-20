@@ -54,7 +54,11 @@ export function CustomSelect({
         type="button"
         className={`custom-select-trigger ${open ? 'is-open' : ''}`}
         onClick={() => setOpen(prev => !prev)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') setOpen(false);
+        }}
         aria-expanded={open}
+        aria-haspopup="listbox"
       >
         <span className="custom-select-value-text">{displayLabel}</span>
         <span className={`custom-select-chevron ${open ? 'is-open' : ''}`}>▼</span>
@@ -62,13 +66,22 @@ export function CustomSelect({
 
       {/* Dropdown Menu with STRICT width and height constraints */}
       {open && (
-        <div className="custom-select-dropdown-menu" style={{ maxHeight }}>
+        <div
+          className="custom-select-dropdown-menu"
+          role="listbox"
+          style={{ maxHeight }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setOpen(false);
+          }}
+        >
           {options.map(opt => {
             const isSelected = opt.value === value;
             return (
               <button
                 key={opt.value}
                 type="button"
+                role="option"
+                aria-selected={isSelected ? 'true' : 'false'}
                 className={`custom-select-option-item ${isSelected ? 'is-selected' : ''}`}
                 onClick={() => {
                   onChange(opt.value);

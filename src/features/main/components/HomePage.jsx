@@ -220,7 +220,7 @@ export function HomePage({ lang, setCurrentView, setOpenedModal, onNavigate }) {
                         <div style={{ marginTop: '16px' }}>
                           <Button variant="more" onClick={() => {
                             setCurrentView('research-detail');
-                            window.history.pushState({}, '', '/research-detail?id=' + pub.id);
+                            window.history.pushState({}, '', '/research-detail?id=' + encodeURIComponent(pub.id));
                           }}>{lang === 'ar' ? 'المزيد' : 'More'}</Button>
                         </div>
                       </div>
@@ -309,9 +309,11 @@ export function HomePage({ lang, setCurrentView, setOpenedModal, onNavigate }) {
                           </span>
                         )}
                         <h3 className="figma-item-card-title">{lang === 'ar' ? course.title_ar : (course.title_en || course.title_ar)}</h3>
-                        <span className="figma-item-card-trainees">
-                          {course.duration ? (lang === 'ar' ? `المدة: ${course.duration}` : `Duration: ${course.duration}`) : (lang === 'ar' ? '+1308 متدرب' : '+1308 Trainees')}
-                        </span>
+                        {course.duration && (
+                          <span className="figma-item-card-trainees">
+                            {lang === 'ar' ? `المدة: ${course.duration}` : `Duration: ${course.duration}`}
+                          </span>
+                        )}
                         <Button variant="more" onClick={() => { 
                           setCurrentView('courses'); 
                           window.history.pushState({}, '', `/courses?courseId=${course.id}`); 
@@ -349,8 +351,10 @@ export function HomePage({ lang, setCurrentView, setOpenedModal, onNavigate }) {
                 </div>
               ) : (
                 events.map((event) => {
-                  const eventDate = new Date(event.event_date);
-                  const formattedDate = eventDate.toLocaleDateString(lang === 'ar' ? 'ar-SA' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+                  const eventDate = event.event_date ? new Date(event.event_date) : null;
+                  const formattedDate = eventDate && !Number.isNaN(eventDate.getTime())
+                    ? eventDate.toLocaleDateString(lang === 'ar' ? 'ar-SA' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' })
+                    : '';
                   const eventImg = event.cover_image || event.image_url;
                   
                   return (

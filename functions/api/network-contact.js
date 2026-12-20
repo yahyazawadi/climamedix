@@ -16,7 +16,7 @@ export async function onRequestOptions() {
 export async function onRequestPost({ request, env }) {
   try {
     const body = await readJson(request);
-    if (!body || typeof body !== 'object') return json({ error: 'invalid_body' }, 400);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'invalid_body' }, 400);
 
     // Honeypot field: real visitors never see or fill it.
     if (typeof body.website === 'string' && body.website.trim()) {

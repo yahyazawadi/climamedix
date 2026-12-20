@@ -19,7 +19,11 @@ export async function fetchFellowships({ includeDrafts = false } = {}) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error || `Failed to load fellowships (${res.status})`);
   }
-  return res.json();
+  try {
+    return await res.json();
+  } catch {
+    throw new Error('Invalid fellowships response format');
+  }
 }
 
 export async function fellowshipAction(method, payload) {
@@ -35,6 +39,9 @@ export async function fellowshipAction(method, payload) {
 }
 
 export async function removeCohortCourse(id) {
+  if (!id || typeof id !== 'string') {
+    throw new Error('id_required');
+  }
   const headers = await authHeaders();
   const res = await fetch(`/api/fellowships?type=course_requirement&id=${encodeURIComponent(id)}`, {
     method: 'DELETE',

@@ -38,8 +38,9 @@ export function FellowshipProgramsSection({ lang }) {
       const data = await fetchFellowships({ includeDrafts: canManage });
       setFellowships(data.fellowships || []);
       setDisciplines(data.disciplines || []);
-    } catch {
-      // Migration may not be applied yet; keep graceful empty state.
+      setErr('');
+    } catch (error) {
+      setErr(error?.message || (isAr ? 'تعذر تحميل برامج الزمالة.' : 'Failed to load fellowships.'));
     } finally {
       setLoaded(true);
     }
@@ -67,6 +68,10 @@ export function FellowshipProgramsSection({ lang }) {
     e.preventDefault();
     setErr('');
     setMsg('');
+    if (newC.available_seats !== '' && Number(newC.available_seats) < 0) {
+      setErr(isAr ? 'عدد المقاعد لا يمكن أن يكون سالباً.' : 'Available seats cannot be negative.');
+      return;
+    }
     try {
       await fellowshipAction('POST', {
         action: 'create_cohort',
@@ -140,6 +145,12 @@ export function FellowshipProgramsSection({ lang }) {
             )}
           </div>
 
+          {err && !showAdmin && (
+            <div role="alert" style={{ background: '#fee2e2', color: '#991b1b', padding: '10px 14px', borderRadius: '8px', marginBottom: '14px', fontSize: '13.5px', fontWeight: 600 }}>
+              {err}
+            </div>
+          )}
+
           {canManage && showAdmin && (
             <div style={{ background: '#f2f6f9', border: '1px solid rgba(11, 40, 73, 0.14)', borderRadius: '14px', padding: '16px', marginBottom: '20px' }}>
               {msg && <div style={{ background: '#dcfce7', color: '#166534', padding: '8px 12px', borderRadius: '8px', marginBottom: '10px', fontSize: '13px', fontWeight: 600 }}>{msg}</div>}
@@ -147,7 +158,7 @@ export function FellowshipProgramsSection({ lang }) {
 
               <form onSubmit={handleCreateFellowship} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', marginBottom: '14px' }}>
                 <strong style={{ gridColumn: '1 / -1', fontSize: '14px', color: '#0b2849' }}>{isAr ? 'إنشاء زمالة جديدة' : 'Create Fellowship'}</strong>
-                <input style={inp} placeholder={isAr ? 'الاسم (عربي)' : 'Name (AR)'} value={newF.name_ar} onInput={(e) => setNewF((p) => ({ ...p, name_ar: e.target.value }))} required />
+                <input style={inp} placeholder={isAr ? 'الاسم (عربي)' : 'Name (AR)'} value={newF.name_ar} onInput={(e) => setNewF((p) => ({ ...p, name_ar: e.target.value }))} />
                 <input style={inp} placeholder={isAr ? 'الاسم (إنجليزي)' : 'Name (EN)'} value={newF.name_en} onInput={(e) => setNewF((p) => ({ ...p, name_en: e.target.value }))} />
                 <select style={inp} value={newF.type} onChange={(e) => setNewF((p) => ({ ...p, type: e.target.value }))}>
                   <option value="multidisciplinary">{isAr ? 'متعدد التخصصات' : 'Multidisciplinary'}</option>

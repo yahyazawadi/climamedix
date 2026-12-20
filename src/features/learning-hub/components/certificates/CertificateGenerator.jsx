@@ -238,7 +238,8 @@ function svgToCanvas(svgEl) {
 }
 
 async function exportCertificate(svgEl, format, recipientName) {
-  const baseName = `شهادة_كلايما_ميدكس_${recipientName.replace(/\s+/g, '_')}`;
+  const safeName = String(recipientName || 'recipient').trim().replace(/\s+/g, '_');
+  const baseName = `شهادة_كلايما_ميدكس_${safeName}`;
   const canvas = await svgToCanvas(svgEl);
 
   if (format === 'png' || format === 'jpeg') {

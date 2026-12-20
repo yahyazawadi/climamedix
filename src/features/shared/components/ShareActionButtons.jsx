@@ -14,11 +14,16 @@ export function ShareActionButtons({
 
   const getShareUrl = () => url || (typeof window !== 'undefined' ? window.location.href : '');
 
-  const handleCopyLink = () => {
+  const handleCopyLink = async () => {
     const targetUrl = getShareUrl();
-    navigator.clipboard.writeText(targetUrl);
-    setLinkCopied(true);
-    setTimeout(() => setLinkCopied(false), 2000);
+    if (!navigator?.clipboard?.writeText) return;
+    try {
+      await navigator.clipboard.writeText(targetUrl);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
+    } catch {
+      setLinkCopied(false);
+    }
   };
 
   const handleNativeShare = async () => {

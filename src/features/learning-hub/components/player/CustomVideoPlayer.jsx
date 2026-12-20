@@ -66,6 +66,11 @@ export function CustomVideoPlayer({ videoUrl, videoLoading, lessonTitle, lang = 
       return;
     }
 
+    if (typeof videoUrl !== 'string' || !videoUrl.trim()) {
+      setResolvedUrl('');
+      return;
+    }
+
     if (videoUrl.startsWith('http') || videoUrl.startsWith('blob:')) {
       setResolvedUrl(videoUrl);
       return;
@@ -437,7 +442,7 @@ export function CustomVideoPlayer({ videoUrl, videoLoading, lessonTitle, lang = 
   }
 
   function formatTime(seconds) {
-    if (isNaN(seconds)) return '0:00';
+    if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
     return `${mins}:${secs < 10 ? '0' : ''}${secs}`;

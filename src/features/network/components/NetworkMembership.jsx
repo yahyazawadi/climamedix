@@ -8,10 +8,11 @@ import { MembershipForm } from './MembershipForm';
 const CATEGORY_KEYS = ['students', 'professionals', 'researchers'];
 
 function formatDate(iso, lang) {
+  if (!iso) return '';
   try {
     return new Intl.DateTimeFormat(lang === 'ar' ? 'ar' : 'en-GB', { dateStyle: 'long' }).format(new Date(iso));
   } catch {
-    return iso?.slice(0, 10) || '';
+    return typeof iso === 'string' ? iso.slice(0, 10) : '';
   }
 }
 

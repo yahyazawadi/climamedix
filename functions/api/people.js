@@ -18,7 +18,7 @@ function isSafePhotoUrl(value) {
   if (!value) return true;
   const trimmed = String(value).trim();
   if (!trimmed) return true;
-  if (trimmed.startsWith('/')) return true;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true;
   try {
     const u = new URL(trimmed);
     return u.protocol === 'https:' || u.protocol === 'http:';
@@ -55,7 +55,8 @@ export async function onRequestGet({ request, env }) {
     let showHidden = false;
     if (includeHidden) {
       const user = await getCaller(request, env);
-      if (!user || !(await hasNetworkPermission(sb, user.id, 'manage:people'))) {
+      if (!user) return json({ error: 'unauthorized' }, 401);
+      if (!(await hasNetworkPermission(sb, user.id, 'manage:people'))) {
         return json({ error: 'forbidden' }, 403);
       }
       showHidden = true;
@@ -145,6 +146,13 @@ export async function onRequestPatch({ request, env }) {
     if (body.cohort !== undefined) updates.cohort = normalizeText(body.cohort, 40);
     if (body.name_ar !== undefined) updates.name_ar = normalizeText(body.name_ar, 160);
     if (body.name_en !== undefined) updates.name_en = normalizeText(body.name_en, 160);
+    if (
+      (body.name_ar !== undefined || body.name_en !== undefined) &&
+      !updates.name_ar &&
+      !updates.name_en
+    ) {
+      return json({ error: 'name_required' }, 400);
+    }
     if (body.role_ar !== undefined) updates.role_ar = normalizeText(body.role_ar, 200);
     if (body.role_en !== undefined) updates.role_en = normalizeText(body.role_en, 200);
     if (body.bio_ar !== undefined) updates.bio_ar = normalizeText(body.bio_ar, 1500);
@@ -187,8 +195,11 @@ export async function onRequestDelete({ request, env }) {
     }
     if (!id) return json({ error: 'id_required' }, 400);
 
-    const { error } = await sb.from('people').delete().eq('id', id);
+    const { data, error } = await sb.from('people').delete().eq('id', id).select('id');
     if (error) throw error;
+    if (Array.isArray(data) && data.length === 0) {
+      return json({ error: 'not_found' }, 404);
+    }
     return json({ deleted: true, id });
   } catch (err) {
     console.error('people API error:', err);

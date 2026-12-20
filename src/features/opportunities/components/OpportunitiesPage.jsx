@@ -74,12 +74,23 @@ export function OpportunitiesPage({ lang, onNavigate }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!newOpp.title_ar) {
+    const titleAr = String(newOpp.title_ar || '').trim();
+    const applyLink = String(newOpp.apply_link || '').trim();
+    if (!titleAr) {
       setFormError(lang === 'ar' ? 'العنوان العربي مطلوب' : 'Arabic title is required');
       return;
     }
-    if (!newOpp.apply_link) {
+    if (!applyLink) {
       setFormError(lang === 'ar' ? 'رابط التقديم مطلوب' : 'Apply link is required');
+      return;
+    }
+    try {
+      const parsed = new URL(applyLink);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        throw new Error('invalid protocol');
+      }
+    } catch {
+      setFormError(lang === 'ar' ? 'رابط التقديم غير صالح (يجب أن يبدأ بـ http:// أو https://)' : 'Invalid apply link (must start with http:// or https://)');
       return;
     }
 

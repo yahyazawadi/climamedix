@@ -22,7 +22,7 @@ export function NetworkHome({ lang, go }) {
 
   useEffect(() => {
     let alive = true;
-    fetchUpcomingEvents(3).then((rows) => alive && setEvents(rows)).catch(() => alive && setEvents([]));
+    fetchUpcomingEvents(3).then((rows) => alive && setEvents(Array.isArray(rows) ? rows : [])).catch(() => alive && setEvents([]));
     return () => {
       alive = false;
     };
@@ -212,7 +212,7 @@ export function NetworkHome({ lang, go }) {
             <div class="cmn-updates cmn-updates--loading" aria-hidden="true">
               <div class="cmn-skeleton" /><div class="cmn-skeleton" /><div class="cmn-skeleton" />
             </div>
-          ) : events.length === 0 ? (
+          ) : !Array.isArray(events) || events.length === 0 ? (
             <p class="cmn-empty">{s.home.noUpdates}</p>
           ) : (
             <ul class="cmn-updates">

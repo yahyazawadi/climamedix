@@ -12,7 +12,7 @@ export function NetworkCommunity({ lang, go }) {
 
   useEffect(() => {
     let alive = true;
-    fetchPublicStats().then((r) => alive && setStats(r)).catch(() => alive && setStats(null));
+    fetchPublicStats().then((r) => alive && setStats(r ?? null)).catch(() => alive && setStats(null));
     return () => {
       alive = false;
     };

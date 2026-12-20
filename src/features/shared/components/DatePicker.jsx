@@ -111,6 +111,7 @@ export function DatePicker({ value, onChange, lang = 'ar', required = false, id 
         type="button"
         id={id}
         className={`dp-trigger ${open ? 'dp-trigger--open' : ''}`}
+        aria-required={required ? 'true' : undefined}
         onClick={() => { setOpen(o => !o); setYearPicker(false); }}
       >
         <svg className="dp-cal-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -202,8 +203,14 @@ export function DatePicker({ value, onChange, lang = 'ar', required = false, id 
               {/* Footer: today shortcut + clear */}
               <div className="dp-footer">
                 <button type="button" className="dp-footer-btn" onClick={() => {
-                  setViewYear(today.getFullYear());
-                  setViewMonth(today.getMonth());
+                  const y = today.getFullYear();
+                  const m = today.getMonth();
+                  const d = today.getDate();
+                  setViewYear(y);
+                  setViewMonth(m);
+                  const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                  onChange?.(iso);
+                  setOpen(false);
                 }}>
                   {isAr ? 'الشهر الحالي' : 'Today'}
                 </button>

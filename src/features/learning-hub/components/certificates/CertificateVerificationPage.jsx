@@ -22,6 +22,10 @@ export function CertificateVerificationPage({ lang = 'ar', certId }) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    let active = true;
+    setCertRequest(null);
+    setError(null);
+
     async function verifyCert() {
       try {
         setLoading(true);
@@ -33,16 +37,18 @@ export function CertificateVerificationPage({ lang = 'ar', certId }) {
           .eq('status', 'approved')
           .single();
 
+        if (!active) return;
         if (dbError || !data) {
           setError(lang === 'ar' ? 'لم يتم العثور على شهادة معتمدة بهذا المعرف' : 'No approved certificate found with this ID');
         } else {
           setCertRequest(data);
         }
       } catch (err) {
+        if (!active) return;
         console.error('Verification error:', err);
         setError(lang === 'ar' ? 'حدث خطأ أثناء التحقق' : 'Error during verification');
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
 
@@ -52,6 +58,8 @@ export function CertificateVerificationPage({ lang = 'ar', certId }) {
       setError(lang === 'ar' ? 'معرف الشهادة غير موجود' : 'Certificate ID is missing');
       setLoading(false);
     }
+
+    return () => { active = false; };
   }, [certId, lang]);
 
   if (loading) {

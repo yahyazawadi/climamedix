@@ -8,6 +8,8 @@ import { NetworkMembership } from './NetworkMembership';
 import { NetworkContact } from './NetworkContact';
 import { NetworkCommunity } from './NetworkCommunity';
 import { useNetworkStrings } from '../networkI18n';
+import { useNetworkMembership } from '../hooks/useNetworkData';
+import { useAuth } from '../../auth/hooks/useAuth';
 
 // Existing ClimaMedix pages shown inside the Network section until their
 // Network-specific upgrades land in Phase 2.
@@ -21,12 +23,49 @@ const Spinner = () => (
   </div>
 );
 
+function MembersOnlyPanel({ lang, go, pending }) {
+  const s = useNetworkStrings(lang);
+  return (
+    <section class="cmn-section">
+      <div class="cmn-container" style={{ maxWidth: '640px', textAlign: 'center', padding: '48px 20px' }}>
+        <span class="cmn-modal__badge">{s.focus.membersOnly}</span>
+        <h2 class="cmn-h2" style={{ marginTop: '12px' }}>{s.gate.title}</h2>
+        <p class="cmn-body" style={{ marginTop: '12px' }}>{pending ? s.gate.pendingBody : s.gate.body}</p>
+        <div class="cmn-actions" style={{ justifyContent: 'center', marginTop: '24px' }}>
+          {!pending && (
+            <button
+              type="button"
+              class="cmn-btn cmn-btn--primary"
+              onClick={() => go('network-membership', 'apply=1')}
+            >
+              {s.home.join}
+            </button>
+          )}
+          <button
+            type="button"
+            class="cmn-btn cmn-btn--secondary"
+            onClick={() => go('network-about')}
+          >
+            {s.home.discover}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /**
  * Renders every /network/* view. `navigate` is the app router's
  * navigate(view, sectionId, extraParam).
  */
 export function NetworkSection({ view, lang, navigate }) {
   const s = useNetworkStrings(lang);
+  const { hasPermission } = useAuth();
+  const membership = useNetworkMembership();
+  const canAccessMembersArea =
+    Boolean(membership?.isMember) ||
+    (typeof hasPermission === 'function' && hasPermission('manage:network'));
+  const isPending = membership?.status === 'pending' || membership?.status === 'needs_info';
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
   const go = (v, param) => (param ? navigate(v, null, param) : navigate(v));
 
@@ -39,13 +78,24 @@ export function NetworkSection({ view, lang, navigate }) {
     page = <NetworkFocusDetail key={view} slug={view.slice('network-focus:'.length)} lang={lang} go={go} />;
   } else if (view === 'network-membership') page = <NetworkMembership lang={lang} go={go} />;
   else if (view === 'network-contact') page = <NetworkContact lang={lang} go={go} />;
-  else if (view === 'network-community') page = <NetworkCommunity lang={lang} go={go} />;
-  else if (view === 'network-opportunities') {
-    embedded = true;
-    page = <OpportunitiesPage lang={lang} onNavigate={(v) => navigate(v)} />;
+  else if (view === 'network-community') {
+    page = canAccessMembersArea
+      ? <NetworkCommunity lang={lang} go={go} />
+      : <MembersOnlyPanel lang={lang} go={go} pending={isPending} />;
+  } else if (view === 'network-opportunities') {
+    if (canAccessMembersArea) {
+      embedded = true;
+      page = <OpportunitiesPage lang={lang} onNavigate={(v) => navigate(v)} />;
+    } else {
+      page = <MembersOnlyPanel lang={lang} go={go} pending={isPending} />;
+    }
   } else if (view === 'network-activities') {
-    embedded = true;
-    page = <EventsPage lang={lang} onNavigate={(v) => navigate(v)} />;
+    if (canAccessMembersArea) {
+      embedded = true;
+      page = <EventsPage lang={lang} onNavigate={(v) => navigate(v)} />;
+    } else {
+      page = <MembersOnlyPanel lang={lang} go={go} pending={isPending} />;
+    }
   } else page = <NetworkHome lang={lang} go={go} />;
 
   return (

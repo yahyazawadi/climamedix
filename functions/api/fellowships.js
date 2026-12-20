@@ -1,0 +1,296 @@
+// /api/fellowships
+//   GET    ?includeDrafts=true
+//   POST   { action: 'create_fellowship' | 'create_cohort' | 'link_course' | 'create_discipline', ... }
+//   PATCH  { action: 'update_fellowship' | 'update_cohort', id, ... }
+//   DELETE ?type=course_requirement&id=<uuid>
+import {
+  json, adminClient, getCaller, hasNetworkPermission, readJson,
+} from '../_lib/network.js';
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, content-type',
+  'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+};
+
+const FELLOWSHIP_TYPES = ['multidisciplinary', 'discipline_specific', 'thematic'];
+const COHORT_STATUSES = ['draft', 'upcoming', 'open', 'active', 'completed', 'archived'];
+const REQUIREMENT_TYPES = ['general_required', 'discipline_required', 'elective', 'fellowship_only'];
+
+function slugify(value) {
+  return String(value ?? '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+}
+
+function cleanText(value, maxLen = 1000) {
+  return String(value ?? '').trim().slice(0, maxLen);
+}
+
+async function authorize(request, env, permKey) {
+  const user = await getCaller(request, env);
+  if (!user) return { response: json({ error: 'unauthorized' }, 401) };
+  const sb = adminClient(env);
+  if (!(await hasNetworkPermission(sb, user.id, permKey))) {
+    return { response: json({ error: 'forbidden' }, 403) };
+  }
+  return { user, sb };
+}
+
+export async function onRequestOptions() {
+  return new Response(null, { status: 204, headers: CORS_HEADERS });
+}
+
+export async function onRequestGet({ request, env }) {
+  try {
+    const url = new URL(request.url);
+    const includeDrafts = url.searchParams.get('includeDrafts') === 'true';
+    const sb = adminClient(env);
+
+    let canSeeDrafts = false;
+    if (includeDrafts) {
+      const user = await getCaller(request, env);
+      if (!user || !(await hasNetworkPermission(sb, user.id, 'manage:fellowships'))) {
+        return json({ error: 'forbidden' }, 403);
+      }
+      canSeeDrafts = true;
+    }
+
+    const [{ data: disciplines, error: dErr }, fQuery] = await Promise.all([
+      sb
+        .from('disciplines')
+        .select('id, slug, name_ar, name_en, is_active, sort_order')
+        .order('sort_order', { ascending: true }),
+      (() => {
+        let q = sb
+          .from('fellowships')
+          .select(`
+            id, slug, name_ar, name_en, type, description_ar, description_en,
+            objectives_ar, objectives_en, eligibility_ar, eligibility_en,
+            cover_url, funding_note_ar, funding_note_en, is_published, updated_at,
+            cohorts:fellowship_cohorts(
+              id, cohort_label, name_ar, name_en, status,
+              application_open_at, application_deadline, start_date, end_date,
+              available_seats, available_tracks, track_deadline_at,
+              course_requirements:fellowship_course_requirements(
+                id, course_id, requirement_type, discipline_id, recognize_prior, sort_order
+              )
+            )
+          `)
+          .order('created_at', { ascending: false });
+        if (!canSeeDrafts) q = q.eq('is_published', true);
+        return q;
+      })(),
+    ]);
+
+    if (dErr) throw dErr;
+    const { data: fellowships, error: fErr } = await fQuery;
+    if (fErr) throw fErr;
+
+    const filtered = (fellowships || []).map((f) => ({
+      ...f,
+      cohorts: (f.cohorts || []).filter((c) => canSeeDrafts || c.status !== 'draft'),
+    }));
+
+    return json({
+      disciplines: (disciplines || []).filter((d) => canSeeDrafts || d.is_active),
+      fellowships: filtered,
+    });
+  } catch (err) {
+    return json({ error: err?.message || 'server_error' }, 500);
+  }
+}
+
+export async function onRequestPost({ request, env }) {
+  try {
+    const body = await readJson(request);
+    if (!body || typeof body !== 'object') return json({ error: 'invalid_json' }, 400);
+
+    if (body.action === 'create_discipline') {
+      const auth = await authorize(request, env, 'manage:disciplines');
+      if (auth.response) return auth.response;
+      const name_ar = cleanText(body.name_ar, 120);
+      const name_en = cleanText(body.name_en, 120);
+      const slug = slugify(body.slug || name_en || name_ar);
+      if (!name_ar || !name_en || !slug) return json({ error: 'discipline_fields_required' }, 400);
+      const { data, error } = await auth.sb
+        .from('disciplines')
+        .insert({
+          slug,
+          name_ar,
+          name_en,
+          sort_order: Number.isFinite(Number(body.sort_order)) ? Number(body.sort_order) : 0,
+        })
+        .select()
+        .single();
+      if (error) throw error;
+      return json({ discipline: data }, 201);
+    }
+
+    const auth = await authorize(request, env, 'manage:fellowships');
+    if (auth.response) return auth.response;
+    const { user, sb } = auth;
+
+    if (body.action === 'create_fellowship') {
+      const name_ar = cleanText(body.name_ar, 200);
+      const name_en = cleanText(body.name_en, 200);
+      const slug = slugify(body.slug || name_en || `fellowship-${Date.now()}`);
+      if (!name_ar && !name_en) return json({ error: 'name_required' }, 400);
+      const type = FELLOWSHIP_TYPES.includes(body.type) ? body.type : 'multidisciplinary';
+      const { data, error } = await sb
+        .from('fellowships')
+        .insert({
+          slug,
+          name_ar,
+          name_en,
+          type,
+          description_ar: cleanText(body.description_ar, 3000),
+          description_en: cleanText(body.description_en, 3000),
+          objectives_ar: cleanText(body.objectives_ar, 3000),
+          objectives_en: cleanText(body.objectives_en, 3000),
+          eligibility_ar: cleanText(body.eligibility_ar, 2000),
+          eligibility_en: cleanText(body.eligibility_en, 2000),
+          cover_url: cleanText(body.cover_url, 1000),
+          funding_note_ar: cleanText(body.funding_note_ar, 500),
+          funding_note_en: cleanText(body.funding_note_en, 500),
+          is_published: Boolean(body.is_published),
+          created_by: user.id,
+        })
+        .select()
+        .single();
+      if (error) throw error;
+      return json({ fellowship: data }, 201);
+    }
+
+    if (body.action === 'create_cohort') {
+      if (!body.fellowship_id) return json({ error: 'fellowship_id_required' }, 400);
+      const cohort_label = cleanText(body.cohort_label, 60);
+      if (!cohort_label) return json({ error: 'cohort_label_required' }, 400);
+      const status = COHORT_STATUSES.includes(body.status) ? body.status : 'draft';
+      const { data, error } = await sb
+        .from('fellowship_cohorts')
+        .insert({
+          fellowship_id: body.fellowship_id,
+          cohort_label,
+          name_ar: cleanText(body.name_ar, 200),
+          name_en: cleanText(body.name_en, 200),
+          status,
+          application_open_at: body.application_open_at || null,
+          application_deadline: body.application_deadline || null,
+          start_date: body.start_date || null,
+          end_date: body.end_date || null,
+          available_seats:
+            body.available_seats !== '' && body.available_seats !== null && body.available_seats !== undefined && Number.isFinite(Number(body.available_seats))
+              ? Number(body.available_seats)
+              : null,
+          available_tracks: Array.isArray(body.available_tracks) && body.available_tracks.length
+            ? body.available_tracks.filter((t) => t === 'research' || t === 'health_education')
+            : ['research', 'health_education'],
+        })
+        .select()
+        .single();
+      if (error) throw error;
+      return json({ cohort: data }, 201);
+    }
+
+    if (body.action === 'link_course') {
+      if (!body.cohort_id || !body.course_id) {
+        return json({ error: 'cohort_and_course_required' }, 400);
+      }
+      const requirement_type = REQUIREMENT_TYPES.includes(body.requirement_type)
+        ? body.requirement_type
+        : 'general_required';
+      const { data, error } = await sb
+        .from('fellowship_course_requirements')
+        .insert({
+          cohort_id: body.cohort_id,
+          course_id: body.course_id,
+          requirement_type,
+          discipline_id: body.discipline_id || null,
+          recognize_prior: body.recognize_prior !== false,
+          sort_order: Number.isFinite(Number(body.sort_order)) ? Number(body.sort_order) : 0,
+        })
+        .select()
+        .single();
+      if (error) throw error;
+      return json({ requirement: data }, 201);
+    }
+
+    return json({ error: 'unknown_action' }, 400);
+  } catch (err) {
+    return json({ error: err?.message || 'server_error' }, 500);
+  }
+}
+
+export async function onRequestPatch({ request, env }) {
+  try {
+    const auth = await authorize(request, env, 'manage:fellowships');
+    if (auth.response) return auth.response;
+    const { sb } = auth;
+
+    const body = await readJson(request);
+    if (!body || !body.id) return json({ error: 'id_required' }, 400);
+
+    if (body.action === 'update_fellowship') {
+      const updates = {};
+      if (body.name_ar !== undefined) updates.name_ar = cleanText(body.name_ar, 200);
+      if (body.name_en !== undefined) updates.name_en = cleanText(body.name_en, 200);
+      if (body.type !== undefined && FELLOWSHIP_TYPES.includes(body.type)) updates.type = body.type;
+      if (body.description_ar !== undefined) updates.description_ar = cleanText(body.description_ar, 3000);
+      if (body.description_en !== undefined) updates.description_en = cleanText(body.description_en, 3000);
+      if (body.is_published !== undefined) updates.is_published = Boolean(body.is_published);
+      const { data, error } = await sb.from('fellowships').update(updates).eq('id', body.id).select().single();
+      if (error) throw error;
+      return json({ fellowship: data });
+    }
+
+    if (body.action === 'update_cohort') {
+      const updates = {};
+      if (body.status !== undefined && COHORT_STATUSES.includes(body.status)) updates.status = body.status;
+      if (body.cohort_label !== undefined) updates.cohort_label = cleanText(body.cohort_label, 60);
+      if (
+        body.available_seats !== undefined &&
+        body.available_seats !== null &&
+        body.available_seats !== '' &&
+        Number.isFinite(Number(body.available_seats))
+      ) {
+        updates.available_seats = Number(body.available_seats);
+      }
+      if (body.application_deadline !== undefined) updates.application_deadline = body.application_deadline || null;
+      const { data, error } = await sb.from('fellowship_cohorts').update(updates).eq('id', body.id).select().single();
+      if (error) throw error;
+      return json({ cohort: data });
+    }
+
+    return json({ error: 'unknown_action' }, 400);
+  } catch (err) {
+    return json({ error: err?.message || 'server_error' }, 500);
+  }
+}
+
+export async function onRequestDelete({ request, env }) {
+  try {
+    const auth = await authorize(request, env, 'manage:fellowships');
+    if (auth.response) return auth.response;
+    const { sb } = auth;
+
+    const url = new URL(request.url);
+    const type = url.searchParams.get('type');
+    const id = url.searchParams.get('id');
+    if (!id) return json({ error: 'id_required' }, 400);
+
+    if (type === 'course_requirement') {
+      const { error } = await sb.from('fellowship_course_requirements').delete().eq('id', id);
+      if (error) throw error;
+      return json({ deleted: true, id });
+    }
+
+    return json({ error: 'unknown_type' }, 400);
+  } catch (err) {
+    return json({ error: err?.message || 'server_error' }, 500);
+  }
+}
+

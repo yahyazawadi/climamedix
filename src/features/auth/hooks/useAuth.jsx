@@ -32,7 +32,7 @@ export const ROLE_PERMISSIONS = {
     'write:articles', 'manage:any_course', 'manage:courses', 'manage:any_article', 'manage:any_publication',
     'write:research', 'approve:users', 'issue:certs', 'review:posts', 'write:opportunities', 'manage:any_opportunity',
     'write:events', 'manage:any_event', 'write:courses', 'view:join_requests', 'edit:news_map', 'manage:slider',
-    'manage:network', 'review:network_content', 'manage:people'
+    'manage:network', 'review:network_content', 'manage:people', 'manage:disciplines', 'manage:fellowships'
   ],
   superadmin: [
     'view:public_content', 'view:free_content', 'view:all_courses', 'view:all_articles', 'view:all_research',
@@ -40,7 +40,7 @@ export const ROLE_PERMISSIONS = {
     'approve:users', 'issue:certs', 'review:posts', 'write:opportunities', 'manage:any_opportunity',
     'write:events', 'manage:any_event', 'write:courses', 'write:research', 'apply:specialized_roles',
     'manage:system', 'view:join_requests', 'edit:news_map', 'view:user_stats', 'manage:slider',
-    'manage:network', 'review:network_content', 'manage:people'
+    'manage:network', 'review:network_content', 'manage:people', 'manage:disciplines', 'manage:fellowships'
   ]
 };
 
@@ -74,7 +74,9 @@ export const ALL_SYSTEM_PERMISSIONS = [
   // never through profiles.role, so Network roles stay separate from course access.
   'manage:network',          // Network Manager
   'review:network_content',  // Network Content Editor
-  'manage:people'            // Team & Fellows/Alumni Editor
+  'manage:people',           // Team & Fellows/Alumni Editor
+  'manage:disciplines',      // Dynamic Healthcare Disciplines
+  'manage:fellowships'       // Fellowships & Cohorts Manager
 ];
 
 export function evaluatePermission(perm, role, custom_permissions = [], disabledPermissions = []) {

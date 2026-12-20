@@ -944,19 +944,6 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
               <span class="figma-nav-text">{formatTwoLines(lang === 'ar' ? 'الزملاء والخريجون' : 'Fellows')}</span>
             </a>
 
-            {/* Research */}
-            <a 
-              href="#research" 
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('research');
-              }}
-              class={`figma-nav-item ${currentView === 'research' ? 'active' : ''}`}
-            >
-              <img src={iconResearch} class="figma-nav-icon" alt="أبحاث" />
-              <span class="figma-nav-text">{formatTwoLines(t.research)}</span>
-            </a>
-
             {/* News */}
             <a 
               href="#news" 
@@ -1338,7 +1325,6 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
           <a href="#home" onClick={(e) => { e.preventDefault(); onNavigate(currentView === 'newhome' ? 'newhome' : 'home'); setDrawerOpen(false); }} class="drawer-link">{t.home}</a>
           <a href="#about" onClick={(e) => { e.preventDefault(); onNavigate('about'); setDrawerOpen(false); }} class="drawer-link">{t.about}</a>
           <a href="#learning-hub" onClick={(e) => { e.preventDefault(); onNavigate('courses'); setDrawerOpen(false); }} class="drawer-link">{lang === 'ar' ? 'المركز التعليمي' : 'Learning Hub'}</a>
-          <a href="#research" onClick={(e) => { e.preventDefault(); onNavigate('research'); setDrawerOpen(false); }} class="drawer-link">{t.research}</a>
           <a href="#opportunities" onClick={(e) => { e.preventDefault(); onNavigate('opportunities'); setDrawerOpen(false); }} class="drawer-link">{t.opportunities}</a>
           <a href="#news" onClick={(e) => { e.preventDefault(); onNavigate('news'); setDrawerOpen(false); }} class="drawer-link">{t.newsBlog}</a>
           <a href="/community" onClick={(e) => { e.preventDefault(); onNavigate('network'); setDrawerOpen(false); }} class="drawer-link">{lang === 'ar' ? 'مجتمعنا' : 'Our Community'}</a>

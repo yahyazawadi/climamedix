@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'preact/hooks';
 import { PeopleSection } from './PeopleSection';
 import { fetchPeople } from './peopleService';
+import { FellowshipProgramsSection } from '../fellowships/FellowshipProgramsSection';
 
 export function FellowsPage({ lang }) {
   const isAr = lang === 'ar';
@@ -41,6 +42,9 @@ export function FellowsPage({ lang }) {
           </p>
         </div>
       </div>
+
+      {/* ══ DYNAMIC FELLOWSHIP PROGRAMMES & COHORTS ══ */}
+      <FellowshipProgramsSection lang={lang} />
 
       {/* ══ UPCOMING FELLOWSHIP ANNOUNCEMENT (Section 4.3) ══ */}
       <section className="au-section">

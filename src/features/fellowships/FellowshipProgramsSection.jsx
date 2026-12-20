@@ -1,0 +1,241 @@
+import { useState, useEffect } from 'preact/hooks';
+import { useAuth } from '../auth/hooks/useAuth';
+import { fetchFellowships, fellowshipAction } from './fellowshipsService';
+
+const TYPE_LABELS = {
+  multidisciplinary: { ar: 'متعدد التخصصات', en: 'Multidisciplinary' },
+  discipline_specific: { ar: 'تخصصي', en: 'Discipline-Specific' },
+  thematic: { ar: 'موضوعي', en: 'Thematic' },
+};
+
+const STATUS_LABELS = {
+  draft: { ar: 'مسودة', en: 'Draft', bg: '#f1f5f9', color: '#475569' },
+  upcoming: { ar: 'قريباً', en: 'Upcoming', bg: '#e0f2fe', color: '#0369a1' },
+  open: { ar: 'التقديم مفتوح', en: 'Open', bg: '#dcfce7', color: '#166534' },
+  active: { ar: 'نشطة', en: 'Active', bg: '#fef3c7', color: '#92400e' },
+  completed: { ar: 'مكتملة', en: 'Completed', bg: '#e8f6f0', color: '#0e8a5c' },
+  archived: { ar: 'مؤرشفة', en: 'Archived', bg: '#f3f4f6', color: '#6b7280' },
+};
+
+export function FellowshipProgramsSection({ lang }) {
+  const isAr = lang === 'ar';
+  const { hasPermission } = useAuth();
+  const canManage = typeof hasPermission === 'function' && hasPermission('manage:fellowships');
+
+  const [fellowships, setFellowships] = useState([]);
+  const [disciplines, setDisciplines] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [showAdmin, setShowAdmin] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+
+  const [newF, setNewF] = useState({ name_ar: '', name_en: '', type: 'multidisciplinary', description_ar: '', description_en: '', is_published: true });
+  const [newC, setNewC] = useState({ fellowship_id: '', cohort_label: '2027', status: 'upcoming', available_seats: '' });
+  const [newD, setNewD] = useState({ name_ar: '', name_en: '' });
+
+  const load = async () => {
+    try {
+      const data = await fetchFellowships({ includeDrafts: canManage });
+      setFellowships(data.fellowships || []);
+      setDisciplines(data.disciplines || []);
+    } catch {
+      // Migration may not be applied yet; keep graceful empty state.
+    } finally {
+      setLoaded(true);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, [canManage]);
+
+  const handleCreateFellowship = async (e) => {
+    e.preventDefault();
+    setErr('');
+    setMsg('');
+    try {
+      await fellowshipAction('POST', { action: 'create_fellowship', ...newF });
+      setNewF({ name_ar: '', name_en: '', type: 'multidisciplinary', description_ar: '', description_en: '', is_published: true });
+      setMsg(isAr ? 'تم إنشاء الزمالة بنجاح.' : 'Fellowship created.');
+      await load();
+    } catch (error) {
+      setErr(error.message);
+    }
+  };
+
+  const handleCreateCohort = async (e) => {
+    e.preventDefault();
+    setErr('');
+    setMsg('');
+    try {
+      await fellowshipAction('POST', {
+        action: 'create_cohort',
+        fellowship_id: newC.fellowship_id,
+        cohort_label: newC.cohort_label,
+        status: newC.status,
+        available_seats: newC.available_seats ? Number(newC.available_seats) : undefined,
+      });
+      setNewC({ fellowship_id: newC.fellowship_id, cohort_label: '', status: 'upcoming', available_seats: '' });
+      setMsg(isAr ? 'تمت إضافة الدفعة بنجاح.' : 'Cohort added.');
+      await load();
+    } catch (error) {
+      setErr(error.message);
+    }
+  };
+
+  const handleCreateDiscipline = async (e) => {
+    e.preventDefault();
+    setErr('');
+    setMsg('');
+    try {
+      await fellowshipAction('POST', { action: 'create_discipline', ...newD });
+      setNewD({ name_ar: '', name_en: '' });
+      setMsg(isAr ? 'تمت إضافة التخصص بنجاح.' : 'Discipline added.');
+      await load();
+    } catch (error) {
+      setErr(error.message);
+    }
+  };
+
+  if (!loaded || (fellowships.length === 0 && !canManage)) return null;
+
+  return (
+    <section className="au-section">
+      <div className="au-container">
+        <div className="au-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '16px' }}>
+            <div>
+              <h2 className="au-heading" style={{ margin: 0 }}>
+                {isAr ? 'برامج الزمالة والدفعات' : 'Fellowship Programmes & Cohorts'}
+              </h2>
+              {disciplines.length > 0 && (
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' }}>
+                  {disciplines.map((d) => (
+                    <span key={d.id} style={{ fontSize: '12px', padding: '3px 10px', borderRadius: '999px', background: '#f1f5f9', color: '#0b2849', fontWeight: 600 }}>
+                      {isAr ? d.name_ar : d.name_en}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+            {canManage && (
+              <button
+                type="button"
+                onClick={() => setShowAdmin((v) => !v)}
+                style={{
+                  background: '#0b2849',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '10px',
+                  padding: '9px 16px',
+                  fontSize: '13.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {showAdmin
+                  ? (isAr ? 'إغلاق لوحة الزمالات' : 'Close Manager')
+                  : (isAr ? 'إدارة الزمالات والتخصصات' : 'Manage Fellowships')}
+              </button>
+            )}
+          </div>
+
+          {canManage && showAdmin && (
+            <div style={{ background: '#f2f6f9', border: '1px solid rgba(11, 40, 73, 0.14)', borderRadius: '14px', padding: '16px', marginBottom: '20px' }}>
+              {msg && <div style={{ background: '#dcfce7', color: '#166534', padding: '8px 12px', borderRadius: '8px', marginBottom: '10px', fontSize: '13px', fontWeight: 600 }}>{msg}</div>}
+              {err && <div style={{ background: '#fee2e2', color: '#991b1b', padding: '8px 12px', borderRadius: '8px', marginBottom: '10px', fontSize: '13px', fontWeight: 600 }}>{err}</div>}
+
+              <form onSubmit={handleCreateFellowship} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', marginBottom: '14px' }}>
+                <strong style={{ gridColumn: '1 / -1', fontSize: '14px', color: '#0b2849' }}>{isAr ? 'إنشاء زمالة جديدة' : 'Create Fellowship'}</strong>
+                <input style={inp} placeholder={isAr ? 'الاسم (عربي)' : 'Name (AR)'} value={newF.name_ar} onInput={(e) => setNewF((p) => ({ ...p, name_ar: e.target.value }))} required />
+                <input style={inp} placeholder={isAr ? 'الاسم (إنجليزي)' : 'Name (EN)'} value={newF.name_en} onInput={(e) => setNewF((p) => ({ ...p, name_en: e.target.value }))} />
+                <select style={inp} value={newF.type} onChange={(e) => setNewF((p) => ({ ...p, type: e.target.value }))}>
+                  <option value="multidisciplinary">{isAr ? 'متعدد التخصصات' : 'Multidisciplinary'}</option>
+                  <option value="discipline_specific">{isAr ? 'تخصصي' : 'Discipline-Specific'}</option>
+                  <option value="thematic">{isAr ? 'موضوعي' : 'Thematic'}</option>
+                </select>
+                <button type="submit" style={btn}>{isAr ? 'إضافة زمالة' : 'Add Fellowship'}</button>
+              </form>
+
+              {fellowships.length > 0 && (
+                <form onSubmit={handleCreateCohort} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '10px', marginBottom: '14px' }}>
+                  <strong style={{ gridColumn: '1 / -1', fontSize: '14px', color: '#0b2849' }}>{isAr ? 'إضافة دفعة جديدة' : 'Add Cohort'}</strong>
+                  <select style={inp} value={newC.fellowship_id} onChange={(e) => setNewC((p) => ({ ...p, fellowship_id: e.target.value }))} required>
+                    <option value="">{isAr ? 'اختر الزمالة...' : 'Select fellowship...'}</option>
+                    {fellowships.map((f) => <option key={f.id} value={f.id}>{isAr ? (f.name_ar || f.name_en) : (f.name_en || f.name_ar)}</option>)}
+                  </select>
+                  <input style={inp} placeholder={isAr ? 'اسم الدفعة (مثال: 2027)' : 'Cohort (e.g. 2027)'} value={newC.cohort_label} onInput={(e) => setNewC((p) => ({ ...p, cohort_label: e.target.value }))} required />
+                  <select style={inp} value={newC.status} onChange={(e) => setNewC((p) => ({ ...p, status: e.target.value }))}>
+                    <option value="upcoming">{isAr ? 'قريباً' : 'Upcoming'}</option>
+                    <option value="open">{isAr ? 'مفتوح' : 'Open'}</option>
+                    <option value="active">{isAr ? 'نشطة' : 'Active'}</option>
+                    <option value="completed">{isAr ? 'مكتملة' : 'Completed'}</option>
+                  </select>
+                  <input type="number" style={inp} placeholder={isAr ? 'عدد المقاعد' : 'Seats'} value={newC.available_seats} onInput={(e) => setNewC((p) => ({ ...p, available_seats: e.target.value }))} />
+                  <button type="submit" style={btn}>{isAr ? 'إضافة دفعة' : 'Add Cohort'}</button>
+                </form>
+              )}
+
+              <form onSubmit={handleCreateDiscipline} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+                <strong style={{ gridColumn: '1 / -1', fontSize: '14px', color: '#0b2849' }}>{isAr ? 'إضافة تخصص صحي جديد' : 'Add Healthcare Discipline'}</strong>
+                <input style={inp} placeholder={isAr ? 'التخصص (عربي)' : 'Discipline (AR)'} value={newD.name_ar} onInput={(e) => setNewD((p) => ({ ...p, name_ar: e.target.value }))} required />
+                <input style={inp} placeholder={isAr ? 'التخصص (إنجليزي)' : 'Discipline (EN)'} value={newD.name_en} onInput={(e) => setNewD((p) => ({ ...p, name_en: e.target.value }))} required />
+                <button type="submit" style={btn}>{isAr ? 'إضافة تخصص' : 'Add Discipline'}</button>
+              </form>
+            </div>
+          )}
+
+          {fellowships.length === 0 ? (
+            <p className="au-body" style={{ color: '#64748b', margin: 0 }}>
+              {isAr ? 'لا توجد زمالات مضافة في النظام بعد.' : 'No fellowship programmes added yet.'}
+            </p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              {fellowships.map((f) => (
+                <div key={f.id} style={{ border: '1px solid rgba(11,40,73,0.12)', borderRadius: '14px', padding: '18px', background: '#fff' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#0b2849' }}>
+                      {isAr ? (f.name_ar || f.name_en) : (f.name_en || f.name_ar)}
+                    </h3>
+                    <span style={{ fontSize: '12px', fontWeight: 700, padding: '3px 10px', borderRadius: '999px', background: '#e2e8f0', color: '#0b2849' }}>
+                      {TYPE_LABELS[f.type]?.[isAr ? 'ar' : 'en'] || f.type}
+                    </span>
+                  </div>
+                  {(f.description_ar || f.description_en) && (
+                    <p style={{ margin: '8px 0 12px', fontSize: '14px', color: '#3d5470' }}>
+                      {isAr ? (f.description_ar || f.description_en) : (f.description_en || f.description_ar)}
+                    </p>
+                  )}
+                  {(f.cohorts || []).length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' }}>
+                      {f.cohorts.map((c) => {
+                        const st = STATUS_LABELS[c.status] || STATUS_LABELS.upcoming;
+                        return (
+                          <div key={c.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 12px', borderRadius: '10px', border: '1px solid #e2e8f0', background: '#f8fafc', fontSize: '13px' }}>
+                            <strong>{isAr ? `دفعة ${c.cohort_label}` : `${c.cohort_label} Cohort`}</strong>
+                            <span style={{ padding: '2px 8px', borderRadius: '999px', background: st.bg, color: st.color, fontSize: '11.5px', fontWeight: 700 }}>
+                              {isAr ? st.ar : st.en}
+                            </span>
+                            {c.course_requirements?.length > 0 && (
+                              <span style={{ color: '#475569', fontSize: '12px' }}>
+                                {isAr ? `${c.course_requirements.length} كورسات` : `${c.course_requirements.length} courses`}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const inp = { width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box', background: '#fff' };
+const btn = { background: '#016c7f', color: '#fff', border: 'none', borderRadius: '8px', padding: '8px 14px', fontSize: '13px', fontWeight: 700, cursor: 'pointer' };
+

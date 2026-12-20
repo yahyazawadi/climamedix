@@ -164,10 +164,15 @@ export function LearningHubPage({ lang, onNavigate }) {
     if (enrollingId) return;
 
     // Check if already enrolled
-    const existing = await checkEnrollment(user.id, course.id);
-    if (existing) {
-      // Just open the course modal
-      handleSelectCourse({ ...course, title: lang === 'ar' ? course.title_ar : (course.title_en || course.title_ar) });
+    try {
+      const existing = await checkEnrollment(user.id, course.id);
+      if (existing) {
+        handleSelectCourse({ ...course, title: lang === 'ar' ? course.title_ar : (course.title_en || course.title_ar) });
+        return;
+      }
+    } catch (err) {
+      console.error('Enrollment check error:', err);
+      alert(lang === 'ar' ? 'حدث خطأ أثناء التحقق من التسجيل.' : 'Failed to verify enrollment status.');
       return;
     }
 
@@ -238,7 +243,7 @@ export function LearningHubPage({ lang, onNavigate }) {
   async function handleCourseCompleted(course) {
     try {
       const courseTitle = lang === 'ar' ? course.title_ar : (course.title_en || course.title_ar);
-      await issueCertificate({
+      const cert = await issueCertificate({
         userId: user.id,
         courseId: course.id,
         userName: userProfile?.full_name || user.email,
@@ -246,7 +251,11 @@ export function LearningHubPage({ lang, onNavigate }) {
         userEmail: user.email,
       });
       await loadData();
-      setShowCertFor(courseTitle);
+      setShowCertFor({
+        name: userProfile?.full_name || user.email,
+        course: courseTitle,
+        certId: cert?.id,
+      });
     } catch (err) {
       console.error('Certificate error:', err);
     }
@@ -254,7 +263,10 @@ export function LearningHubPage({ lang, onNavigate }) {
 
   // ─── Access Logic ─────────────────────────────────────────────────────────
   function getCourseAccess(course) {
-    if (!user) return 'full';
+    if (!user) {
+      if (!course.teaser_permission_key || course.teaser_permission_key === 'view:public_content') return 'teaser';
+      return 'locked';
+    }
     if (course.full_access_permission_key && hasPermission(course.full_access_permission_key)) return 'full';
     if (!course.teaser_permission_key || course.teaser_permission_key === 'view:public_content' || hasPermission(course.teaser_permission_key)) return 'teaser';
     return 'locked';
@@ -690,7 +702,7 @@ export function LearningHubPage({ lang, onNavigate }) {
           course={selectedCourse}
           userId={user?.id || null}
           userProfile={userProfile}
-          isLocked={user ? (getCourseAccess(selectedCourse) === 'locked') : false}
+          isLocked={getCourseAccess(selectedCourse) === 'locked'}
           onClose={handleCloseCourseModal}
           onNavigate={onNavigate}
           onLessonCompleted={handleLessonCompleted}

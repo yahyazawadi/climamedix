@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'preact/hooks';
+import { createPortal } from 'preact/compat';
 import { createPerson, updatePerson, deletePerson, fetchPeople } from './peopleService';
 import { uploadFileToR2 } from '../../utils/s3Client';
 
@@ -126,7 +127,7 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
     ? (isAr ? 'إدارة فريق العمل' : 'Manage Our Team')
     : (isAr ? 'إدارة الزملاء والخريجين' : 'Manage Fellows & Alumni');
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
@@ -135,8 +136,8 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 2000,
-        background: 'rgba(13, 27, 22, 0.6)',
+        zIndex: 5000,
+        background: 'rgba(13, 27, 22, 0.65)',
         backdropFilter: 'blur(4px)',
         display: 'flex',
         alignItems: 'center',
@@ -364,9 +365,11 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }
 
 const labelStyle = { display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '4px', color: '#0b2849' };
-const inputStyle = { width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px', boxSizing: 'border-box' };
+const inputStyle = { width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px', boxSizing: 'border-box', background: '#ffffff', color: '#0b2849' };
 const smallBtnStyle = { padding: '5px 10px', borderRadius: '7px', border: '1px solid #d1d5db', background: '#fff', cursor: 'pointer', fontSize: '12px', fontWeight: 600 };
 

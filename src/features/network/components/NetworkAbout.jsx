@@ -32,7 +32,7 @@ export function NetworkAbout({ lang, go }) {
           <div class="cmn-split cmn-split--rule">
             <h2 class="cmn-h2">{a.whoCanJoinTitle}</h2>
             <ul class="cmn-checklist">
-              {a.whoCanJoin.map((item) => (
+              {(Array.isArray(a.whoCanJoin) ? a.whoCanJoin : []).map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>

@@ -66,10 +66,10 @@ export function CourseAnalyticsPanel({ lang = 'ar' }) {
     const list = data.students.filter(student => {
       // Search filter
       const q = searchQuery.toLowerCase().trim();
-      const matchSearch = !q || 
-        student.name.toLowerCase().includes(q) || 
-        student.email.toLowerCase().includes(q) ||
-        student.country.toLowerCase().includes(q);
+      const matchSearch = !q ||
+        String(student.name ?? '').toLowerCase().includes(q) ||
+        String(student.email ?? '').toLowerCase().includes(q) ||
+        String(student.country ?? '').toLowerCase().includes(q);
 
       if (!matchSearch) return false;
 
@@ -146,19 +146,24 @@ export function CourseAnalyticsPanel({ lang = 'ar' }) {
   const handleExportCSV = () => {
     if (!filteredStudents.length) return;
 
+    const csvCell = (val) => {
+      let s = String(val ?? '');
+      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+      return `"${s.replace(/"/g, '""')}"`;
+    };
     const headers = ['اسم الطالب', 'البريد الإلكتروني', 'الدولة', 'الدروس المنجزة', 'إجمالي الدروس', 'نسبة الإنجاز', 'وقت المشاهدة الفعلي (ثانية)', 'وقت المشاهدة', 'الحالة', 'أول نشاط (تسجيل الحساب)', 'آخر نشاط'];
     const rows = filteredStudents.map(s => [
-      `"${s.name.replace(/"/g, '""')}"`,
-      `"${s.email}"`,
-      `"${s.country}"`,
+      csvCell(s.name),
+      csvCell(s.email),
+      csvCell(s.country),
       s.completedLessonsCount,
       s.totalLessons,
       `${s.progressPercent}%`,
       s.totalWatchTimeSeconds || 0,
-      `"${formatDuration(s.totalWatchTimeSeconds)}"`,
+      csvCell(formatDuration(s.totalWatchTimeSeconds)),
       s.isCompleted ? 'مكتمل' : (s.completedLessonsCount > 0 ? 'قيد التقدم' : 'لم يبدأ'),
-      `"${s.firstSignInAt ? new Date(s.firstSignInAt).toLocaleString('ar-EG') : 'غير متوفر'}"`,
-      `"${new Date(s.lastActiveAt).toLocaleString('ar-EG')}"`
+      csvCell(s.firstSignInAt ? new Date(s.firstSignInAt).toLocaleString('ar-EG') : 'غير متوفر'),
+      csvCell(s.lastActiveAt ? new Date(s.lastActiveAt).toLocaleString('ar-EG') : 'غير متوفر')
     ]);
 
     const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
@@ -204,7 +209,9 @@ export function CourseAnalyticsPanel({ lang = 'ar' }) {
             صلاحية المسؤول الرئيسي (Superadmin)
           </span>
           <h2 className="cap-title">
-            تحليلات إنجاز وحضور الطلاب: {data?.summary?.courseTitle || 'زمالة المثقف الصحي'}
+            {isArabic
+              ? `تحليلات إنجاز وحضور الطلاب: ${data?.summary?.courseTitle || 'زمالة المثقف الصحي'}`
+              : `Student Progress Analytics: ${data?.summary?.courseTitle || 'Health Educator Fellowship'}`}
           </h2>
           <p className="cap-subtitle">
             متابعة دقيقة لكل طالب مسجل، نسبة إتمامه للدروس الـ 30، وآخر موعد تفاعل قبل إغلاق الكورس يوم 25.
@@ -460,7 +467,11 @@ export function CourseAnalyticsPanel({ lang = 'ar' }) {
                     </td>
                     <td>
                       <span style={{ fontSize: '11.5px', color: 'rgba(11, 40, 73, 0.65)' }}>
-                        {new Date(student.lastActiveAt).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' })}
+                        {(() => {
+                          if (!student.lastActiveAt) return 'غير محدد';
+                          const d = new Date(student.lastActiveAt);
+                          return Number.isNaN(d.getTime()) ? 'غير محدد' : d.toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' });
+                        })()}
                       </span>
                     </td>
                   </tr>

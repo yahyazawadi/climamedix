@@ -2,12 +2,28 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { AwsClient } from 'https://esm.sh/aws4fetch@1.0.19';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+const ALLOWED_ORIGINS = new Set([
+  'https://climamedix.org',
+  'https://www.climamedix.org',
+  'http://localhost:9090',
+  'http://localhost:5173',
+]);
+
+function buildCorsHeaders(req: Request) {
+  const origin = req.headers.get('Origin') || '';
+  const allowOrigin = ALLOWED_ORIGINS.has(origin) || origin.endsWith('.climamedix.pages.dev')
+    ? origin
+    : 'https://climamedix.org';
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Vary': 'Origin',
+  };
+}
 
 Deno.serve(async (req) => {
+  const corsHeaders = buildCorsHeaders(req);
+
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -36,8 +52,16 @@ Deno.serve(async (req) => {
     }
 
     // 2. Parse the request body
-    const { lessonId, courseId } = await req.json();
-    if (!lessonId || !courseId) {
+    let body;
+    try {
+      body = await req.json();
+    } catch {
+      return new Response(JSON.stringify({ error: 'Invalid request body' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
+    const { lessonId, courseId } = body || {};
+    if (!lessonId || !courseId || typeof lessonId !== 'string' || typeof courseId !== 'string') {
       return new Response(JSON.stringify({ error: 'lessonId and courseId are required' }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
@@ -57,12 +81,19 @@ Deno.serve(async (req) => {
       .eq('status', 'active')
       .maybeSingle();
 
-    // Also allow admins/superadmins with manage:any_course permission
+    if (enrollError) {
+      console.error('get-video-url enrollment error:', enrollError);
+      return new Response(JSON.stringify({ error: 'Internal server error' }), {
+        status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
+
+    // Also allow admins/superadmins
     const { data: profile } = await supabaseAdmin
       .from('profiles')
       .select('role')
       .eq('id', user.id)
-      .single();
+      .maybeSingle();
 
     const isAdmin = profile?.role === 'admin' || profile?.role === 'superadmin';
 
@@ -72,12 +103,13 @@ Deno.serve(async (req) => {
       });
     }
 
-    // 4. Get the lesson's video_url (the R2 object key)
+    // 4. Get the lesson's video_url AND verify it belongs to the authorized courseId (prevents IDOR)
     const { data: lesson, error: lessonError } = await supabaseAdmin
       .from('lessons')
-      .select('video_url')
+      .select('video_url, modules!inner(course_id)')
       .eq('id', lessonId)
-      .single();
+      .eq('modules.course_id', courseId)
+      .maybeSingle();
 
     if (lessonError || !lesson?.video_url) {
       return new Response(JSON.stringify({ error: 'Lesson video not found' }), {
@@ -94,12 +126,31 @@ Deno.serve(async (req) => {
     });
 
     const bucketName = Deno.env.get('R2_BUCKET_NAME') ?? 'climamedix';
-    const r2Endpoint = Deno.env.get('R2_ENDPOINT') ?? '';
+    const r2Endpoint = (Deno.env.get('R2_ENDPOINT') ?? '').replace(/\/+$/, '');
+    if (!r2Endpoint) {
+      console.error('get-video-url missing R2_ENDPOINT');
+      return new Response(JSON.stringify({ error: 'Internal server error' }), {
+        status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
 
-    // Extract just the key from the video_url (strip any base URL if present)
-    const videoKey = lesson.video_url.startsWith('http')
-      ? new URL(lesson.video_url).pathname.slice(1)
-      : lesson.video_url;
+    // Extract and validate just the object key (reject traversal / malformed URLs)
+    let rawKey = lesson.video_url;
+    if (/^https?:\/\//i.test(rawKey)) {
+      try {
+        rawKey = new URL(rawKey).pathname.replace(/^\/+/, '');
+      } catch {
+        return new Response(JSON.stringify({ error: 'Lesson video not found' }), {
+          status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
+      }
+    }
+    const videoKey = rawKey.replace(/^\/+/, '');
+    if (!videoKey || videoKey.includes('..') || videoKey.includes('\\')) {
+      return new Response(JSON.stringify({ error: 'Lesson video not found' }), {
+        status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
 
     const objectUrl = `${r2Endpoint}/${bucketName}/${videoKey}`;
 
@@ -122,7 +173,7 @@ Deno.serve(async (req) => {
 
   } catch (err) {
     console.error('get-video-url error:', err);
-    return new Response(JSON.stringify({ error: err.message }), {
+    return new Response(JSON.stringify({ error: 'Internal server error' }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     });
   }

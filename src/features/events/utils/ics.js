@@ -55,7 +55,13 @@ export function parseStartTime(text) {
  */
 export function buildIcs(event, now = new Date()) {
   const [y, mo, d] = String(event.date || '').slice(0, 10).split('-').map(Number);
-  if (!y || !mo || !d) throw new Error('Event has no valid date');
+  if (!y || !mo || !d || mo < 1 || mo > 12 || d < 1 || d > 31) {
+    throw new Error('Event has no valid date');
+  }
+  const check = new Date(y, mo - 1, d);
+  if (check.getFullYear() !== y || check.getMonth() !== mo - 1 || check.getDate() !== d) {
+    throw new Error('Event has no valid date');
+  }
 
   const stamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
   const start = parseStartTime(event.time);
@@ -73,7 +79,10 @@ export function buildIcs(event, now = new Date()) {
     dtEnd = `DTEND;VALUE=DATE:${next.getFullYear()}${pad(next.getMonth() + 1)}${pad(next.getDate())}`;
   }
 
-  const description = [event.desc, event.link].filter(Boolean).join('\n\n');
+  const safeLink = typeof event.link === 'string' && /^https?:\/\//i.test(event.link.trim())
+    ? event.link.replace(/[\r\n]+/g, '').trim()
+    : '';
+  const description = [event.desc, safeLink].filter(Boolean).join('\n\n');
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -87,7 +96,7 @@ export function buildIcs(event, now = new Date()) {
     dtEnd,
     `SUMMARY:${icsEscape(event.title)}`,
     description ? `DESCRIPTION:${icsEscape(description)}` : null,
-    event.link && /^https?:\/\//i.test(event.link) ? `URL:${event.link}` : null,
+    safeLink ? `URL:${safeLink}` : null,
     'END:VEVENT',
     'END:VCALENDAR',
   ].filter(Boolean);

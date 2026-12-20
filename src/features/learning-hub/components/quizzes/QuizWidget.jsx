@@ -9,15 +9,16 @@ export function QuizWidget({ quizData, onQuizFinished, onClose, lang = 'ar', rev
   const [selectedOptionIds, setSelectedOptionIds] = useState({});
   const selectionsRef = useRef({});
 
-  // Initialize review mode state if requested
+  // Initialize review mode state if requested (never assume all questions correct on partial scores)
+  const isPerfectReview = reviewMode && typeof pastScore === 'number' && pastScore >= 100;
   const initialQuestionResults = reviewMode ? questions.map(q => {
     const correctOptIds = (q.quiz_options || []).filter(opt => opt.is_correct).map(o => o.id);
-    return { question: q, selectedIds: correctOptIds, isCorrect: true };
+    return { question: q, selectedIds: isPerfectReview ? correctOptIds : [], isCorrect: isPerfectReview };
   }) : [];
 
-  const [showResults, setShowResults] = useState(reviewMode);
-  const [score, setScore] = useState(reviewMode && pastScore !== null ? pastScore : 0);
-  const [passed, setPassed] = useState(reviewMode ? (pastScore >= passingScore) : false);
+  const [showResults, setShowResults] = useState(reviewMode && typeof pastScore === 'number');
+  const [score, setScore] = useState(reviewMode && typeof pastScore === 'number' ? pastScore : 0);
+  const [passed, setPassed] = useState(reviewMode && typeof pastScore === 'number' ? (pastScore >= passingScore) : false);
   const [questionResults, setQuestionResults] = useState(initialQuestionResults);
 
   if (!quizData || questions.length === 0) return null;

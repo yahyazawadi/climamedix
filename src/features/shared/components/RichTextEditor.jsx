@@ -1,14 +1,26 @@
-import { useRef, useCallback, useEffect, useState } from 'preact/hooks';
+import { useRef, useCallback, useEffect, useState, useMemo } from 'preact/hooks';
 import ReactQuill, { Quill } from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import { uploadFileToR2 } from '../../../utils/s3Client';
+
+function sanitizeMediaUrl(url) {
+  const s = String(url ?? '').trim();
+  if (!s) return '';
+  if ((s.startsWith('/') && !s.startsWith('//')) || s.startsWith('blob:')) return s;
+  try {
+    const u = new URL(s);
+    if (u.protocol === 'https:' || u.protocol === 'http:') return s;
+  } catch {}
+  return '';
+}
 
 // Custom Video Blot
 const BlockEmbed = Quill.import('blots/block/embed');
 class VideoBlot extends BlockEmbed {
   static create(url) {
     let node = super.create();
-    node.setAttribute('src', url);
+    const safeUrl = sanitizeMediaUrl(url);
+    if (safeUrl) node.setAttribute('src', safeUrl);
     node.setAttribute('controls', '');
     node.style.width = '100%';
     node.style.height = 'auto';
@@ -32,7 +44,8 @@ Quill.register(VideoBlot, true);
 class AudioBlot extends BlockEmbed {
   static create(url) {
     let node = super.create();
-    node.setAttribute('src', url);
+    const safeUrl = sanitizeMediaUrl(url);
+    if (safeUrl) node.setAttribute('src', safeUrl);
     node.setAttribute('controls', '');
     node.setAttribute('width', '100%');
     node.style.marginTop = '10px';
@@ -268,7 +281,7 @@ export function RichTextEditor({
     };
   }, []);
 
-  const modules = {
+  const modules = useMemo(() => ({
     toolbar: {
       container: [
         [{ 'header': [1, 2, 3, false] }],
@@ -286,18 +299,25 @@ export function RichTextEditor({
         audio: audioHandler
       }
     }
-  };
+  }), [imageHandler, videoHandler, mediaHandler, audioHandler]);
 
-  // Add custom icons for media and audio since Quill doesn't have them natively
+  // Add custom icons for media and audio scoped to each editor instance
   useEffect(() => {
-    const mediaBtn = document.querySelector('.ql-media');
-    if (mediaBtn && !mediaBtn.innerHTML.includes('svg')) {
-      mediaBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>`;
-    }
-    const audioBtn = document.querySelector('.ql-audio');
-    if (audioBtn && !audioBtn.innerHTML.includes('svg')) {
-      audioBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>`;
-    }
+    const root = quillRef.current?.editingArea?.parentElement?.parentElement || document;
+    const scopeButtons = root.querySelectorAll ? root.querySelectorAll('.ql-media') : [];
+    const mediaTargets = scopeButtons.length ? scopeButtons : document.querySelectorAll('.ql-media');
+    mediaTargets.forEach((mediaBtn) => {
+      if (!mediaBtn.innerHTML.includes('svg')) {
+        mediaBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>`;
+      }
+    });
+    const audioButtons = root.querySelectorAll ? root.querySelectorAll('.ql-audio') : [];
+    const audioTargets = audioButtons.length ? audioButtons : document.querySelectorAll('.ql-audio');
+    audioTargets.forEach((audioBtn) => {
+      if (!audioBtn.innerHTML.includes('svg')) {
+        audioBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>`;
+      }
+    });
   }, []);
 
   return (

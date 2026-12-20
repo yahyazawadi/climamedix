@@ -63,20 +63,26 @@ function AppContent() {
     if (user) {
       try {
         const savedRedirect = sessionStorage.getItem('cm_auth_redirect') || localStorage.getItem('cm_auth_redirect');
-        if (savedRedirect && (savedRedirect.startsWith('/') || savedRedirect.startsWith('http'))) {
+        if (savedRedirect && typeof savedRedirect === 'string') {
           sessionStorage.removeItem('cm_auth_redirect');
           localStorage.removeItem('cm_auth_redirect');
-          let pathWithQuery = savedRedirect;
-          if (savedRedirect.startsWith('http')) {
+          let pathWithQuery = null;
+          if (savedRedirect.startsWith('/') && !savedRedirect.startsWith('//')) {
+            pathWithQuery = savedRedirect;
+          } else if (savedRedirect.startsWith('http://') || savedRedirect.startsWith('https://')) {
             try {
               const u = new URL(savedRedirect);
-              pathWithQuery = u.pathname + u.search;
+              if (u.origin === window.location.origin) {
+                pathWithQuery = u.pathname + u.search;
+              }
             } catch (e) {}
           }
-          const [targetPath] = pathWithQuery.split('?');
-          const targetView = getViewFromPath(targetPath);
-          window.history.replaceState({}, '', pathWithQuery);
-          setCurrentView(targetView);
+          if (pathWithQuery) {
+            const [targetPath] = pathWithQuery.split('?');
+            const targetView = getViewFromPath(targetPath);
+            window.history.replaceState({}, '', pathWithQuery);
+            setCurrentView(targetView);
+          }
         }
       } catch (e) {
         console.warn('Error restoring auth redirect:', e);

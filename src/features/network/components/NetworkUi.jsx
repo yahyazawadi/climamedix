@@ -14,14 +14,28 @@ export function PageHeader({ eyebrow, title, intro, children }) {
   );
 }
 
+function safeLinkHref(rawHref) {
+  if (!rawHref) return undefined;
+  const s = String(rawHref).trim();
+  if (s.startsWith('/') && !s.startsWith('//')) return s;
+  if (s.startsWith('#')) return s;
+  try {
+    const u = new URL(s);
+    if (u.protocol === 'https:' || u.protocol === 'http:' || u.protocol === 'mailto:') return s;
+  } catch {}
+  return undefined;
+}
+
 export function LinkButton({ variant = 'primary', href, onClick, children, ...rest }) {
+  const safeHref = safeLinkHref(href);
   return (
     <a
-      href={href}
+      href={safeHref}
       class={`cmn-btn cmn-btn--${variant}`}
       onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1) return;
         e.preventDefault();
-        onClick();
+        if (typeof onClick === 'function') onClick(e);
       }}
       {...rest}
     >

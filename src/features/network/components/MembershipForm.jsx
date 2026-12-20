@@ -97,11 +97,13 @@ export function MembershipForm({ lang, accountEmail, initial, resubmit, onSubmit
     if (!file) return;
     if (!CV_TYPES.includes(file.type)) {
       setCvError(m.cvType);
+      setCvFile(null);
       e.currentTarget.value = '';
       return;
     }
     if (file.size > CV_MAX_BYTES) {
       setCvError(m.cvTooLarge);
+      setCvFile(null);
       e.currentTarget.value = '';
       return;
     }
@@ -117,9 +119,11 @@ export function MembershipForm({ lang, accountEmail, initial, resubmit, onSubmit
     if (el && typeof el.focus === 'function') el.focus();
   };
 
+  const submittingRef = useRef(false);
+
   const onSubmit = async (e) => {
     e.preventDefault();
-    if (phase !== 'idle') return;
+    if (submittingRef.current || phase !== 'idle') return;
     setSubmitError('');
 
     const { errors: clientErrors } = validateApplication({ ...values, email: accountEmail, cv_url: values.cv_url || null });
@@ -129,34 +133,40 @@ export function MembershipForm({ lang, accountEmail, initial, resubmit, onSubmit
       return;
     }
 
-    let cvUrl = values.cv_url || null;
-    if (cvFile) {
-      setPhase('uploading');
-      try {
-        const { uploadFileToR2 } = await import('../../../utils/s3Client');
-        cvUrl = await uploadFileToR2(cvFile, 'network-cvs');
-      } catch {
-        setPhase('idle');
-        setCvError(m.cvUploadError);
+    submittingRef.current = true;
+    try {
+      let cvUrl = values.cv_url || null;
+      if (cvFile) {
+        setPhase('uploading');
+        try {
+          const { uploadFileToR2 } = await import('../../../utils/s3Client');
+          cvUrl = await uploadFileToR2(cvFile, 'network-cvs');
+        } catch {
+          setCvError(m.cvUploadError);
+          return;
+        }
+      }
+
+      setPhase('submitting');
+      const res = await networkApi.submitApplication({ ...values, cv_url: cvUrl });
+
+      if (res?.ok) {
+        onSubmitted(res.data?.membership);
         return;
       }
+      if (res?.status === 422 && res.data?.fields) {
+        setErrors(res.data.fields);
+        focusFirstError(res.data.fields);
+        setSubmitError(m.errorSummary);
+        return;
+      }
+      setSubmitError(m.submitError);
+    } catch {
+      setSubmitError(m.submitError);
+    } finally {
+      submittingRef.current = false;
+      setPhase('idle');
     }
-
-    setPhase('submitting');
-    const res = await networkApi.submitApplication({ ...values, cv_url: cvUrl });
-    setPhase('idle');
-
-    if (res.ok) {
-      onSubmitted(res.data.membership);
-      return;
-    }
-    if (res.status === 422 && res.data.fields) {
-      setErrors(res.data.fields);
-      focusFirstError(res.data.fields);
-      setSubmitError(m.errorSummary);
-      return;
-    }
-    setSubmitError(m.submitError);
   };
 
   const hasErrors = Object.values(errors).some(Boolean);
@@ -281,7 +291,7 @@ export function MembershipForm({ lang, accountEmail, initial, resubmit, onSubmit
           </label>
           {(cvFile || values.cv_url) && (
             <span class="cmn-file__name" dir="ltr">
-              {cvFile ? cvFile.name : values.cv_url.split('/').pop()}
+              {cvFile ? cvFile.name : String(values.cv_url || '').split(/[?#]/)[0].split('/').pop()}
               <button
                 type="button"
                 class="cmn-file__remove"

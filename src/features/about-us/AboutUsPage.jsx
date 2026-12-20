@@ -74,7 +74,7 @@ export function AboutUsPage({ onJoinClick, lang }) {
                   <img src={iconEmpowerment2} alt={t.empowerment} />
                 </div>
                 <div>
-                  <h3 className="au-value-title">{lang === 'ar' ? `${t.empowerment}:` : t.empowerment}</h3>
+                  <h3 className="au-value-title">{lang === 'ar' ? 'شبكة عالمية:' : 'Global Network'}</h3>
                   <p className="au-value-desc">{t.globalNetwork}</p>
                 </div>
               </div>

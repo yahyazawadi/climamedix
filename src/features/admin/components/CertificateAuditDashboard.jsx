@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useState, useEffect, useRef } from 'preact/hooks';
 import { supabase } from '../../../utils/supabaseClient';
 import { GlassCard } from '../../shared/components/GlassCard';
 import { Button } from '../../shared/components/Button';
@@ -60,9 +60,9 @@ const MOCK_QUIZZES = {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function CertificateAuditDashboard({ lang = 'ar' }) {
-  const isMock = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mock') === '1';
+  const isMock = false;
   const { hasPermission, loading: authLoading } = useAuth();
-  const canAudit = isMock || hasPermission('issue:certs') || hasPermission('manage:system');
+  const canAudit = hasPermission('issue:certs') || hasPermission('manage:system');
 
   const [requests, setRequests]         = useState([]);
   const [loading, setLoading]           = useState(true);
@@ -130,67 +130,69 @@ export function CertificateAuditDashboard({ lang = 'ar' }) {
     setLoading(false);
   }
 
+  const [metricsError, setMetricsError] = useState('');
+  const metricsReqIdRef = useRef(0);
+
   async function loadMetricsForRequest(req) {
+    const reqId = ++metricsReqIdRef.current;
     setSelectedRequest(req);
     setRejectionReason('');
+    setMetricsError('');
     if (isMobile) setMobileView('detail');
 
-    if (isMock) {
-      setMetrics(MOCK_METRICS[req.id] || []);
-      setQuizAttempts(MOCK_QUIZZES[req.id] || []);
-      return;
+    const { data: userMetrics, error: metricsErr } = await supabase
+      .from('lesson_watch_metrics').select('*').eq('user_id', req.user_id);
+    if (metricsReqIdRef.current !== reqId) return;
+    if (metricsErr) {
+      setMetricsError(lang === 'ar' ? 'تعذر تحميل سجل المشاهدة.' : 'Failed to load watch telemetry.');
+      setMetrics([]);
+    } else {
+      setMetrics(userMetrics || []);
     }
 
-    const { data: userMetrics } = await supabase
-      .from('lesson_watch_metrics').select('*').eq('user_id', req.user_id);
-    setMetrics(userMetrics || []);
-
-    const { data: userQuizzes } = await supabase
+    const { data: userQuizzes, error: quizzesErr } = await supabase
       .from('quiz_attempts')
       .select('score, passed, quizzes(course_id, title_ar)')
       .eq('user_id', req.user_id).eq('passed', true);
-    const courseQuizzes = (userQuizzes || []).filter(q => q.quizzes?.course_id === req.course_id);
-    setQuizAttempts(courseQuizzes);
+    if (metricsReqIdRef.current !== reqId) return;
+    if (quizzesErr) {
+      setQuizAttempts([]);
+    } else {
+      const courseQuizzes = (userQuizzes || []).filter(q => q.quizzes?.course_id === req.course_id);
+      setQuizAttempts(courseQuizzes);
+    }
   }
 
   async function handleApprove(reqId) {
     setActionLoading(true);
-    if (isMock) {
-      setTimeout(() => {
-        setRequests(prev => prev.filter(r => r.id !== reqId));
-        setSelectedRequest(null);
-        setMobileView('list');
-        setActionLoading(false);
-        alert(lang === 'ar' ? 'تم اعتماد الشهادة بنجاح! يمكن للمتدرب الآن استعراضها وتوثيقها.' : 'Certificate successfully approved!');
-      }, 400);
-      return;
-    }
     const { error } = await supabase
       .from('certificate_requests').update({ status: 'approved' }).eq('id', reqId);
-    if (!error) { setRequests(prev => prev.filter(r => r.id !== reqId)); setSelectedRequest(null); }
+    if (error) {
+      alert(lang === 'ar' ? 'تعذر اعتماد الطلب.' : 'Failed to approve certificate request.');
+    } else {
+      setRequests(prev => prev.filter(r => r.id !== reqId));
+      setSelectedRequest(null);
+      if (isMobile) setMobileView('list');
+    }
     setActionLoading(false);
   }
 
   async function handleReject(reqId) {
-    if (!rejectionReason) {
+    if (!String(rejectionReason || '').trim()) {
       alert(lang === 'ar' ? 'يرجى كتابة سبب الرفض' : 'Please provide a rejection reason');
       return;
     }
     setActionLoading(true);
-    if (isMock) {
-      setTimeout(() => {
-        setRequests(prev => prev.filter(r => r.id !== reqId));
-        setSelectedRequest(null);
-        setMobileView('list');
-        setActionLoading(false);
-        alert(lang === 'ar' ? 'تم رفض طلب الشهادة وإشعار المتدرب بالسبب.' : 'Certificate request rejected.');
-      }, 400);
-      return;
-    }
     const { error } = await supabase
       .from('certificate_requests')
-      .update({ status: 'rejected', rejection_reason: rejectionReason }).eq('id', reqId);
-    if (!error) { setRequests(prev => prev.filter(r => r.id !== reqId)); setSelectedRequest(null); }
+      .update({ status: 'rejected', rejection_reason: rejectionReason.trim() }).eq('id', reqId);
+    if (error) {
+      alert(lang === 'ar' ? 'تعذر رفض الطلب.' : 'Failed to reject certificate request.');
+    } else {
+      setRequests(prev => prev.filter(r => r.id !== reqId));
+      setSelectedRequest(null);
+      if (isMobile) setMobileView('list');
+    }
     setActionLoading(false);
   }
 
@@ -459,7 +461,11 @@ export function CertificateAuditDashboard({ lang = 'ar' }) {
           <div style={{ fontSize: '11px', fontWeight: 'bold', color: 'rgba(11,40,73,0.4)', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: '10px', fontFamily: 'Outfit, sans-serif' }}>
             {lang === 'ar' ? 'سجل تتبع النزاهة' : 'Integrity Telemetry'}
           </div>
-          {metrics.length === 0 ? (
+          {metricsError ? (
+            <div role="alert" style={{ fontSize: '13px', color: '#991b1b', background: '#fef2f2', padding: '10px 12px', borderRadius: '8px', fontFamily: 'Tajawal, sans-serif' }}>
+              {metricsError}
+            </div>
+          ) : metrics.length === 0 ? (
             <div style={{ fontSize: '13px', color: '#e53e3e', fontFamily: 'Tajawal, sans-serif' }}>
               {lang === 'ar' ? 'لا يوجد أي سجل نشاط. (احتمال تجاوز)' : 'No activity log found. (Possible bypass)'}
             </div>

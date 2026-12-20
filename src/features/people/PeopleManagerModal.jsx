@@ -56,21 +56,27 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
     }
   };
 
+  const loadReqIdRef = useRef(0);
+
   const loadAll = async () => {
+    const reqId = ++loadReqIdRef.current;
     setLoading(true);
     setError('');
     try {
       const list = await fetchPeople({ kind, includeHidden: true });
+      if (loadReqIdRef.current !== reqId) return;
       setItems(Array.isArray(list) ? list : []);
     } catch (e) {
+      if (loadReqIdRef.current !== reqId) return;
       setError(e?.message || 'Error loading list');
       setItems([]);
     } finally {
-      setLoading(false);
+      if (loadReqIdRef.current === reqId) setLoading(false);
     }
   };
 
   useEffect(() => {
+    setForm(EMPTY_FORM(kind));
     loadAll();
   }, [kind]);
 
@@ -188,24 +194,24 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
         <form onSubmit={handleSubmit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', marginBottom: '22px', padding: '16px', background: '#f2f6f9', borderRadius: '12px', border: '1px solid rgba(11, 40, 73, 0.12)' }}>
           <div>
             <label style={labelStyle}>{isAr ? 'الاسم (عربي)' : 'Name (Arabic)'}</label>
-            <input style={inputStyle} value={form.name_ar} onInput={(e) => setForm({ ...form, name_ar: e.target.value })} placeholder="د. ..." />
+            <input style={inputStyle} value={form.name_ar} onInput={(e) => setForm((prev) => ({ ...prev, name_ar: e.target.value }))} placeholder="د. ..." />
           </div>
           <div>
             <label style={labelStyle}>{isAr ? 'الاسم (إنجليزي)' : 'Name (English)'}</label>
-            <input style={inputStyle} value={form.name_en} onInput={(e) => setForm({ ...form, name_en: e.target.value })} placeholder="Dr. ..." />
+            <input style={inputStyle} value={form.name_en} onInput={(e) => setForm((prev) => ({ ...prev, name_en: e.target.value }))} placeholder="Dr. ..." />
           </div>
           <div>
             <label style={labelStyle}>{isAr ? 'الدور / التخصص (عربي)' : 'Role / Discipline (Arabic)'}</label>
-            <input style={inputStyle} value={form.role_ar} onInput={(e) => setForm({ ...form, role_ar: e.target.value })} />
+            <input style={inputStyle} value={form.role_ar} onInput={(e) => setForm((prev) => ({ ...prev, role_ar: e.target.value }))} />
           </div>
           <div>
             <label style={labelStyle}>{isAr ? 'الدور / التخصص (إنجليزي)' : 'Role / Discipline (English)'}</label>
-            <input style={inputStyle} value={form.role_en} onInput={(e) => setForm({ ...form, role_en: e.target.value })} />
+            <input style={inputStyle} value={form.role_en} onInput={(e) => setForm((prev) => ({ ...prev, role_en: e.target.value }))} />
           </div>
           {kind === 'fellow' && (
             <div>
               <label style={labelStyle}>{isAr ? 'الدفعة / السنة' : 'Cohort / Year'}</label>
-              <input style={inputStyle} value={form.cohort} onInput={(e) => setForm({ ...form, cohort: e.target.value })} placeholder="2026" />
+              <input style={inputStyle} value={form.cohort} onInput={(e) => setForm((prev) => ({ ...prev, cohort: e.target.value }))} placeholder="2026" />
             </div>
           )}
           <div style={{ gridColumn: '1 / -1' }}>
@@ -259,21 +265,21 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
             <input
               style={{ ...inputStyle, marginTop: '8px', fontSize: '12px' }}
               value={form.photo_url}
-              onInput={(e) => setForm({ ...form, photo_url: e.target.value })}
+              onInput={(e) => setForm((prev) => ({ ...prev, photo_url: e.target.value }))}
               placeholder={isAr ? 'أو الصق رابط صورة (اختياري): https://...' : 'Or paste an image URL (optional): https://...'}
             />
           </div>
           <div>
             <label style={labelStyle}>{isAr ? 'الترتيب' : 'Order'}</label>
-            <input type="number" style={inputStyle} value={form.sort_order} onInput={(e) => setForm({ ...form, sort_order: Number(e.target.value) || 0 })} />
+            <input type="number" style={inputStyle} value={form.sort_order} onInput={(e) => setForm((prev) => ({ ...prev, sort_order: Number(e.target.value) || 0 }))} />
           </div>
           <div style={{ gridColumn: '1 / -1' }}>
             <label style={labelStyle}>{isAr ? 'نبذة قصيرة (عربي)' : 'Short Bio (Arabic)'}</label>
-            <textarea rows="2" style={inputStyle} value={form.bio_ar} onInput={(e) => setForm({ ...form, bio_ar: e.target.value })} />
+            <textarea rows="2" style={inputStyle} value={form.bio_ar} onInput={(e) => setForm((prev) => ({ ...prev, bio_ar: e.target.value }))} />
           </div>
           <div style={{ gridColumn: '1 / -1' }}>
             <label style={labelStyle}>{isAr ? 'نبذة قصيرة (إنجليزي)' : 'Short Bio (English)'}</label>
-            <textarea rows="2" style={inputStyle} value={form.bio_en} onInput={(e) => setForm({ ...form, bio_en: e.target.value })} />
+            <textarea rows="2" style={inputStyle} value={form.bio_en} onInput={(e) => setForm((prev) => ({ ...prev, bio_en: e.target.value }))} />
           </div>
           <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
             <button

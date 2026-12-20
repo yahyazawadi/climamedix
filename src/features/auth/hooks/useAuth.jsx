@@ -123,7 +123,11 @@ export function AuthProvider({ children, initialProfile = null, initialDevAdmin 
   const togglePermission = (perm) => {
     setDisabledPermissions(prev => {
       const next = prev.includes(perm) ? prev.filter(p => p !== perm) : [...prev, perm];
-      localStorage.setItem('disabled_permissions', JSON.stringify(next));
+      try {
+        localStorage.setItem('disabled_permissions', JSON.stringify(next));
+      } catch (e) {
+        console.warn('Could not persist disabled_permissions:', e);
+      }
       return next;
     });
   };
@@ -138,11 +142,17 @@ export function AuthProvider({ children, initialProfile = null, initialDevAdmin 
     return false;
   };
 
+  const currentUserIdRef = useRef(null);
+  const profileReqIdRef = useRef(0);
+
   // Helper to fetch profile and update online status – robust retry with exponential backoff
   const fetchProfileAndSetOnline = async (userId, retries = 12) => {
+    const reqId = ++profileReqIdRef.current;
     for (let i = 0; i < retries; i++) {
+      if (profileReqIdRef.current !== reqId || currentUserIdRef.current !== userId) return;
       try {
         const profile = await authService.getUserProfile(userId);
+        if (profileReqIdRef.current !== reqId || currentUserIdRef.current !== userId) return;
         setUserProfile(profile);
         await authService.updateOnlineStatus(userId, true);
         return; // success
@@ -162,27 +172,35 @@ export function AuthProvider({ children, initialProfile = null, initialDevAdmin 
   const authSubRef = useRef(null);
 
   useEffect(() => {
+    let mounted = true;
+
     // 1️⃣ Initialise current session (runs once)
     const init = async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
+        if (!mounted) return;
         const currentUser = session?.user ?? null;
+        currentUserIdRef.current = currentUser?.id ?? null;
         setUser(currentUser);
         setAccessToken(session?.access_token ?? null);
         if (currentUser) {
           await fetchProfileAndSetOnline(currentUser.id);
         }
       } catch (err) {
-        setError(err.message || 'Error initializing auth');
+        if (mounted) setError(err.message || 'Error initializing auth');
       } finally {
-        setLoading(false); // UI ready for first render
+        if (mounted) setLoading(false); // UI ready for first render
       }
     };
 
     const startListener = () => {
+      if (!mounted) return;
       const { data: { subscription } } = supabase.auth.onAuthStateChange(
         async (event, session) => {
+          if (!mounted) return;
+          const prevUserId = currentUserIdRef.current;
           const currentUser = session?.user ?? null;
+          currentUserIdRef.current = currentUser?.id ?? null;
           setUser(currentUser);
           setAccessToken(session?.access_token ?? null);
 
@@ -191,7 +209,7 @@ export function AuthProvider({ children, initialProfile = null, initialDevAdmin 
               await fetchProfileAndSetOnline(currentUser.id);
             }
           } else if (event === 'SIGNED_OUT') {
-            const prevUserId = user?.id;
+            profileReqIdRef.current++;
             setUserProfile(null);
             if (prevUserId) {
               authService.updateOnlineStatus(prevUserId, false).catch(err =>
@@ -210,6 +228,8 @@ export function AuthProvider({ children, initialProfile = null, initialDevAdmin 
 
     // Cleanup on unmount
     return () => {
+      mounted = false;
+      profileReqIdRef.current++;
       if (authSubRef.current) {
         authSubRef.current.unsubscribe();
       }

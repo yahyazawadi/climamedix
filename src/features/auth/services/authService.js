@@ -17,7 +17,12 @@ export const authService = {
       _profileCache.delete(userId);
       return null;
     }
-    return entry.data;
+    return {
+      ...entry.data,
+      ...(Array.isArray(entry.data.custom_permissions)
+        ? { custom_permissions: [...entry.data.custom_permissions] }
+        : {}),
+    };
   },
 
   /**
@@ -26,7 +31,12 @@ export const authService = {
   setCachedProfile(userId, profile, ttlMs = 5 * 60 * 1000) {
     if (!userId || !profile) return;
     _profileCache.set(userId, {
-      data: profile,
+      data: {
+        ...profile,
+        ...(Array.isArray(profile.custom_permissions)
+          ? { custom_permissions: [...profile.custom_permissions] }
+          : {}),
+      },
       expiry: Date.now() + ttlMs,
       cachedAt: Date.now()
     });
@@ -69,8 +79,9 @@ export const authService = {
     });
     if (error) throw error;
     
-    // Set online status to true (non-critical: must not fail login if RLS blocks update)
+    // Clear stale cached profile for the newly signed-in user
     if (data?.user) {
+      this.clearProfileCache(data.user.id);
       try {
         await this.updateOnlineStatus(data.user.id, true);
       } catch (err) {

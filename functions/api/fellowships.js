@@ -101,7 +101,8 @@ export async function onRequestGet({ request, env }) {
       fellowships: filtered,
     });
   } catch (err) {
-    return json({ error: err?.message || 'server_error' }, 500);
+    console.error('fellowships API error:', err);
+    return json({ error: 'server_error' }, 500);
   }
 }
 
@@ -163,6 +164,7 @@ export async function onRequestPost({ request, env }) {
       const name_ar = cleanText(body.name_ar, 200);
       const name_en = cleanText(body.name_en, 200);
       const slug = slugify(body.slug || name_en || `fellowship-${Date.now()}`);
+      if (!slug) return json({ error: 'invalid_slug' }, 400);
       if (!name_ar && !name_en) return json({ error: 'name_required' }, 400);
       const type = FELLOWSHIP_TYPES.includes(body.type) ? body.type : 'multidisciplinary';
       const cover_url = cleanText(body.cover_url, 1000);
@@ -263,7 +265,8 @@ export async function onRequestPost({ request, env }) {
 
     return json({ error: 'unknown_action' }, 400);
   } catch (err) {
-    return json({ error: err?.message || 'server_error' }, 500);
+    console.error('fellowships API error:', err);
+    return json({ error: 'server_error' }, 500);
   }
 }
 
@@ -292,31 +295,44 @@ export async function onRequestPatch({ request, env }) {
       if (body.description_en !== undefined) updates.description_en = cleanText(body.description_en, 3000);
       if (body.is_published !== undefined) updates.is_published = Boolean(body.is_published);
       const { data, error } = await sb.from('fellowships').update(updates).eq('id', body.id).select().single();
-      if (error) throw error;
+      if (error) {
+        if (error.code === 'PGRST116') return json({ error: 'not_found' }, 404);
+        throw error;
+      }
       return json({ fellowship: data });
     }
 
     if (body.action === 'update_cohort') {
       const updates = {};
       if (body.status !== undefined && COHORT_STATUSES.includes(body.status)) updates.status = body.status;
-      if (body.cohort_label !== undefined) updates.cohort_label = cleanText(body.cohort_label, 60);
+      if (body.cohort_label !== undefined) {
+        const label = cleanText(body.cohort_label, 60);
+        if (!label) return json({ error: 'cohort_label_required' }, 400);
+        updates.cohort_label = label;
+      }
       if (
         body.available_seats !== undefined &&
         body.available_seats !== null &&
         body.available_seats !== '' &&
         Number.isFinite(Number(body.available_seats))
       ) {
-        updates.available_seats = Number(body.available_seats);
+        const seats = Number(body.available_seats);
+        if (seats < 0) return json({ error: 'invalid_available_seats' }, 400);
+        updates.available_seats = seats;
       }
       if (body.application_deadline !== undefined) updates.application_deadline = body.application_deadline || null;
       const { data, error } = await sb.from('fellowship_cohorts').update(updates).eq('id', body.id).select().single();
-      if (error) throw error;
+      if (error) {
+        if (error.code === 'PGRST116') return json({ error: 'not_found' }, 404);
+        throw error;
+      }
       return json({ cohort: data });
     }
 
     return json({ error: 'unknown_action' }, 400);
   } catch (err) {
-    return json({ error: err?.message || 'server_error' }, 500);
+    console.error('fellowships API error:', err);
+    return json({ error: 'server_error' }, 500);
   }
 }
 
@@ -332,14 +348,16 @@ export async function onRequestDelete({ request, env }) {
     if (!id) return json({ error: 'id_required' }, 400);
 
     if (type === 'course_requirement') {
-      const { error } = await sb.from('fellowship_course_requirements').delete().eq('id', id);
+      const { data, error } = await sb.from('fellowship_course_requirements').delete().eq('id', id).select('id');
       if (error) throw error;
+      if (Array.isArray(data) && data.length === 0) return json({ error: 'not_found' }, 404);
       return json({ deleted: true, id });
     }
 
     return json({ error: 'unknown_type' }, 400);
   } catch (err) {
-    return json({ error: err?.message || 'server_error' }, 500);
+    console.error('fellowships API error:', err);
+    return json({ error: 'server_error' }, 500);
   }
 }
 

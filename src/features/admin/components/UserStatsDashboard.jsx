@@ -71,7 +71,8 @@ export function UserStatsDashboard({ lang = 'ar' }) {
     let newSignups = 0;
 
     profiles.forEach(p => {
-      roles[p.role] = (roles[p.role] || 0) + 1;
+      const roleKey = p.role || (lang === 'ar' ? 'غير محدد' : 'Unknown');
+      roles[roleKey] = (roles[roleKey] || 0) + 1;
       
       const rawCountry = p.country || (lang === 'ar' ? 'غير محدد' : 'Unknown');
       const country = normalizeCountryName(rawCountry, lang === 'ar') || rawCountry;
@@ -231,7 +232,7 @@ export function UserStatsDashboard({ lang = 'ar' }) {
         <CourseAnalyticsPanel lang={lang} />
       ) : loading ? (
         <div className="usd-loading">{lang === 'ar' ? 'جاري تحميل الإحصائيات...' : 'Loading stats...'}</div>
-      ) : (
+      ) : statsError ? null : (
         <div className="usd-content">
           {/* Top KPI Cards */}
           <div className="usd-kpi-grid">

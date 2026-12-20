@@ -86,10 +86,13 @@ export async function onRequestPost({ request, env }) {
     };
 
     const query = existing
-      ? sb.from('network_memberships').update(record).eq('id', existing.id)
+      ? sb.from('network_memberships').update(record).eq('id', existing.id).eq('status', existing.status)
       : sb.from('network_memberships').insert(record);
     const { data: saved, error: saveErr } = await query.select(OWN_COLUMNS).single();
-    if (saveErr) throw saveErr;
+    if (saveErr) {
+      if (saveErr.code === '23505') return json({ error: 'already_exists' }, 409);
+      throw saveErr;
+    }
 
     const toApplicant = applicationReceivedEmail(env, saved);
     const toAdmin = applicationAdminNoticeEmail(env, saved);

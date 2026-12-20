@@ -98,6 +98,12 @@ export async function onRequestPost({ request, env }) {
     const kind = body.kind;
     if (!KINDS.includes(kind)) return json({ error: 'invalid_kind' }, 400);
 
+    if (body.name_ar !== undefined && body.name_ar !== null && typeof body.name_ar !== 'string') {
+      return json({ error: 'invalid_name' }, 400);
+    }
+    if (body.name_en !== undefined && body.name_en !== null && typeof body.name_en !== 'string') {
+      return json({ error: 'invalid_name' }, 400);
+    }
     const name_ar = normalizeText(body.name_ar, 160);
     const name_en = normalizeText(body.name_en, 160);
     if (!name_ar && !name_en) return json({ error: 'name_required' }, 400);
@@ -147,7 +153,8 @@ export async function onRequestPatch({ request, env }) {
     if (body.name_ar !== undefined) updates.name_ar = normalizeText(body.name_ar, 160);
     if (body.name_en !== undefined) updates.name_en = normalizeText(body.name_en, 160);
     if (
-      (body.name_ar !== undefined || body.name_en !== undefined) &&
+      body.name_ar !== undefined &&
+      body.name_en !== undefined &&
       !updates.name_ar &&
       !updates.name_en
     ) {
@@ -173,7 +180,10 @@ export async function onRequestPatch({ request, env }) {
       .eq('id', body.id)
       .select()
       .single();
-    if (error) throw error;
+    if (error) {
+      if (error.code === 'PGRST116') return json({ error: 'not_found' }, 404);
+      throw error;
+    }
     return json({ person: data });
   } catch (err) {
     console.error('people API error:', err);

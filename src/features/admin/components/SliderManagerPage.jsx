@@ -25,6 +25,7 @@ export function SliderManagerPage({ lang, onNavigate }) {
   const [customTitle, setCustomTitle] = useState('');
   const [customLink, setCustomLink] = useState('');
   const [customImage, setCustomImage] = useState('');
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     fetchEverything();
@@ -32,6 +33,7 @@ export function SliderManagerPage({ lang, onNavigate }) {
 
   const fetchEverything = async () => {
     setLoading(true);
+    setLoadError('');
     try {
       // 1. Fetch Courses
       const { data: courses } = await supabase.from('courses').select('id, title_ar, title_en, cover_image, created_at');
@@ -50,7 +52,9 @@ export function SliderManagerPage({ lang, onNavigate }) {
 
       // 6. Fetch Active Slider Items
       const { data: sliderData, error: sliderError } = await supabase.from('home_slider').select('*').order('sequence_order', { ascending: true });
-      if (!sliderError && sliderData) {
+      if (sliderError) {
+        setLoadError(lang === 'ar' ? `فشل تحميل السلايدر: ${sliderError.message}` : `Failed to load slider: ${sliderError.message}`);
+      } else if (sliderData) {
         setSliderItems(sliderData);
       }
 
@@ -138,6 +142,23 @@ export function SliderManagerPage({ lang, onNavigate }) {
 
   const handleAddCustomAnnouncement = async () => {
     if (!customTitle || !customImage) return alert("Title and Image are required!");
+    if (customLink) {
+      const trimmedLink = String(customLink).trim();
+      const safeCustomLink =
+        (trimmedLink.startsWith('/') && !trimmedLink.startsWith('//')) ||
+        (() => {
+          try {
+            const u = new URL(trimmedLink);
+            return u.protocol === 'https:' || u.protocol === 'http:';
+          } catch {
+            return false;
+          }
+        })();
+      if (!safeCustomLink) {
+        alert(lang === 'ar' ? 'رابط غير صالح. يجب أن يبدأ بـ http:// أو https://' : 'Invalid link URL. Must start with http:// or https://');
+        return;
+      }
+    }
 
     const payload = {
       entity_type: 'custom',
@@ -149,18 +170,31 @@ export function SliderManagerPage({ lang, onNavigate }) {
       sequence_order: sliderItems.length + 1
     };
 
-    setSliderItems([...sliderItems, payload]);
+    const prevItems = sliderItems;
+    setSliderItems([...prevItems, payload]);
     setShowCustomModal(false);
     setCustomTitle(''); setCustomLink(''); setCustomImage('');
 
-    await supabase.from('home_slider').insert(payload);
-    fetchEverything();
+    const { error } = await supabase.from('home_slider').insert(payload);
+    if (error) {
+      setSliderItems(prevItems);
+      alert("Database error: " + error.message);
+    } else {
+      fetchEverything();
+    }
   };
 
-  const handleRemoveFromSlider = async (id) => {
-    setSliderItems(sliderItems.filter(item => item.id !== id));
-    if (id) {
-      await supabase.from('home_slider').delete().eq('id', id);
+  const handleRemoveFromSlider = async (id, idx) => {
+    const prevItems = sliderItems;
+    if (!id) {
+      setSliderItems(prevItems.filter((_, i) => i !== idx));
+      return;
+    }
+    setSliderItems(prevItems.filter(item => item.id !== id));
+    const { error } = await supabase.from('home_slider').delete().eq('id', id);
+    if (error) {
+      setSliderItems(prevItems);
+      alert("Database error: " + error.message);
     }
   };
 
@@ -215,6 +249,11 @@ export function SliderManagerPage({ lang, onNavigate }) {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f8fafc', direction: lang === 'ar' ? 'rtl' : 'ltr' }}>
+      {loadError && (
+        <div role="alert" style={{ maxWidth: '1200px', margin: '120px auto 0', padding: '12px 16px', borderRadius: '10px', background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: '14px' }}>
+          {loadError}
+        </div>
+      )}
       
       {/* 1. Header Banner Block (Green-to-Blue Gradient) */}
       <div 
@@ -301,7 +340,7 @@ export function SliderManagerPage({ lang, onNavigate }) {
                   <div key={idx} style={{ background: '#ffffff', borderRadius: '16px', overflow: 'hidden', position: 'relative', border: '1px solid rgba(11, 40, 73, 0.1)', boxShadow: '0 4px 15px rgba(11, 40, 73, 0.05)' }}>
                     <img src={item.image_url} alt="" style={{ width: '100%', height: '140px', objectFit: 'cover' }} />
                     <button 
-                      onClick={() => handleRemoveFromSlider(item.id)}
+                      onClick={() => handleRemoveFromSlider(item.id, idx)}
                       style={{ position: 'absolute', top: '10px', right: '10px', background: '#ff4d4d', color: '#fff', border: 'none', borderRadius: '50%', width: '32px', height: '32px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', boxShadow: '0 2px 8px rgba(255, 77, 77, 0.4)' }}
                     >
                       &times;

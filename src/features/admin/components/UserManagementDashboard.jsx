@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'preact/hooks';
+import { useState, useEffect, useMemo, useRef } from 'preact/hooks';
 import { supabase } from '../../../utils/supabaseClient';
 import { GlassCard } from '../../shared/components/GlassCard';
 import { Button } from '../../shared/components/Button';
@@ -116,11 +116,16 @@ export function UserManagementDashboard({ lang = 'ar', onNavigate }) {
     return filteredProfiles.slice(start, start + pageSize);
   }, [filteredProfiles, currentPage, pageSize]);
 
+  const manageReqIdRef = useRef(0);
+
   const handleManageClick = async (profile) => {
+    const reqId = ++manageReqIdRef.current;
     setSelectedUser(profile);
     setDraftRole(profile.role);
     setRoleSearchTerm('');
     setIsRoleDropdownOpen(false);
+    setUserCustomPerms([]);
+    setDraftCustomPerms([]);
     
     // Fetch custom permissions for this user
     try {
@@ -130,6 +135,7 @@ export function UserManagementDashboard({ lang = 'ar', onNavigate }) {
         .eq('user_id', profile.id);
         
       if (error) throw error;
+      if (manageReqIdRef.current !== reqId) return;
       
       // Map permission_id back to perm_key
       const customPermsKeys = (data || [])
@@ -143,9 +149,11 @@ export function UserManagementDashboard({ lang = 'ar', onNavigate }) {
       setUserCustomPerms(customPermsKeys);
       setDraftCustomPerms(customPermsKeys);
     } catch (err) {
+      if (manageReqIdRef.current !== reqId) return;
       console.error('Error fetching user permissions:', err);
       setUserCustomPerms([]);
       setDraftCustomPerms([]);
+      alert(lang === 'ar' ? 'تعذر تحميل الصلاحيات الحالية. يرجى إعادة المحاولة.' : 'Failed to load current permissions. Please retry.');
     }
   };
 
@@ -171,7 +179,7 @@ export function UserManagementDashboard({ lang = 'ar', onNavigate }) {
           ? `لترقية هذا المستخدم إلى "مسؤول خارق"، يرجى كتابة بريده الإلكتروني للتأكيد:\n${selectedUser.email}`
           : `To promote this user to Superadmin, please type their email to confirm:\n${selectedUser.email}`
       );
-      if (emailConfirm !== selectedUser.email) {
+      if (!selectedUser.email || !emailConfirm || emailConfirm !== selectedUser.email) {
         alert(lang === 'ar' ? 'البريد الإلكتروني غير متطابق. تم الإلغاء.' : 'Email does not match. Cancelled.');
         return;
       }
@@ -183,7 +191,7 @@ export function UserManagementDashboard({ lang = 'ar', onNavigate }) {
           ? `لتجريد هذا المستخدم من صلاحية "مسؤول خارق"، يرجى كتابة بريده الإلكتروني للتأكيد:\n${selectedUser.email}`
           : `To demote this Superadmin, please type their email to confirm:\n${selectedUser.email}`
       );
-      if (emailConfirm !== selectedUser.email) {
+      if (!selectedUser.email || !emailConfirm || emailConfirm !== selectedUser.email) {
         alert(lang === 'ar' ? 'البريد الإلكتروني غير متطابق. تم الإلغاء.' : 'Email does not match. Cancelled.');
         return;
       }

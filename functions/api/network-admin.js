@@ -46,8 +46,8 @@ export async function onRequestGet({ request, env }) {
       for (const r of rows || []) {
         byStatus[r.status] = (byStatus[r.status] || 0) + 1;
         if (r.status === 'approved') {
-          byCountry[r.country] = (byCountry[r.country] || 0) + 1;
-          byCategory[r.professional_category] = (byCategory[r.professional_category] || 0) + 1;
+          if (r.country) byCountry[r.country] = (byCountry[r.country] || 0) + 1;
+          if (r.professional_category) byCategory[r.professional_category] = (byCategory[r.professional_category] || 0) + 1;
         }
       }
       const { count: unread, error: msgErr } = await sb
@@ -151,7 +151,8 @@ export async function onRequestPut({ request, env }) {
       if (!isPlainObject(body.content_ar) || !isPlainObject(body.content_en)) {
         return json({ error: 'invalid_body' }, 400);
       }
-      const size = JSON.stringify(body.content_ar).length + JSON.stringify(body.content_en).length;
+      const enc = new TextEncoder();
+      const size = enc.encode(JSON.stringify(body.content_ar)).byteLength + enc.encode(JSON.stringify(body.content_en)).byteLength;
       if (size > MAX_CMS_BYTES) return json({ error: 'too_large' }, 413);
       const mediaUrl = typeof body.media_url === 'string' && body.media_url.trim() ? body.media_url.trim() : null;
       if (mediaUrl && !isHttpsUrl(mediaUrl)) return json({ error: 'invalid_media_url' }, 400);

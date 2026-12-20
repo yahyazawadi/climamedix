@@ -49,7 +49,7 @@ export function JoinUsPage({ lang, onNavigate }) {
       // 1. Check if user profile exists
       const { data: profile, error: findError } = await supabase
         .from('profiles')
-        .select('id')
+        .select('id, role')
         .eq('email', item.email)
         .maybeSingle();
 
@@ -58,6 +58,13 @@ export function JoinUsPage({ lang, onNavigate }) {
         alert(isArabic 
           ? 'لم يتم العثور على مستخدم مسجل بهذا البريد الإلكتروني. يجب على المستخدم إنشاء حساب أولاً.' 
           : 'No registered user found with this email. The user must sign up first.'
+        );
+        return;
+      }
+      if (profile.role === 'admin' || profile.role === 'superadmin') {
+        alert(isArabic
+          ? 'لا يمكن تعديل صلاحيات حساب مسؤول عبر طلبات الانضمام.'
+          : 'Cannot downgrade an admin/superadmin account via join request approval.'
         );
         return;
       }
@@ -133,13 +140,22 @@ export function JoinUsPage({ lang, onNavigate }) {
           );
           setRequests([]);
         } else if (data) {
-          const { data: profiles } = await supabase.from('profiles').select('email, role, id');
+          const { data: profiles, error: profilesErr } = await supabase.from('profiles').select('email, role, id');
+          if (profilesErr) {
+            setRequestsError(
+              isArabic
+                ? 'تعذر التحقق من حالة حسابات المتقدمين.'
+                : 'Failed to verify applicant account statuses.'
+            );
+          }
           const profilesByEmail = {};
           if (profiles) {
-            profiles.forEach(p => profilesByEmail[p.email] = { role: p.role, id: p.id });
+            profiles.forEach(p => {
+              if (p.email) profilesByEmail[String(p.email).toLowerCase()] = { role: p.role, id: p.id };
+            });
           }
           const requestsWithStatus = data.map(req => {
-            const profile = profilesByEmail[req.email];
+            const profile = req.email ? profilesByEmail[String(req.email).toLowerCase()] : null;
             const isApproved = profile && (profile.role === 'researcher' || profile.role === 'educator');
             return { ...req, isApproved, profileId: profile ? profile.id : null };
           });
@@ -179,6 +195,9 @@ export function JoinUsPage({ lang, onNavigate }) {
       let cvUrl = null;
       if (form.cv) {
         cvUrl = await uploadFileToR2(form.cv, 'cvs');
+        if (!cvUrl) {
+          throw new Error(isArabic ? 'فشل رفع السيرة الذاتية. يرجى المحاولة مرة أخرى.' : 'Failed to upload CV. Please try again.');
+        }
       }
 
       const { error } = await supabase
@@ -220,9 +239,7 @@ export function JoinUsPage({ lang, onNavigate }) {
       }, 3500);
     } catch (error) {
       console.error("Error submitting join request:", error);
-      console.error("Error Details:", JSON.stringify(error, null, 2));
-      const displayErr = error.message || error.toString();
-      setErrorMsg(isArabic ? `حدث خطأ أثناء الإرسال. (${displayErr})` : `An error occurred. (${displayErr})`);
+      setErrorMsg(isArabic ? 'حدث خطأ أثناء الإرسال. يرجى المحاولة مرة أخرى.' : 'An error occurred while submitting. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -721,9 +738,9 @@ export function JoinUsPage({ lang, onNavigate }) {
                           "{item.bio}"
                         </div>
                       )}
-                      {item.cv_url && (
+                      {item.cv_url && /^https?:\/\//i.test(String(item.cv_url).trim()) && (
                         <div style={{ marginTop: '8px' }}>
-                          <a href={item.cv_url} target="_blank" rel="noreferrer" style={{ color: '#15b47a', textDecoration: 'underline', fontWeight: 'bold' }}>
+                          <a href={String(item.cv_url).trim()} target="_blank" rel="noopener noreferrer" style={{ color: '#15b47a', textDecoration: 'underline', fontWeight: 'bold' }}>
                             {isArabic ? 'عرض السيرة الذاتية (CV)' : 'View Resume (CV)'}
                           </a>
                         </div>

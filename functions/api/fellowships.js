@@ -106,17 +106,43 @@ export async function onRequestGet({ request, env }) {
 
 export async function onRequestPost({ request, env }) {
   try {
+    const auth = await authorize(request, env, 'manage:fellowships');
     const body = await readJson(request);
+    if (!auth || auth.response) {
+      // Allow discipline creation only for callers with manage:disciplines
+      if (body && typeof body === 'object' && body.action === 'create_discipline') {
+        const discAuth = await authorize(request, env, 'manage:disciplines');
+        if (discAuth.response) return discAuth.response;
+        const name_ar = cleanText(body.name_ar, 120);
+        const name_en = cleanText(body.name_en, 120);
+        const slug = slugify(body.slug || name_en || name_ar);
+        if (!name_ar || !name_en || !slug) return json({ error: 'discipline_fields_required' }, 400);
+        const { data, error } = await discAuth.sb
+          .from('disciplines')
+          .insert({
+            slug,
+            name_ar,
+            name_en,
+            sort_order: Number.isFinite(Number(body.sort_order)) ? Number(body.sort_order) : 0,
+          })
+          .select()
+          .single();
+        if (error) throw error;
+        return json({ discipline: data }, 201);
+      }
+      return auth.response;
+    }
+
     if (!body || typeof body !== 'object') return json({ error: 'invalid_json' }, 400);
 
     if (body.action === 'create_discipline') {
-      const auth = await authorize(request, env, 'manage:disciplines');
-      if (auth.response) return auth.response;
+      const discAuth = await authorize(request, env, 'manage:disciplines');
+      if (discAuth.response) return discAuth.response;
       const name_ar = cleanText(body.name_ar, 120);
       const name_en = cleanText(body.name_en, 120);
       const slug = slugify(body.slug || name_en || name_ar);
       if (!name_ar || !name_en || !slug) return json({ error: 'discipline_fields_required' }, 400);
-      const { data, error } = await auth.sb
+      const { data, error } = await discAuth.sb
         .from('disciplines')
         .insert({
           slug,
@@ -130,8 +156,6 @@ export async function onRequestPost({ request, env }) {
       return json({ discipline: data }, 201);
     }
 
-    const auth = await authorize(request, env, 'manage:fellowships');
-    if (auth.response) return auth.response;
     const { user, sb } = auth;
 
     if (body.action === 'create_fellowship') {

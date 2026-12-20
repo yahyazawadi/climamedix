@@ -80,7 +80,8 @@ export async function onRequestGet({ request, env }) {
     if (error) throw error;
     return json({ people: data || [] });
   } catch (err) {
-    return json({ error: err?.message || 'server_error' }, 500);
+    console.error('people API error:', err);
+    return json({ error: 'server_error' }, 500);
   }
 }
 
@@ -122,7 +123,8 @@ export async function onRequestPost({ request, env }) {
     if (error) throw error;
     return json({ person: data }, 201);
   } catch (err) {
-    return json({ error: err?.message || 'server_error' }, 500);
+    console.error('people API error:', err);
+    return json({ error: 'server_error' }, 500);
   }
 }
 
@@ -166,7 +168,8 @@ export async function onRequestPatch({ request, env }) {
     if (error) throw error;
     return json({ person: data });
   } catch (err) {
-    return json({ error: err?.message || 'server_error' }, 500);
+    console.error('people API error:', err);
+    return json({ error: 'server_error' }, 500);
   }
 }
 
@@ -188,7 +191,8 @@ export async function onRequestDelete({ request, env }) {
     if (error) throw error;
     return json({ deleted: true, id });
   } catch (err) {
-    return json({ error: err?.message || 'server_error' }, 500);
+    console.error('people API error:', err);
+    return json({ error: 'server_error' }, 500);
   }
 }
 

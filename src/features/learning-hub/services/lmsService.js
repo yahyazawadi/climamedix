@@ -84,7 +84,7 @@ export async function fetchCourseSyllabus(courseId) {
   if (error) throw error;
 
   // Sort lessons within each module
-  return data.map(module => ({
+  return (data || []).map(module => ({
     ...module,
     lessons: (module.lessons || []).sort((a, b) => (a.sequence_order ?? 0) - (b.sequence_order ?? 0))
   }));
@@ -107,7 +107,7 @@ export async function fetchCompletedLessons(userId, courseId) {
 
   if (modError) throw modError;
 
-  const allLessonIds = modules.flatMap(m => (m.lessons || []).map(l => l.id));
+  const allLessonIds = (modules || []).flatMap(m => (m.lessons || []).map(l => l.id));
   const totalLessons = allLessonIds.length;
   
   if (totalLessons === 0 || !userId) return { completedSet: new Set(), totalLessons };
@@ -126,6 +126,7 @@ export async function fetchCompletedLessons(userId, courseId) {
   ]);
 
   if (completionsRes.error) throw completionsRes.error;
+  if (watchRes.error) throw watchRes.error;
 
   const completedIds = new Set((completionsRes.data || []).map(r => r.lesson_id));
 
@@ -200,7 +201,9 @@ export async function fetchQuiz(courseId, lessonId = null) {
     .sort((a, b) => (a.sequence_order ?? 0) - (b.sequence_order ?? 0))
     .map(q => ({
       ...q,
-      quiz_options: (q.quiz_options || []).sort((a, b) => a.option_text_ar.localeCompare(b.option_text_ar))
+      quiz_options: (q.quiz_options || []).sort((a, b) =>
+        String(a?.option_text_ar ?? '').localeCompare(String(b?.option_text_ar ?? ''))
+      )
     }));
 
   return data;
@@ -313,12 +316,13 @@ export async function issueCertificate({ userId, courseId, userName, courseTitle
   if (error) {
     // If cert already exists (unique constraint), return it
     if (error.code === '23505') {
-      const { data: existing } = await supabase
+      const { data: existing, error: existingError } = await supabase
         .from('certificates')
         .select('*')
         .eq('user_id', userId)
         .eq('course', courseTitle)
         .maybeSingle();
+      if (existingError) throw existingError;
       return existing;
     }
     throw error;

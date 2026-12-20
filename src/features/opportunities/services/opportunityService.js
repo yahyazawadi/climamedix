@@ -23,5 +23,5 @@ export async function createOpportunity(opportunityData) {
     console.error('Error creating opportunity:', error);
     throw error;
   }
-  return data[0];
+  return Array.isArray(data) ? (data[0] ?? null) : null;
 }

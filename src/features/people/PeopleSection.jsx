@@ -10,15 +10,23 @@ export function PeopleSection({ kind, lang, cohortFilter = 'all', title, emptyTe
 
   const [people, setPeople] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [managerOpen, setManagerOpen] = useState(false);
 
   const load = async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const list = await fetchPeople({ kind });
       setPeople(list);
-    } catch {
+    } catch (err) {
+      console.error('Error loading people:', err);
       setPeople([]);
+      setLoadError(
+        isAr
+          ? 'حدث خطأ أثناء تحميل القائمة.'
+          : 'Failed to load directory entries.'
+      );
     } finally {
       setLoading(false);
     }
@@ -65,6 +73,8 @@ export function PeopleSection({ kind, lang, cohortFilter = 'all', title, emptyTe
 
       {loading ? (
         <p className="au-body">{isAr ? 'جاري التحميل...' : 'Loading...'}</p>
+      ) : loadError ? (
+        <p className="au-body" role="alert" style={{ color: '#991b1b' }}>{loadError}</p>
       ) : visible.length === 0 ? (
         <p className="au-body" style={{ opacity: 0.78 }}>{emptyText}</p>
       ) : (

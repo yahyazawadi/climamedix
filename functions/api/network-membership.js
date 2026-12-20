@@ -59,9 +59,9 @@ export async function onRequestPost({ request, env }) {
     const { errors, value } = validateApplication({ ...payload, email: user.email });
     if (Object.keys(errors).length) return json({ error: 'validation', fields: errors }, 422);
 
-    // Only accept CV links that point at our own R2 bucket.
+    // Only accept CV links that point at our own R2 bucket (fail closed if unconfigured).
     const r2Base = (env.VITE_R2_PUBLIC_URL || env.R2_PUBLIC_URL || '').replace(/\/$/, '');
-    if (value.cv_url && r2Base && !value.cv_url.startsWith(`${r2Base}/`)) {
+    if (value.cv_url && (!r2Base || !value.cv_url.startsWith(`${r2Base}/`))) {
       return json({ error: 'validation', fields: { cv_url: 'invalid' } }, 422);
     }
 

@@ -12,20 +12,25 @@
  */
 export function parseTimestamp(timeStr) {
   if (!timeStr) return 0;
-  const clean = timeStr.trim().replace(',', '.');
+  let clean = String(timeStr).trim().replace(',', '.');
+  let sign = 1;
+  if (clean.startsWith('-')) {
+    sign = -1;
+    clean = clean.slice(1);
+  }
   const parts = clean.split(':');
-  
+
   if (parts.length === 3) {
     const hours = parseFloat(parts[0]) || 0;
     const mins = parseFloat(parts[1]) || 0;
     const secs = parseFloat(parts[2]) || 0;
-    return hours * 3600 + mins * 60 + secs;
+    return sign * (hours * 3600 + mins * 60 + secs);
   } else if (parts.length === 2) {
     const mins = parseFloat(parts[0]) || 0;
     const secs = parseFloat(parts[1]) || 0;
-    return mins * 60 + secs;
+    return sign * (mins * 60 + secs);
   }
-  return parseFloat(clean) || 0;
+  return sign * (parseFloat(clean) || 0);
 }
 
 /**
@@ -138,18 +143,10 @@ export function splitCueIntoBroadcastLines(cue, maxChars = 85, maxDuration = 6.0
     return [cue];
   }
 
-  // 1. Split on major sentence terminators: . ! ? ؟ or newlines
-  const rawSentences = cue.text
-    .split(/([.!?؟\n]+)/)
+  // 1. Split on major sentence terminators: . ! ? ؟ or newlines (handles leading punctuation safely)
+  const sentences = (cue.text.match(/[^.!?؟\n]+[.!?؟\n]*/g) || [])
+    .map((s) => s.trim())
     .filter(Boolean);
-
-  const sentences = [];
-  for (let i = 0; i < rawSentences.length; i += 2) {
-    const textPart = rawSentences[i] || '';
-    const punctPart = rawSentences[i + 1] || '';
-    const full = (textPart + punctPart).trim();
-    if (full) sentences.push(full);
-  }
 
   // Helper to balance long text into chunks without creating orphan words
   function balanceSegment(text, charLimit = maxChars, minWords = 4) {
@@ -267,7 +264,7 @@ export function getActiveCue(cues, currentTime) {
     return null;
   }
 
-  // Binary search to narrow down closest start time
+  // Binary search fast path, falling back to backward scan for overlapping cues
   let low = 0;
   let high = cues.length - 1;
 
@@ -283,6 +280,13 @@ export function getActiveCue(cues, currentTime) {
       high = mid - 1;
     } else {
       low = mid + 1;
+    }
+  }
+
+  for (let i = cues.length - 1; i >= 0; i--) {
+    const cue = cues[i];
+    if (currentTime >= cue.start && currentTime <= cue.end) {
+      return cue;
     }
   }
 

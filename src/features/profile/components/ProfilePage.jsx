@@ -195,20 +195,24 @@ export function ProfilePage({ lang, onNavigate }) {
       
       if (!publicUrl) throw new Error('File upload returned empty URL');
       
-      // 3. Save to state & database
+      // 3. Save to database first, only update local state on success
+      const previousAvatar = formData.avatar_url;
       setFormData(prev => ({ ...prev, avatar_url: publicUrl }));
-      
+
       const { error } = await supabase
         .from('profiles')
         .update({ avatar_url: publicUrl })
         .eq('id', user.id);
-        
-      if (error) throw error;
-      
+
+      if (error) {
+        setFormData(prev => ({ ...prev, avatar_url: previousAvatar }));
+        throw error;
+      }
+
       setAlert({ type: 'success', message: t.avatarUpdateSuccess });
     } catch (err) {
       console.error(err);
-      setAlert({ type: 'error', message: err.message || (isArabic ? 'فشل رفع الصورة' : 'Failed to upload photo') });
+      setAlert({ type: 'error', message: isArabic ? 'فشل رفع الصورة. يرجى المحاولة مرة أخرى.' : 'Failed to upload photo. Please try again.' });
     } finally {
       setUploading(false);
     }
@@ -249,7 +253,7 @@ export function ProfilePage({ lang, onNavigate }) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       console.error(err);
-      setAlert({ type: 'error', message: err.message || (isArabic ? 'فشل حفظ التعديلات' : 'Failed to save changes') });
+      setAlert({ type: 'error', message: isArabic ? 'فشل حفظ التعديلات. يرجى المحاولة مرة أخرى.' : 'Failed to save changes. Please try again.' });
     } finally {
       setSaving(false);
     }
@@ -359,7 +363,7 @@ export function ProfilePage({ lang, onNavigate }) {
               </div>
 
               <div className="profile-meta-details">
-                <h3 className="profile-meta-name">{formData.full_name || user.email.split('@')[0]}</h3>
+                <h3 className="profile-meta-name">{formData.full_name || user?.email?.split('@')[0] || ''}</h3>
                 <p className="profile-meta-email">{user.email}</p>
                 <div className={`profile-role-badge badge-${role}`}>
                   {getRoleBadgeLabel(role)}

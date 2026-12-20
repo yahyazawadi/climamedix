@@ -37,8 +37,17 @@ export function resolveArticleFilter(queryBuilder, rawId) {
 export async function deleteArticleById(articleId) {
   if (!articleId) return;
 
-  await supabase.from('article_reactions').delete().eq('article_id', articleId);
-  await supabase.from('article_comments').delete().eq('article_id', articleId);
+  const { error: reactionsError } = await supabase
+    .from('article_reactions')
+    .delete()
+    .eq('article_id', articleId);
+  if (reactionsError) throw reactionsError;
+
+  const { error: commentsError } = await supabase
+    .from('article_comments')
+    .delete()
+    .eq('article_id', articleId);
+  if (commentsError) throw commentsError;
 
   const { error } = await supabase
     .from('news_articles')

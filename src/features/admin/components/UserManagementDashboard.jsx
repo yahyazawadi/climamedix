@@ -13,6 +13,7 @@ export function UserManagementDashboard({ lang = 'ar', onNavigate }) {
   const [profiles, setProfiles] = useState([]);
   const [allPermissions, setAllPermissions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   
   // Table state
   const [searchTerm, setSearchTerm] = useState('');
@@ -35,6 +36,7 @@ export function UserManagementDashboard({ lang = 'ar', onNavigate }) {
   const fetchData = async () => {
     if (!isSuperAdmin) return;
     setLoading(true);
+    setLoadError('');
     try {
       // Fetch profiles
       const { data: profilesData, error: profilesError } = await supabase
@@ -55,6 +57,11 @@ export function UserManagementDashboard({ lang = 'ar', onNavigate }) {
 
     } catch (err) {
       console.error('Error fetching admin data:', err);
+      setLoadError(
+        lang === 'ar'
+          ? 'حدث خطأ أثناء تحميل بيانات المستخدمين.'
+          : 'Failed to load user access data.'
+      );
     } finally {
       setLoading(false);
     }
@@ -208,10 +215,11 @@ export function UserManagementDashboard({ lang = 'ar', onNavigate }) {
         if (profileError) throw profileError;
 
         // Sync custom permissions in user_permissions table
-        await supabase
+        const { error: permDeleteError } = await supabase
           .from('user_permissions')
           .delete()
           .eq('user_id', selectedUser.id);
+        if (permDeleteError) throw permDeleteError;
 
         if (permissionIds.length > 0) {
           const insertPayload = permissionIds.map(pId => ({
@@ -222,7 +230,7 @@ export function UserManagementDashboard({ lang = 'ar', onNavigate }) {
           const { error: permInsertError } = await supabase
             .from('user_permissions')
             .insert(insertPayload);
-          if (permInsertError) console.warn('Could not insert custom permissions:', permInsertError);
+          if (permInsertError) throw permInsertError;
         }
       }
 
@@ -284,6 +292,11 @@ export function UserManagementDashboard({ lang = 'ar', onNavigate }) {
       </div>
 
       <div className="umd-layout">
+        {loadError && (
+          <div role="alert" style={{ gridColumn: '1 / -1', padding: '14px 18px', borderRadius: '10px', background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: '14px' }}>
+            {loadError}
+          </div>
+        )}
         {/* Left/Main Column: User Table */}
         <GlassCard className="umd-table-card">
           <div className="umd-table-controls">

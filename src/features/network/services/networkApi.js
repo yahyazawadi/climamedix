@@ -61,27 +61,41 @@ export const networkApi = {
 
 /** Public CMS overrides (RLS allows anonymous read). Returns { [section_key]: row }. */
 export async function fetchCmsSections() {
-  const { data, error } = await supabase
-    .from('network_cms_content')
-    .select('section_key, content_ar, content_en, media_url, updated_at');
-  if (error || !Array.isArray(data)) return {};
-  return Object.fromEntries(data.map((row) => [row.section_key, row]));
+  try {
+    const { data, error } = await supabase
+      .from('network_cms_content')
+      .select('section_key, content_ar, content_en, media_url, updated_at');
+    if (error || !Array.isArray(data)) return {};
+    return Object.fromEntries(
+      data.filter((row) => row && row.section_key).map((row) => [row.section_key, row])
+    );
+  } catch {
+    return {};
+  }
 }
 
 /** Aggregate, non-personal member stats. Returns null when unavailable. */
 export async function fetchPublicStats() {
-  const { data, error } = await supabase.rpc('network_public_stats');
-  if (error || !data) return null;
-  return data;
+  try {
+    const { data, error } = await supabase.rpc('network_public_stats');
+    if (error || !data) return null;
+    return data;
+  } catch {
+    return null;
+  }
 }
 
 export async function fetchUpcomingEvents(limit = 3) {
-  const { data, error } = await supabase
-    .from('events')
-    .select('id, title_ar, title_en, description_ar, description_en, event_date, type_ar, type_en, registration_link')
-    .gte('event_date', new Date().toISOString())
-    .order('event_date', { ascending: true })
-    .limit(limit);
-  if (error || !Array.isArray(data)) return [];
-  return data;
+  try {
+    const { data, error } = await supabase
+      .from('events')
+      .select('id, title_ar, title_en, description_ar, description_en, event_date, type_ar, type_en, registration_link')
+      .gte('event_date', new Date().toISOString())
+      .order('event_date', { ascending: true })
+      .limit(limit);
+    if (error || !Array.isArray(data)) return [];
+    return data;
+  } catch {
+    return [];
+  }
 }

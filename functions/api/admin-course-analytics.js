@@ -216,6 +216,6 @@ export async function onRequestGet(context) {
     return new Response(JSON.stringify({ summary, students }), { status: 200, headers: corsHeaders });
   } catch (err) {
     console.error('Course Analytics Endpoint Error:', err);
-    return new Response(JSON.stringify({ error: err.message || 'Internal Server Error' }), { status: 500, headers: corsHeaders });
+    return new Response(JSON.stringify({ error: 'Internal Server Error' }), { status: 500, headers: corsHeaders });
   }
 }

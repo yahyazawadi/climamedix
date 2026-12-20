@@ -35,7 +35,15 @@ export async function onRequestPost(context) {
       return new Response(JSON.stringify({ error: 'Unauthorized: Invalid token' }), { status: 401, headers: corsHeaders });
     }
 
-    const payload = await request.json();
+    let payload;
+    try {
+      payload = await request.json();
+    } catch {
+      return new Response(JSON.stringify({ error: 'Invalid request body' }), { status: 400, headers: corsHeaders });
+    }
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return new Response(JSON.stringify({ error: 'Invalid request body' }), { status: 400, headers: corsHeaders });
+    }
     const { lessonId, courseId, fileUrl, fileName, solutionUrl, notes } = payload;
 
     const sbAdmin = createClient(supabaseUrl, serviceRoleKey);
@@ -95,7 +103,8 @@ export async function onRequestPost(context) {
 
     return new Response(JSON.stringify({ success: true, submission: resData }), { status: 200, headers: corsHeaders });
   } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: corsHeaders });
+    console.error('[assignments] error:', err);
+    return new Response(JSON.stringify({ error: 'Internal server error' }), { status: 500, headers: corsHeaders });
   }
 }
 
@@ -178,7 +187,8 @@ export async function onRequestGet(context) {
 
     return new Response(JSON.stringify({ success: true, submission: subs || null }), { status: 200, headers: corsHeaders });
   } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: corsHeaders });
+    console.error('[assignments] error:', err);
+    return new Response(JSON.stringify({ error: 'Internal server error' }), { status: 500, headers: corsHeaders });
   }
 }
 

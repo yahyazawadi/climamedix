@@ -18,7 +18,7 @@ const MEMBER_ITEMS = [
 ];
 
 const isActive = (view, target) =>
-  view === target || (target === 'network-focus' && view.startsWith('network-focus'));
+  view === target || (target === 'network-focus' && typeof view === 'string' && view.startsWith('network-focus'));
 
 export function NetworkSubNav({ view, lang, go }) {
   const s = useNetworkStrings(lang);

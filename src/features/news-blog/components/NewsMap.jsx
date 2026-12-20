@@ -320,13 +320,23 @@ export function NewsMap({ lang = 'ar' }) {
         absoluteLink = 'https://' + absoluteLink;
       }
 
+      const escapeHtml = (str) => String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+      const iconLabel = escapeHtml(String(node.icon_type || 'event').toUpperCase());
+      const descText = escapeHtml(lang === 'ar' && node.description_ar ? node.description_ar : node.description_en || '...');
+      const safeLink = absoluteLink && /^https?:\/\//i.test(absoluteLink) ? escapeHtml(absoluteLink) : '';
+
       const popupHTML = `
         <div style="padding: 10px; max-width: 250px; text-align: ${lang === 'ar' ? 'right' : 'left'};" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">
-          <h4 style="margin: 0 0 8px 0; color: #0b2849;">${node.icon_type.toUpperCase()} - ${node.radius_km}km ${node.id === 'draft' ? '(Preview)' : ''}</h4>
+          <h4 style="margin: 0 0 8px 0; color: #0b2849;">${iconLabel} - ${escapeHtml(node.radius_km)}km ${node.id === 'draft' ? '(Preview)' : ''}</h4>
           <p style="margin: 0 0 12px 0; font-size: 14px; color: #334155;">
-            ${lang === 'ar' && node.description_ar ? node.description_ar : node.description_en || '...'}
+            ${descText}
           </p>
-          ${node.link ? `<a href="${absoluteLink}" target="_blank" style="color: #15b47a; font-weight: bold; text-decoration: none;">${lang === 'ar' ? 'اقرأ المزيد' : 'Read more'}</a>` : ''}
+          ${safeLink ? `<a href="${safeLink}" target="_blank" rel="noopener noreferrer" style="color: #15b47a; font-weight: bold; text-decoration: none;">${lang === 'ar' ? 'اقرأ المزيد' : 'Read more'}</a>` : ''}
         </div>
       `;
 

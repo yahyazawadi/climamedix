@@ -459,9 +459,16 @@ export function CustomVideoPlayer({ videoUrl, videoLoading, lessonTitle, lang = 
       ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
       canvas.toBlob(async (blob) => {
         if (!blob) return;
-        const item = new ClipboardItem({ 'image/png': blob });
-        await navigator.clipboard.write([item]);
-        alert(lang === 'ar' ? 'تم نسخ الإطار بنجاح!' : 'Frame copied successfully!');
+        try {
+          const item = new ClipboardItem({ 'image/png': blob });
+          await navigator.clipboard.write([item]);
+          alert(lang === 'ar' ? 'تم نسخ الإطار بنجاح!' : 'Frame copied successfully!');
+        } catch (err) {
+          console.error('Failed to copy frame', err);
+          alert(lang === 'ar'
+            ? 'تعذر نسخ الإطار. يرجى المحاولة مرة أخرى.'
+            : 'Failed to copy frame. Please try again.');
+        }
       }, 'image/png');
     } catch (e) {
       console.error('Failed to copy frame', e);

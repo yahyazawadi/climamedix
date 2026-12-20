@@ -118,8 +118,9 @@ export function SliderManagerPage({ lang, onNavigate }) {
       sequence_order: sliderItems.length + 1
     };
 
-    // Optimistic UI Update
-    setSliderItems([...sliderItems, payload]);
+    // Optimistic UI Update (with rollback on DB error)
+    const prevSliderItems = sliderItems;
+    setSliderItems([...prevSliderItems, payload]);
     setShowModal(false);
     setCustomImageUrl('');
     setSelectedContent(null);
@@ -128,6 +129,7 @@ export function SliderManagerPage({ lang, onNavigate }) {
     const { error } = await supabase.from('home_slider').insert(payload);
     if (error) {
       console.error("Failed to add to slider table:", error);
+      setSliderItems(prevSliderItems);
       alert("Database error: " + error.message);
     } else {
       fetchEverything();

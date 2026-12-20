@@ -13,7 +13,11 @@ export function ResearchDetailPage({ lang, onNavigate }) {
     window.scrollTo({ top: 0, behavior: 'instant' });
     const params = new URLSearchParams(window.location.search);
     const id = params.get('id');
-    if (id) fetchPublication(id);
+    if (id) {
+      fetchPublication(id);
+    } else {
+      setLoading(false);
+    }
   }, []);
 
   const fetchPublication = async (id) => {
@@ -57,6 +61,18 @@ export function ResearchDetailPage({ lang, onNavigate }) {
     return (
       <div className="rdp-not-found" dir={isRtl ? 'rtl' : 'ltr'}>
         <h2>{isRtl ? 'البحث غير موجود' : 'Publication Not Found'}</h2>
+        <button className="rdp-btn" onClick={() => onNavigate?.('research')}>
+          {isRtl ? 'العودة للأبحاث' : 'Back to Research'}
+        </button>
+      </div>
+    );
+  }
+
+  if (pub.teaser_permission_key && pub.teaser_permission_key !== 'view:public_content' && !hasPermission?.(pub.teaser_permission_key)) {
+    return (
+      <div className="rdp-not-found" dir={isRtl ? 'rtl' : 'ltr'} role="alert">
+        <h2>{isRtl ? 'محتوى مقيد' : 'Restricted Content'}</h2>
+        <p>{isRtl ? 'ليس لديك صلاحية للوصول إلى هذا البحث.' : 'You do not have permission to view this publication.'}</p>
         <button className="rdp-btn" onClick={() => onNavigate?.('research')}>
           {isRtl ? 'العودة للأبحاث' : 'Back to Research'}
         </button>

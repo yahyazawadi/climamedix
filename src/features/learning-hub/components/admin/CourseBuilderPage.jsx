@@ -57,7 +57,7 @@ const convertToWebP = (file) => {
 };
 
 export function CourseBuilderPage({ lang = 'ar', onNavigate }) {
-  const { hasPermission, authLoading } = useAuth();
+  const { hasPermission, authLoading, userProfile } = useAuth();
   const canManage = hasPermission('manage:any_course');
 
   // List of courses
@@ -68,6 +68,7 @@ export function CourseBuilderPage({ lang = 'ar', onNavigate }) {
   const [selectedCourse, setSelectedCourse] = useState(null);
   const [modules, setModules] = useState([]);
   const [loadingModules, setLoadingModules] = useState(false);
+  const [modulesError, setModulesError] = useState('');
 
   // Modal / Form state for Course
   const [showCourseModal, setShowCourseModal] = useState(false);
@@ -193,11 +194,18 @@ export function CourseBuilderPage({ lang = 'ar', onNavigate }) {
   async function handleSelectCourse(course) {
     setSelectedCourse(course);
     setLoadingModules(true);
+    setModulesError('');
     try {
       const data = await adminFetchModules(course.id);
       setModules(data || []);
     } catch (err) {
       console.error(err);
+      setModules([]);
+      setModulesError(
+        lang === 'ar'
+          ? 'حدث خطأ أثناء تحميل وحدات المساق.'
+          : 'Failed to load course modules.'
+      );
     } finally {
       setLoadingModules(false);
     }
@@ -646,6 +654,8 @@ export function CourseBuilderPage({ lang = 'ar', onNavigate }) {
 
                 {loadingModules ? (
                   <div className="cb-loading">{lang === 'ar' ? 'جاري تحميل المنهج...' : 'Loading syllabus...'}</div>
+                ) : modulesError ? (
+                  <div className="cb-empty" role="alert" style={{ color: '#991b1b', background: '#fef2f2', borderRadius: '10px', padding: '16px' }}>{modulesError}</div>
                 ) : modules.length === 0 ? (
                   <div className="cb-empty">{lang === 'ar' ? 'لم يتم إضافة وحدات أو فصول بعد' : 'No modules or sections added yet.'}</div>
                 ) : (
@@ -1098,7 +1108,7 @@ export function CourseBuilderPage({ lang = 'ar', onNavigate }) {
       {/* Admin Submissions Modal */}
       {showSubmissionsModal && selectedCourse && (
         <AdminSubmissionsModal
-          userProfile={useAuth().userProfile}
+          userProfile={userProfile}
           courseId={selectedCourse.id}
           onClose={() => setShowSubmissionsModal(false)}
           lang={lang}

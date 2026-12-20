@@ -78,27 +78,27 @@ export function AdminCRUD() {
   });
 
   const [loadingRequests, setLoadingRequests] = useState(false);
+  const [requestsError, setRequestsError] = useState('');
 
   useEffect(() => {
     if (activeSection === 'joinRequests') {
       const fetchRequests = async () => {
         setLoadingRequests(true);
+        setRequestsError('');
         try {
           const { data, error } = await supabase
             .from('join_requests')
             .select('*')
             .order('created_at', { ascending: false });
-          
-          if (!error && data && data.length > 0) {
-            // Merge mock requests with DB requests if any exist to ensure rich display
-            setItems(prev => {
-              const existingIds = new Set(data.map(d => d.id));
-              const uniqueMocks = MOCK_JOIN_REQUESTS.filter(m => !existingIds.has(m.id));
-              return { ...prev, joinRequests: [...data, ...uniqueMocks] };
-            });
+
+          if (error) {
+            throw error;
           }
+          setItems(prev => ({ ...prev, joinRequests: data || [] }));
         } catch (err) {
-          console.warn('Supabase join requests query issue, using mock data:', err);
+          console.error('Supabase join requests query failed:', err);
+          setRequestsError('حدث خطأ أثناء تحميل طلبات الانضمام.');
+          setItems(prev => ({ ...prev, joinRequests: [] }));
         } finally {
           setLoadingRequests(false);
         }
@@ -120,20 +120,40 @@ export function AdminCRUD() {
     }));
   };
 
-  const handleApproveRequest = (id) => {
-    setItems(prev => ({
-      ...prev,
-      joinRequests: prev.joinRequests.filter(item => item.id !== id)
-    }));
-    alert('تم قبول طلب العضو وإضافته إلى دليل الأعضاء بنجاح!');
+  const handleApproveRequest = async (id) => {
+    try {
+      const { error } = await supabase
+        .from('join_requests')
+        .update({ status: 'approved' })
+        .eq('id', id);
+      if (error) throw error;
+      setItems(prev => ({
+        ...prev,
+        joinRequests: prev.joinRequests.filter(item => item.id !== id)
+      }));
+      alert('تم قبول طلب العضو وإضافته إلى دليل الأعضاء بنجاح!');
+    } catch (err) {
+      console.error('Failed to approve join request:', err);
+      alert('حدث خطأ أثناء قبول الطلب.');
+    }
   };
 
-  const handleRejectRequest = (id) => {
-    setItems(prev => ({
-      ...prev,
-      joinRequests: prev.joinRequests.filter(item => item.id !== id)
-    }));
-    alert('تم رفض طلب الانضمام.');
+  const handleRejectRequest = async (id) => {
+    try {
+      const { error } = await supabase
+        .from('join_requests')
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
+      setItems(prev => ({
+        ...prev,
+        joinRequests: prev.joinRequests.filter(item => item.id !== id)
+      }));
+      alert('تم رفض طلب الانضمام.');
+    } catch (err) {
+      console.error('Failed to reject join request:', err);
+      alert('حدث خطأ أثناء رفض الطلب.');
+    }
   };
 
   const handleCreate = (e) => {
@@ -291,6 +311,12 @@ export function AdminCRUD() {
           <h3 style={{ color: '#0b2849', fontSize: '18px', fontWeight: 'bold', marginBottom: '20px' }}>
             السجلات الحالية
           </h3>
+
+          {activeSection === 'joinRequests' && requestsError && (
+            <div role="alert" style={{ padding: '12px 16px', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', marginBottom: '12px' }}>
+              {requestsError}
+            </div>
+          )}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
             {items[activeSection].map(item => (

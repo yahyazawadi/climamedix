@@ -84,25 +84,38 @@ function LoadState({ state, t, onRetry }) {
   return null;
 }
 
+function safeHref(url) {
+  const s = String(url ?? '').trim();
+  if (!s) return '';
+  try {
+    const parsed = new URL(s);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return s;
+  } catch {}
+  return '';
+}
+
 /* ---------------- Overview ---------------- */
 function Overview({ lang, t }) {
   const [state, reload] = useLoader(() => networkApi.admin.stats(), []);
   if (state.loading || state.error) return <LoadState state={state} t={t} onRetry={reload} />;
-  const st = state.data.stats;
+  const st = state.data?.stats || {};
+  const byStatus = st.byStatus || {};
+  const byCountry = st.byCountry || {};
+  const byCategory = st.byCategory || {};
   const cat = NETWORK_I18N[lang].membership.categoryOptions;
-  const countries = Object.entries(st.byCountry).sort((a, b) => b[1] - a[1]);
+  const countries = Object.entries(byCountry).sort((a, b) => b[1] - a[1]);
   return (
     <div class="cmn-admin__overview">
       <dl class="cmn-stats cmn-stats--admin">
         {['pending', 'needs_info', 'approved', 'rejected', 'inactive'].map((k) => (
           <div key={k} class={`cmn-stat cmn-stat--${k}`}>
             <dt class="cmn-stat__label">{t.statuses[k]}</dt>
-            <dd class="cmn-stat__value">{st.byStatus[k] || 0}</dd>
+            <dd class="cmn-stat__value">{byStatus[k] || 0}</dd>
           </div>
         ))}
         <div class="cmn-stat">
           <dt class="cmn-stat__label">{t.unread}</dt>
-          <dd class="cmn-stat__value">{st.unreadMessages}</dd>
+          <dd class="cmn-stat__value">{st.unreadMessages || 0}</dd>
         </div>
       </dl>
       <div class="cmn-admin__cols">
@@ -123,7 +136,7 @@ function Overview({ lang, t }) {
           <table class="cmn-table">
             <tbody>
               {Object.keys(cat).map((k) => (
-                <tr key={k}><td>{cat[k]}</td><td class="cmn-num">{st.byCategory[k] || 0}</td></tr>
+                <tr key={k}><td>{cat[k]}</td><td class="cmn-num">{byCategory[k] || 0}</td></tr>
               ))}
             </tbody>
           </table>
@@ -194,8 +207,8 @@ function ApplicationRow({ app, lang, t, onChanged }) {
             <dt>{f.institution}</dt><dd>{app.institution}</dd>
             <dt>{f.position}</dt><dd>{app.current_position}</dd>
             <dt>{f.interests}</dt><dd>{(app.areas_of_interest || []).map((k) => strings.interests[k] || k).join('، ')}</dd>
-            <dt>{f.linkedin}</dt><dd>{app.linkedin_url ? <a href={app.linkedin_url} target="_blank" rel="noopener noreferrer" dir="ltr">{t.open}</a> : '—'}</dd>
-            <dt>{f.cv}</dt><dd>{app.cv_url ? <a href={app.cv_url} target="_blank" rel="noopener noreferrer">{t.open}</a> : '—'}</dd>
+            <dt>{f.linkedin}</dt><dd>{safeHref(app.linkedin_url) ? <a href={safeHref(app.linkedin_url)} target="_blank" rel="noopener noreferrer" dir="ltr">{t.open}</a> : '—'}</dd>
+            <dt>{f.cv}</dt><dd>{safeHref(app.cv_url) ? <a href={safeHref(app.cv_url)} target="_blank" rel="noopener noreferrer">{t.open}</a> : '—'}</dd>
             <dt>{f.consent}</dt><dd>{app.consent_public_profile ? t.yes : t.no}</dd>
             <dt>{f.submitted}</dt><dd>{fmtDate(app.submitted_at, lang)}</dd>
             {app.reviewed_at && (<><dt>{f.reviewed}</dt><dd>{fmtDate(app.reviewed_at, lang)}</dd></>)}
@@ -388,15 +401,24 @@ function CmsEditor({ lang, t }) {
 function Messages({ lang, t }) {
   const [status, setStatus] = useState('unread');
   const [state, reload] = useLoader(() => networkApi.admin.messages(status), [status]);
+  const [actionError, setActionError] = useState('');
   const list = state.data?.messages || [];
 
   const setMsgStatus = async (id, next) => {
+    setActionError('');
     const res = await networkApi.admin.setMessageStatus(id, next);
-    if (res.ok) reload();
+    if (res.ok) {
+      reload();
+    } else {
+      setActionError(t.loadError || (lang === 'ar' ? 'تعذر تحديث حالة الرسالة.' : 'Failed to update message status.'));
+    }
   };
 
   return (
     <div>
+      {actionError && (
+        <p class="cmn-feedback cmn-feedback--error" role="alert">{actionError}</p>
+      )}
       <div class="cmn-toolbar">
         <div class="cmn-segmented" role="group">
           {['unread', 'read', 'replied', 'all'].map((s) => (

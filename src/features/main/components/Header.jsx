@@ -249,7 +249,7 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
                       />
                       <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                         <span style={{ fontWeight: 'bold', fontSize: '15px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#ffffff' }}>
-                          {userProfile?.full_name || user.email.split('@')[0]}
+                          {userProfile?.full_name || user?.email?.split('@')[0] || ''}
                         </span>
                         <span style={{ fontSize: '12px', opacity: 0.6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#E1EFFA' }}>
                           {user.email}
@@ -717,7 +717,7 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
                         </a>
                       )}
 
-                      {hasPermission('manage:people') && (
+                      {hasPermission('manage:fellowships') && (
                         <a
                           href="/fellows"
                           onClick={(e) => {
@@ -1058,7 +1058,7 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
                 />
                 <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                   <span style={{ fontWeight: 'bold', fontSize: '14px', color: '#ffffff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {userProfile?.full_name || user.email.split('@')[0]}
+                    {userProfile?.full_name || user?.email?.split('@')[0] || ''}
                   </span>
                   <span style={{ fontSize: '11px', color: 'rgba(225, 239, 250, 0.6)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {user.email}
@@ -1298,7 +1298,7 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
                   </a>
                 )}
 
-                {hasPermission('manage:people') && (
+                {hasPermission('manage:fellowships') && (
                   <a
                     href="/fellows"
                     onClick={(e) => { e.preventDefault(); onNavigate('fellows'); setDrawerOpen(false); }}

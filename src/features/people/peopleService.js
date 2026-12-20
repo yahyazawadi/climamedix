@@ -26,7 +26,7 @@ export async function fetchPeople({ kind = 'all', includeHidden = false } = {}) 
         .order('sort_order', { ascending: true });
       if (kind !== 'all') query = query.eq('kind', kind);
       const { data, error } = await query;
-      if (error) return [];
+      if (error) throw error;
       return data || [];
     }
     const err = await res.json().catch(() => ({}));

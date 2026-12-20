@@ -10,7 +10,8 @@ import { supabase } from '../../../utils/supabaseClient';
 
 export async function fetchCourseStudentsProgress(courseId = '0509ec71-4043-43d4-9865-b3bca0510458') {
   // 1. Get current session token
-  const { data: { session } } = await supabase.auth.getSession();
+  const sessionRes = await supabase.auth.getSession();
+  const session = sessionRes?.data?.session ?? null;
   if (!session?.access_token) {
     throw new Error('يجب تسجيل الدخول كمسؤول رئيسي (Superadmin) للوصول للتحليلات.');
   }
@@ -66,9 +67,9 @@ export async function fetchCourseStudentsProgress(courseId = '0509ec71-4043-43d4
         q = q.in(inCol, inVals);
       }
       const { data, error } = await q;
-      if (error) break;
-      if (data && data.length > 0) all.push(...data);
-      if (!data || data.length < batchSize) break;
+      if (error || !Array.isArray(data)) break;
+      if (data.length > 0) all.push(...data);
+      if (data.length < batchSize) break;
       from += batchSize;
     }
     return all;
@@ -101,7 +102,7 @@ export async function fetchCourseStudentsProgress(courseId = '0509ec71-4043-43d4
     }
   });
 
-  (watchRes.data || []).forEach(w => {
+  (watchData || []).forEach(w => {
     if (!userProgressMap.has(w.user_id)) {
       userProgressMap.set(w.user_id, {
         completedLessonIds: new Set(),

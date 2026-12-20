@@ -116,7 +116,7 @@ export async function onRequestPatch({ request, env }) {
     const body = await readJson(request);
 
     if (body?.resource === 'message') {
-      if (typeof body.id !== 'string' || !MESSAGE_STATUSES.includes(body.status)) {
+      if (typeof body.id !== 'string' || !body.id.trim() || !MESSAGE_STATUSES.includes(body.status)) {
         return json({ error: 'invalid_body' }, 400);
       }
       const { data, error } = await auth.sb

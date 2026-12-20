@@ -6,6 +6,7 @@ import './ResearchHubPage.css';
 export function ResearchHubPage({ lang, onNavigate }) {
   const [publications, setPublications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const { hasPermission, userProfile } = useAuth();
   const isRtl = lang === 'ar';
 
@@ -18,6 +19,7 @@ export function ResearchHubPage({ lang, onNavigate }) {
   const fetchPublications = async () => {
     try {
       setLoading(true);
+      setLoadError('');
       const { data, error } = await supabase
         .from('publications')
         .select('*')
@@ -27,6 +29,12 @@ export function ResearchHubPage({ lang, onNavigate }) {
       setPublications(data || []);
     } catch (err) {
       console.error("Error fetching publications:", err);
+      setLoadError(
+        isRtl
+          ? 'حدث خطأ أثناء تحميل الأبحاث. يرجى المحاولة لاحقاً.'
+          : 'Failed to load research publications. Please try again later.'
+      );
+      setPublications([]);
     } finally {
       setLoading(false);
     }
@@ -128,6 +136,10 @@ export function ResearchHubPage({ lang, onNavigate }) {
         <div className="rhp-loading">
           <div className="rhp-spinner"></div>
           <p>{isRtl ? 'جاري التحميل...' : 'Loading...'}</p>
+        </div>
+      ) : loadError ? (
+        <div className="rhp-empty" role="alert" style={{ color: '#991b1b', background: '#fef2f2', borderRadius: '12px', padding: '24px' }}>
+          <p>{loadError}</p>
         </div>
       ) : publications.length === 0 ? (
         <div className="rhp-empty">

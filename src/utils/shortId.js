@@ -18,6 +18,7 @@ export function matchEntityByShortOrFullId(list = [], idOrShort) {
 
   // 2. Short ID match (first 7 characters of stripped UUID or prefix)
   const cleanTarget = target.replace(/-/g, '');
+  if (!cleanTarget) return null;
   return list.find(item => {
     if (!item?.id) return false;
     const cleanItemId = String(item.id).toLowerCase().replace(/-/g, '');

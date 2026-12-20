@@ -4,13 +4,45 @@
  * lists, bold, italics) into semantic HTML, and stripping formatting for card previews.
  */
 
+function escapeHtml(text) {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function sanitizeUrl(rawUrl) {
+  const trimmed = String(rawUrl ?? '').trim();
+  if (!trimmed) return '#';
+  if (trimmed.startsWith('/') || trimmed.startsWith('#')) return escapeHtml(trimmed);
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:' || parsed.protocol === 'mailto:') {
+      return escapeHtml(trimmed);
+    }
+  } catch {
+    return '#';
+  }
+  return '#';
+}
+
+function sanitizeHtml(html) {
+  return String(html ?? '')
+    .replace(/<(script|style|iframe|object|embed|svg|math)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(script|style|iframe|object|embed)[^>]*\/?>/gi, '')
+    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/(href|src)\s*=\s*["']?\s*(?:javascript|vbscript|data)\s*:[^"'\s>]*["']?/gi, '$1="#"');
+}
+
 export function formatArticleContent(raw) {
   if (!raw) return '';
   let str = String(raw).replace(/\\n/g, '\n');
 
-  // If already structured with HTML block tags, return unescaped HTML directly
+  // If already structured with HTML block tags, sanitize before returning
   if (/<(p|h[1-6]|ul|ol|div|blockquote|table|section|article)[\s>]/i.test(str)) {
-    return str;
+    return sanitizeHtml(str);
   }
 
   const lines = str.split('\n');
@@ -19,10 +51,11 @@ export function formatArticleContent(raw) {
   let inOl = false;
 
   const inlineFormat = (text) => {
-    return text
+    // Escape raw HTML first, then convert safe markdown tokens
+    return escapeHtml(text)
       .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
       .replace(/\*(.*?)\*/g, '<em>$1</em>')
-      .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+      .replace(/\[(.*?)\]\((.*?)\)/g, (_, label, url) => `<a href="${sanitizeUrl(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`);
   };
 
   for (let i = 0; i < lines.length; i++) {
@@ -72,12 +105,14 @@ export function formatArticleContent(raw) {
 
 export function extractSnippet(raw, maxLength = 120) {
   if (!raw) return '';
-  return String(raw)
+  const cleaned = String(raw)
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
     .replace(/\\n/g, ' ')
     .replace(/\n+/g, ' ')
     .replace(/<[^>]+>/g, '')
     .replace(/[#*_`>~]+/g, '')
     .replace(/\s+/g, ' ')
-    .trim()
-    .substring(0, maxLength) + '...';
+    .trim();
+  if (cleaned.length <= maxLength) return cleaned;
+  return cleaned.substring(0, maxLength) + '...';
 }

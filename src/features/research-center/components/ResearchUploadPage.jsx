@@ -41,6 +41,9 @@ export function ResearchUploadPage({ lang, onNavigate }) {
     try {
       // 1. Upload to Cloudflare R2
       const fileUrl = await uploadFileToR2(attachedFile, 'research_publications');
+      if (!fileUrl) {
+        throw new Error(isRtl ? 'فشل رفع ملف البحث.' : 'Failed to upload research file.');
+      }
 
       // 2. Save to Supabase 'publications' table
       const payload = {

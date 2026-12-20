@@ -66,7 +66,7 @@ export function ArticleReaderPage({ lang, onNavigate }) {
             if (reaction) userLiked = true;
           }
 
-          supabase.rpc('increment_article_view', { article_id: data.id }).then();
+          supabase.rpc('increment_article_view', { article_id: data.id }).then(() => {}, () => {});
 
           setArticle({ 
             ...data, 
@@ -137,14 +137,22 @@ export function ArticleReaderPage({ lang, onNavigate }) {
     }
     
     if (article.userLiked) {
-      await supabase.from('article_reactions').delete().eq('article_id', article.id).eq('user_id', user.id);
+      const { error } = await supabase.from('article_reactions').delete().eq('article_id', article.id).eq('user_id', user.id);
+      if (error) {
+        console.error('Failed to remove article like:', error);
+        return;
+      }
       setArticle(prev => ({
         ...prev,
         userLiked: false,
         likes_count: Math.max(0, (prev.likes_count || 0) - 1)
       }));
     } else {
-      await supabase.from('article_reactions').insert({ article_id: article.id, user_id: user.id });
+      const { error } = await supabase.from('article_reactions').insert({ article_id: article.id, user_id: user.id });
+      if (error) {
+        console.error('Failed to add article like:', error);
+        return;
+      }
       setArticle(prev => ({
         ...prev,
         userLiked: true,

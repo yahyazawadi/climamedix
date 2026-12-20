@@ -66,6 +66,7 @@ export function CertificateAuditDashboard({ lang = 'ar' }) {
 
   const [requests, setRequests]         = useState([]);
   const [loading, setLoading]           = useState(true);
+  const [loadError, setLoadError]       = useState('');
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [metrics, setMetrics]           = useState([]);
   const [quizAttempts, setQuizAttempts] = useState([]);
@@ -104,17 +105,28 @@ export function CertificateAuditDashboard({ lang = 'ar' }) {
 
   async function loadRequests() {
     setLoading(true);
+    setLoadError('');
     if (isMock) {
       setRequests(MOCK_AUDIT_REQUESTS);
       setLoading(false);
       return;
     }
-    const { data: reqs } = await supabase
+    const { data: reqs, error } = await supabase
       .from('certificate_requests')
       .select('*, courses(title_ar, title_en, duration)')
       .eq('status', 'pending')
       .order('requested_at', { ascending: true });
-    if (reqs) setRequests(reqs);
+    if (error) {
+      console.error('Error loading certificate requests:', error);
+      setLoadError(
+        lang === 'ar'
+          ? `خطأ في تحميل طلبات الشهادات: ${error.message || 'غير مصرح'}`
+          : `Failed to load certificate requests: ${error.message || 'Access denied'}`
+      );
+      setRequests([]);
+    } else if (reqs) {
+      setRequests(reqs);
+    }
     setLoading(false);
   }
 
@@ -307,6 +319,10 @@ export function CertificateAuditDashboard({ lang = 'ar' }) {
       {loading ? (
         <div style={{ padding: '40px', textAlign: 'center', color: 'rgba(11,40,73,0.4)', fontFamily: 'Tajawal, sans-serif' }}>
           {lang === 'ar' ? 'جاري التحميل...' : 'Loading...'}
+        </div>
+      ) : loadError ? (
+        <div role="alert" style={{ ...cardBase, padding: '24px', textAlign: 'center', color: '#991b1b', background: '#fef2f2', borderColor: '#fecaca', fontFamily: 'Tajawal, sans-serif' }}>
+          {loadError}
         </div>
       ) : filteredRequests.length === 0 ? (
         <div style={{ ...cardBase, padding: '40px', textAlign: 'center', color: 'rgba(11,40,73,0.4)', fontFamily: 'Tajawal, sans-serif' }}>

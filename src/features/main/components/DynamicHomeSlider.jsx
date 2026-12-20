@@ -50,7 +50,7 @@ export function DynamicHomeSlider({ lang, onNavigate }) {
   };
 
   if (slides.length === 0) {
-    if (!hasPermission('manage:slider')) {
+    if (!hasPermission?.('manage:slider')) {
       return null;
     }
     return (

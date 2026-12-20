@@ -23,8 +23,19 @@ export const R2_PUBLIC_URL = import.meta.env.VITE_R2_PUBLIC_URL;
 export async function uploadFileToR2(file, folder = 'uploads', onProgress = null) {
   if (!file) return null;
 
-  const fileExtension = file.name.split('.').pop();
-  const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExtension}`;
+  const safeFolder = String(folder || 'uploads')
+    .replace(/\\/g, '/')
+    .split('/')
+    .filter((seg) => seg && seg !== '.' && seg !== '..')
+    .map((seg) => seg.replace(/[^a-zA-Z0-9_-]/g, ''))
+    .filter(Boolean)
+    .join('/') || 'uploads';
+
+  const rawName = typeof file.name === 'string' ? file.name : '';
+  const dotIdx = rawName.lastIndexOf('.');
+  const rawExt = dotIdx >= 0 ? rawName.slice(dotIdx + 1) : '';
+  const safeExt = rawExt.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10) || 'bin';
+  const fileName = `${safeFolder}/${Date.now()}-${Math.random().toString(36).substring(7)}.${safeExt}`;
 
   if (onProgress) {
     const command = new PutObjectCommand({

@@ -14,6 +14,7 @@ export function EventsPage({ lang, onNavigate }) {
 
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [registeredEvents, setRegisteredEvents] = useState({});
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -37,16 +38,25 @@ export function EventsPage({ lang, onNavigate }) {
 
   const fetchEvents = async () => {
     setLoading(true);
+    setLoadError('');
     const { data, error } = await supabase
       .from('events')
       .select('*')
       .order('event_date', { ascending: true });
-      
-    if (data && !error) {
+
+    if (error) {
+      console.error('Error fetching events:', error);
+      setLoadError(
+        isArabic
+          ? 'حدث خطأ أثناء تحميل الفعاليات.'
+          : 'Failed to load events.'
+      );
+      setEvents([]);
+    } else if (data) {
       const mapped = data.map(db => ({
         id: db.id,
         title: isArabic ? db.title_ar : (db.title_en || db.title_ar),
-        date: db.event_date ? db.event_date.split('T')[0] : '', 
+        date: db.event_date ? db.event_date.split('T')[0] : '',
         time: db.time,
         type: isArabic ? (db.type_ar || db.type) : (db.type_en || db.type_ar || db.type),
         desc: isArabic ? db.description_ar : (db.description_en || db.description_ar),
@@ -163,6 +173,11 @@ export function EventsPage({ lang, onNavigate }) {
             position: 'relative',
             overflow: 'hidden'
           }}>
+            {loadError && (
+              <div role="alert" style={{ padding: '14px 18px', borderRadius: '10px', background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', marginBottom: '20px', fontSize: '14px' }}>
+                {loadError}
+              </div>
+            )}
             <div style={{
               position: 'absolute',
               top: 0,

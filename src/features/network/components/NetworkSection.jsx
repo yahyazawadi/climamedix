@@ -74,7 +74,7 @@ export function NetworkSection({ view, lang, navigate }) {
   if (view === 'network') page = <NetworkHome lang={lang} go={go} />;
   else if (view === 'network-about') page = <NetworkAbout lang={lang} go={go} />;
   else if (view === 'network-focus') page = <NetworkFocusOverview lang={lang} go={go} />;
-  else if (view.startsWith('network-focus:')) {
+  else if (typeof view === 'string' && view.startsWith('network-focus:')) {
     page = <NetworkFocusDetail key={view} slug={view.slice('network-focus:'.length)} lang={lang} go={go} />;
   } else if (view === 'network-membership') page = <NetworkMembership lang={lang} go={go} />;
   else if (view === 'network-contact') page = <NetworkContact lang={lang} go={go} />;

@@ -134,8 +134,8 @@ export function AuthProvider({ children, initialProfile = null, initialDevAdmin 
   };
 
   const verifyAndSetDevAdmin = async () => {
-    setDevAdminMode(true);
-    return true;
+    console.warn('verifyAndSetDevAdmin is disabled: client-side role elevation is not permitted.');
+    return false;
   };
 
   // Helper to fetch profile and update online status – robust retry with exponential backoff

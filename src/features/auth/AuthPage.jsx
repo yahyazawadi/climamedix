@@ -59,7 +59,7 @@ export function AuthPage({ onAuthSuccess, lang = 'ar' }) {
     } catch (err) {
       showAlert(
         'error', 
-        err.message || (lang === 'ar' ? 'حدث خطأ في الاتصال بمزود الخدمة' : 'An error occurred connecting to Google')
+        err?.message || (lang === 'ar' ? 'حدث خطأ في الاتصال بمزود الخدمة' : 'An error occurred connecting to Google')
       );
     } finally {
       isSubmitting.current = false;

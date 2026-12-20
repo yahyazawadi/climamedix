@@ -247,19 +247,25 @@ export function CourseDetailModal({ lang = 'ar', course, userId, userProfile: pr
       requested_at: new Date().toISOString()
     };
     
-    const { data, error } = await supabase
-      .from('certificate_requests')
-      .upsert(payload, { onConflict: 'user_id, course_id' })
-      .select()
-      .single();
+    try {
+      const { data, error } = await supabase
+        .from('certificate_requests')
+        .upsert(payload, { onConflict: 'user_id, course_id' })
+        .select()
+        .single();
 
-    if (!error && data) {
-      setCertRequest(data);
-    } else {
-      console.error('Submit Cert Request Error:', error);
+      if (!error && data) {
+        setCertRequest(data);
+      } else {
+        console.error('Submit Cert Request Error:', error);
+        alert(lang === 'ar' ? 'حدث خطأ أثناء تقديم الطلب.' : 'An error occurred while submitting the request.');
+      }
+    } catch (err) {
+      console.error('Submit Cert Request Error:', err);
       alert(lang === 'ar' ? 'حدث خطأ أثناء تقديم الطلب.' : 'An error occurred while submitting the request.');
+    } finally {
+      setCertRequestLoading(false);
     }
-    setCertRequestLoading(false);
   }
 
   // ─── URL Syncing ──────────────────────────────────────────────────────────
@@ -299,16 +305,19 @@ export function CourseDetailModal({ lang = 'ar', course, userId, userProfile: pr
           if (attempt) {
             setQuizPassed(true);
             setLastQuizScore(attempt.score);
-            // Retroactively ensure this lesson is in the completedSet
-            setCompletedSet(prev => {
-              if (!prev.has(activeLessonId)) {
-                const newSet = new Set([...prev, activeLessonId]);
-                // Try to sync it with DB just in case it was missing
-                markLessonComplete(userId, activeLessonId).catch(console.error);
-                return newSet;
-              }
-              return prev;
-            });
+            // Retroactively ensure this lesson is in the completedSet (rollback if DB sync fails)
+            const needsSync = !completedSet.has(activeLessonId);
+            if (needsSync) {
+              setCompletedSet(prev => new Set([...prev, activeLessonId]));
+              markLessonComplete(userId, activeLessonId).catch((err) => {
+                console.error(err);
+                setCompletedSet(prev => {
+                  const next = new Set(prev);
+                  next.delete(activeLessonId);
+                  return next;
+                });
+              });
+            }
           } else {
             setQuizPassed(false);
             setLastQuizScore(null);

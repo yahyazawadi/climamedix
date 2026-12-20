@@ -97,8 +97,8 @@ export async function submitStudentAssignment({
   solutionUrl, 
   notes 
 }) {
-  const { data: { session } } = await supabase.auth.getSession();
-  const token = session?.access_token;
+  const sessionRes = await supabase.auth.getSession();
+  const token = sessionRes?.data?.session?.access_token;
 
   if (!token) {
     throw new Error('يجب تسجيل الدخول أولاً لتسليم الواجب.');
@@ -137,8 +137,8 @@ export async function fetchAdminSubmissions({ userProfile, courseId, lessonId })
     throw new Error('Unauthorized: Only administrators can view student submissions.');
   }
 
-  const { data: { session } } = await supabase.auth.getSession();
-  const token = session?.access_token;
+  const sessionRes = await supabase.auth.getSession();
+  const token = sessionRes?.data?.session?.access_token;
 
   if (!token) {
     throw new Error('Session expired. Please log in again.');

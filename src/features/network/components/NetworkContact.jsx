@@ -143,18 +143,35 @@ export function NetworkContact({ lang }) {
             <dl class="cmn-channels">
               <dt>{c.emailLabel}</dt>
               <dd><a href={`mailto:${info.email}`} dir="ltr">{info.email}</a></dd>
-              {info.linkedinUrl && (
-                <>
-                  <dt>LinkedIn</dt>
-                  <dd><a href={info.linkedinUrl} target="_blank" rel="noopener noreferrer" dir="ltr">{info.linkedinUrl.replace(/^https?:\/\/(www\.)?/, '')}</a></dd>
-                </>
-              )}
-              {info.instagramUrl && (
-                <>
-                  <dt>Instagram</dt>
-                  <dd><a href={info.instagramUrl} target="_blank" rel="noopener noreferrer" dir="ltr">{info.instagramUrl.replace(/^https?:\/\/(www\.)?/, '')}</a></dd>
-                </>
-              )}
+              {(() => {
+                const safe = (u) => {
+                  const s = String(u ?? '').trim();
+                  try {
+                    const p = new URL(s);
+                    return (p.protocol === 'https:' || p.protocol === 'http:') ? s : '';
+                  } catch {
+                    return '';
+                  }
+                };
+                const li = safe(info.linkedinUrl);
+                const ig = safe(info.instagramUrl);
+                return (
+                  <>
+                    {li && (
+                      <>
+                        <dt>LinkedIn</dt>
+                        <dd><a href={li} target="_blank" rel="noopener noreferrer" dir="ltr">{li.replace(/^https?:\/\/(www\.)?/, '')}</a></dd>
+                      </>
+                    )}
+                    {ig && (
+                      <>
+                        <dt>Instagram</dt>
+                        <dd><a href={ig} target="_blank" rel="noopener noreferrer" dir="ltr">{ig.replace(/^https?:\/\/(www\.)?/, '')}</a></dd>
+                      </>
+                    )}
+                  </>
+                );
+              })()}
             </dl>
           </aside>
         </div>

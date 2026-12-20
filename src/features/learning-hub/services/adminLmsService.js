@@ -177,6 +177,13 @@ export async function uploadVideoToR2(file, onProgress) {
     throw new Error('R2 environment variables are not configured');
   }
 
+  let parsedEndpoint;
+  try {
+    parsedEndpoint = new URL(R2_ENDPOINT);
+  } catch {
+    throw new Error('R2 endpoint environment variable is not a valid URL');
+  }
+
   const ext = file.name.split('.').pop()?.toLowerCase() || 'webm';
   const key = `videos/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
   const url = `${R2_ENDPOINT}/${R2_BUCKET}/${key}`;
@@ -188,7 +195,7 @@ export async function uploadVideoToR2(file, onProgress) {
   const region = 'auto';
   const service = 's3';
 
-  const canonicalHeaders = `content-type:${file.type}\nhost:${new URL(R2_ENDPOINT).host}\nx-amz-date:${amzDate}\n`;
+  const canonicalHeaders = `content-type:${file.type}\nhost:${parsedEndpoint.host}\nx-amz-date:${amzDate}\n`;
   const signedHeaders = 'content-type;host;x-amz-date';
 
   // For simplicity with R2, use pre-signed URL via aws4fetch approach

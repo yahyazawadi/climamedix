@@ -22,15 +22,6 @@ export function CertificateVerificationPage({ lang = 'ar', certId }) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    // DEV BYPASS: ?mock=1 skips Supabase and renders fake data instantly
-    const isMock = new URLSearchParams(window.location.search).get('mock') === '1';
-    if (isMock) {
-      console.warn('[DEV] Certificate verification running in MOCK mode — not hitting Supabase.');
-      setCertRequest({ ...MOCK_CERT, id: certId || MOCK_CERT.id });
-      setLoading(false);
-      return;
-    }
-
     async function verifyCert() {
       try {
         setLoading(true);
@@ -54,9 +45,12 @@ export function CertificateVerificationPage({ lang = 'ar', certId }) {
         setLoading(false);
       }
     }
-    
+
     if (certId) {
       verifyCert();
+    } else {
+      setError(lang === 'ar' ? 'معرف الشهادة غير موجود' : 'Certificate ID is missing');
+      setLoading(false);
     }
   }, [certId, lang]);
 

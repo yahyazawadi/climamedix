@@ -14,7 +14,8 @@ export function normalizeCountryName(country, isArabic = true) {
     lower.includes('west bank') ||
     lower.includes('gaza') ||
     lower.includes('فلسطين') ||
-    lower.includes('إسرائيل')
+    lower.includes('إسرائيل') ||
+    lower.includes('اسرائيل')
   ) {
     return isArabic ? 'فلسطين' : 'Palestine';
   }

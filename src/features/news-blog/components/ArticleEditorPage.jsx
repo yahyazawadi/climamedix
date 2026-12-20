@@ -98,11 +98,18 @@ export function ArticleEditorPage({ lang, onNavigate }) {
               teaser_permission_key: data.teaser_permission_key || 'view:public_content',
               full_access_permission_key: data.full_access_permission_key || 'view:free_content',
             });
-            setContent(data.content_ar || data.content_en || '');
+            setContent(lang === 'en' ? (data.content_en || data.content_ar || '') : (data.content_ar || data.content_en || ''));
             if (data.cover_image) {
               setThumbnailPreview(data.cover_image);
             }
+          } else if (error) {
+            setSaveError(isRtl ? 'تعذر تحميل المقال.' : 'Failed to load article.');
           }
+          setIsLoadingArticle(false);
+        })
+        .catch((err) => {
+          console.error('Error loading article:', err);
+          setSaveError(isRtl ? 'تعذر تحميل المقال.' : 'Failed to load article.');
           setIsLoadingArticle(false);
         });
     }
@@ -192,8 +199,8 @@ export function ArticleEditorPage({ lang, onNavigate }) {
       const payload = {
         ...form,
         published_at: form.published_at ? new Date(`${form.published_at}T12:00:00Z`).toISOString() : new Date().toISOString(),
-        content_ar: finalContent,
-        content_en: finalContent,
+        content_ar: lang === 'en' && existingArticle?.content_ar ? existingArticle.content_ar : finalContent,
+        content_en: lang !== 'en' && existingArticle?.content_en ? existingArticle.content_en : finalContent,
         cover_image: coverImageUrl,
         ...(articleId ? {} : { created_by: user?.id })
       };

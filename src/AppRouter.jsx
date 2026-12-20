@@ -88,6 +88,7 @@ const getNetworkFocusView = (p) => {
 };
 
 export const getViewFromPath = (path) => {
+  if (typeof path !== 'string') return 'newhome';
   let p = path.replace(/\/$/, "");
   if (!p) p = '/';
 
@@ -124,6 +125,7 @@ export const getViewFromPath = (path) => {
 };
 
 export const isKnownPath = (path) => {
+  if (typeof path !== 'string') return false;
   let p = path.replace(/\/$/, "");
   if (!p) return true;
 
@@ -148,7 +150,8 @@ export const isKnownPath = (path) => {
 
 export const getPathFromView = (view) => {
   if (typeof view === 'string' && view.startsWith('network-focus:')) {
-    return NETWORK_FOCUS_PREFIX + view.slice('network-focus:'.length);
+    const slug = view.slice('network-focus:'.length);
+    return NETWORK_FOCUS_SLUGS.includes(slug) ? NETWORK_FOCUS_PREFIX + slug : '/network';
   }
   // The first alias in the array is treated as the "canonical" or primary URL for that view
   return ROUTE_ALIASES[view] ? ROUTE_ALIASES[view][0] : '/newhome';
@@ -368,11 +371,9 @@ function ProtectedRoute({ permission, children, lang = 'ar', onNavigate }) {
     );
   }
 
-  const isMock = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mock') === '1';
-
-  const isAllowed = isMock || (Array.isArray(permission) 
+  const isAllowed = Array.isArray(permission)
     ? permission.some(p => hasPermission(p))
-    : hasPermission(permission));
+    : hasPermission(permission);
 
   if (!isAllowed) {
     return (
@@ -426,14 +427,20 @@ export function AppRouter({ currentView, setCurrentView, lang, setOpenedModal, n
               redirectUrl = params.get('redirect');
             } catch (e) {}
           }
-          if (redirectUrl && (redirectUrl.startsWith('/') || redirectUrl.startsWith('http'))) {
-            let pathWithQuery = redirectUrl;
-            if (redirectUrl.startsWith('http')) {
+          let pathWithQuery = null;
+          if (redirectUrl && typeof redirectUrl === 'string') {
+            if (redirectUrl.startsWith('/') && !redirectUrl.startsWith('//')) {
+              pathWithQuery = redirectUrl;
+            } else if (redirectUrl.startsWith('http://') || redirectUrl.startsWith('https://')) {
               try {
                 const u = new URL(redirectUrl);
-                pathWithQuery = u.pathname + u.search;
+                if (typeof window !== 'undefined' && u.origin === window.location.origin) {
+                  pathWithQuery = u.pathname + u.search;
+                }
               } catch (e) {}
             }
+          }
+          if (pathWithQuery) {
             const [targetPath] = pathWithQuery.split('?');
             const targetView = getViewFromPath(targetPath);
             window.history.pushState({}, '', pathWithQuery);

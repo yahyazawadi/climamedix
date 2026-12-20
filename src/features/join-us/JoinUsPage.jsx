@@ -40,6 +40,7 @@ export function JoinUsPage({ lang, onNavigate }) {
   
   const [requests, setRequests] = useState([]);
   const [loadingRequests, setLoadingRequests] = useState(false);
+  const [requestsError, setRequestsError] = useState('');
   const [processingId, setProcessingId] = useState(null);
 
   const handleApproveRequest = async (item) => {
@@ -117,12 +118,21 @@ export function JoinUsPage({ lang, onNavigate }) {
     if (canViewRequests) {
       const fetchRequests = async () => {
         setLoadingRequests(true);
+        setRequestsError('');
         const { data, error } = await supabase
           .from('join_requests')
           .select('*')
           .order('created_at', { ascending: false });
-        
-        if (!error && data) {
+
+        if (error) {
+          console.error('Error loading join requests:', error);
+          setRequestsError(
+            isArabic
+              ? `خطأ في تحميل طلبات الانضمام: ${error.message || 'غير مصرح'}`
+              : `Failed to load join requests: ${error.message || 'Access denied'}`
+          );
+          setRequests([]);
+        } else if (data) {
           const { data: profiles } = await supabase.from('profiles').select('email, role, id');
           const profilesByEmail = {};
           if (profiles) {
@@ -673,6 +683,11 @@ export function JoinUsPage({ lang, onNavigate }) {
                   {loadingRequests && <span style={{ fontSize: '14px', fontWeight: 'normal', margin: '0 10px', color: '#15b47a' }}>{isArabic ? 'جاري التحميل...' : 'Loading...'}</span>}
                   {!loadingRequests && <span style={{ fontSize: '14px', fontWeight: 'normal', margin: '0 10px', color: 'rgba(11,40,73,0.5)' }}>({requests.length})</span>}
                 </h3>
+                {requestsError && (
+                  <div role="alert" style={{ padding: '14px 16px', borderRadius: '10px', background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: '14px' }}>
+                    {requestsError}
+                  </div>
+                )}
                 {requests.map(item => (
                   <GlassCard 
                     key={item.id} 

@@ -24,6 +24,7 @@ export function UserStatsDashboard({ lang = 'ar' }) {
 
   const [profiles, setProfiles] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [statsError, setStatsError] = useState('');
   const [activeTab, setActiveTab] = useState('course-progress'); // default directly to course progress for superadmin
 
   // Modal State
@@ -32,6 +33,7 @@ export function UserStatsDashboard({ lang = 'ar' }) {
   const fetchProfiles = async () => {
     if (!isSuperadmin) return;
     setLoading(true);
+    setStatsError('');
     try {
       const { data, error } = await supabase
         .from('profiles')
@@ -41,6 +43,12 @@ export function UserStatsDashboard({ lang = 'ar' }) {
       setProfiles(data || []);
     } catch (err) {
       console.error('Error fetching stats:', err);
+      setStatsError(
+        lang === 'ar'
+          ? 'حدث خطأ أثناء تحميل الإحصائيات.'
+          : 'Failed to load statistics.'
+      );
+      setProfiles([]);
     } finally {
       setLoading(false);
     }
@@ -169,6 +177,11 @@ export function UserStatsDashboard({ lang = 'ar' }) {
         </div>
 
         {/* Navigation Tabs */}
+        {statsError && (
+          <div role="alert" style={{ marginTop: '14px', padding: '12px 16px', borderRadius: '10px', background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: '14px' }}>
+            {statsError}
+          </div>
+        )}
         <div style={{ display: 'flex', gap: '10px', marginTop: '20px', borderBottom: '1px solid rgba(11, 40, 73, 0.1)', paddingBottom: '12px' }}>
           <button
             type="button"

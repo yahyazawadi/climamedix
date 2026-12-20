@@ -69,9 +69,13 @@ export const authService = {
     });
     if (error) throw error;
     
-    // Set online status to true
+    // Set online status to true (non-critical: must not fail login if RLS blocks update)
     if (data?.user) {
-      await this.updateOnlineStatus(data.user.id, true);
+      try {
+        await this.updateOnlineStatus(data.user.id, true);
+      } catch (err) {
+        console.warn('Non-critical updateOnlineStatus failed on sign in:', err);
+      }
     }
     return data;
   },
@@ -149,29 +153,35 @@ export const authService = {
       .single();
     
     if (error) throw error;
+    if (!data) return null;
 
     // Fetch custom permissions for this user
+    let permissionsLoaded = false;
     try {
-      const { data: permsData } = await supabase
+      const { data: permsData, error: permsError } = await supabase
         .from('user_permissions')
         .select('permissions(perm_key)')
         .eq('user_id', userId)
         .eq('is_granted', true);
-        
-      if (permsData) {
-        data.custom_permissions = permsData
+
+      if (permsError) {
+        console.error('Error fetching custom permissions:', permsError);
+        data.custom_permissions = [];
+      } else {
+        permissionsLoaded = true;
+        data.custom_permissions = (permsData || [])
           .map(row => row.permissions?.perm_key)
           .filter(Boolean);
-      } else {
-        data.custom_permissions = [];
       }
     } catch (err) {
       console.error('Error fetching custom permissions:', err);
       data.custom_permissions = [];
     }
 
-    // Cache the retrieved profile
-    this.setCachedProfile(userId, data);
+    // Only cache the profile when permissions loaded cleanly (avoid poisoning cache with [])
+    if (permissionsLoaded) {
+      this.setCachedProfile(userId, data);
+    }
 
     return data;
   }

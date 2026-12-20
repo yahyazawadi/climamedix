@@ -38,8 +38,9 @@ export function adminClient(env) {
  * Returns the Supabase user, or null when the header is missing or invalid.
  */
 export async function getCaller(request, env) {
-  const header = request.headers.get('Authorization') || '';
-  const token = header.replace(/^Bearer\s+/i, '').trim();
+  const header = (request.headers.get('Authorization') || '').trim();
+  const match = header.match(/^Bearer\s+(.+)$/i);
+  const token = match ? match[1].trim() : '';
   if (!token) return null;
   const { url, anonKey } = supabaseConfig(env);
   const sbUser = createClient(url, anonKey, {

@@ -17,10 +17,15 @@ export function useNetworkCms() {
   useEffect(() => {
     if (cmsCache) return undefined;
     let alive = true;
-    if (!cmsPromise) cmsPromise = fetchCmsSections().catch(() => ({}));
+    if (!cmsPromise) cmsPromise = fetchCmsSections().catch(() => null);
     cmsPromise.then((r) => {
-      cmsCache = r;
-      if (alive) setRows(r);
+      cmsPromise = null;
+      if (r && Object.keys(r).length > 0) {
+        cmsCache = r;
+        if (alive) setRows(r);
+      } else if (alive) {
+        setRows({});
+      }
     });
     return () => {
       alive = false;

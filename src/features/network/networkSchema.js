@@ -59,24 +59,25 @@ export function isHttpsUrl(v) {
  * Returns { errors: {field: code}, value: cleanRecord }.
  * Error codes are translated on the client: 'required', 'invalid', 'too_long'.
  */
-export function validateApplication(input = {}) {
+export function validateApplication(input) {
+  const safeInput = input && typeof input === 'object' ? input : {};
   const errors = {};
   const v = {
-    full_name: str(input.full_name),
-    email: str(input.email).toLowerCase(),
-    country: str(input.country).toUpperCase(),
-    city: str(input.city),
-    professional_category: str(input.professional_category),
-    healthcare_specialty: str(input.healthcare_specialty),
-    institution: str(input.institution),
-    current_position: str(input.current_position),
-    linkedin_url: str(input.linkedin_url) || null,
-    areas_of_interest: Array.isArray(input.areas_of_interest)
-      ? [...new Set(input.areas_of_interest.map(str))]
+    full_name: str(safeInput.full_name),
+    email: str(safeInput.email).toLowerCase(),
+    country: str(safeInput.country).toUpperCase(),
+    city: str(safeInput.city),
+    professional_category: str(safeInput.professional_category),
+    healthcare_specialty: str(safeInput.healthcare_specialty),
+    institution: str(safeInput.institution),
+    current_position: str(safeInput.current_position),
+    linkedin_url: str(safeInput.linkedin_url) || null,
+    areas_of_interest: Array.isArray(safeInput.areas_of_interest)
+      ? [...new Set(safeInput.areas_of_interest.map(str))]
       : [],
-    why_join: str(input.why_join),
-    cv_url: str(input.cv_url) || null,
-    consent_public_profile: input.consent_public_profile === true,
+    why_join: str(safeInput.why_join),
+    cv_url: str(safeInput.cv_url) || null,
+    consent_public_profile: safeInput.consent_public_profile === true,
   };
 
   const requiredShort = ['full_name', 'city', 'healthcare_specialty', 'institution', 'current_position'];
@@ -110,13 +111,14 @@ export function validateApplication(input = {}) {
   return { errors, value: v };
 }
 
-export function validateContact(input = {}) {
+export function validateContact(input) {
+  const safeInput = input && typeof input === 'object' ? input : {};
   const errors = {};
   const v = {
-    full_name: str(input.full_name),
-    email: str(input.email).toLowerCase(),
-    subject: str(input.subject),
-    message: str(input.message),
+    full_name: str(safeInput.full_name),
+    email: str(safeInput.email).toLowerCase(),
+    subject: str(safeInput.subject),
+    message: str(safeInput.message),
   };
   if (!v.full_name) errors.full_name = 'required';
   else if (v.full_name.length > LIMITS.short) errors.full_name = 'too_long';

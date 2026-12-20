@@ -58,8 +58,9 @@ export function applicationAdminNoticeEmail(env, app) {
   ]
     .map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#64748b">${k}</td><td style="padding:4px 0">${escapeHtml(v)}</td></tr>`)
     .join('');
+  const safeName = String(app.full_name ?? '').replace(/[\r\n]+/g, ' ').trim();
   return {
-    subject: `New Network application: ${app.full_name}`,
+    subject: `New Network application: ${safeName}`,
     html: layout(env, {
       arTitle: 'طلب عضوية جديد',
       arBody: p('وصل طلب عضوية جديد إلى شبكة المهنيين وينتظر المراجعة.'),
@@ -118,8 +119,9 @@ export function decisionEmail(env, app, action, message) {
 }
 
 export function contactAdminEmail(env, msg) {
+  const safeSubject = String(msg.subject ?? '').replace(/[\r\n]+/g, ' ').trim();
   return {
-    subject: `[Network contact] ${msg.subject}`,
+    subject: `[Network contact] ${safeSubject}`,
     html: layout(env, {
       arTitle: 'رسالة جديدة من صفحة التواصل',
       arBody: p('وصلت رسالة جديدة عبر نموذج التواصل في شبكة المهنيين.'),

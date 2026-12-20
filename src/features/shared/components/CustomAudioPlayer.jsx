@@ -120,13 +120,19 @@ export function CustomAudioPlayer({ src, title = 'Audio Track', userId, lessonId
   }, [src]);
 
   const togglePlay = () => {
-    if (audioRef.current) {
-      if (isPlaying) {
-        audioRef.current.pause();
+    if (!audioRef.current) return;
+    if (isPlaying) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    } else {
+      const playPromise = audioRef.current.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise
+          .then(() => setIsPlaying(true))
+          .catch(() => setIsPlaying(false));
       } else {
-        audioRef.current.play();
+        setIsPlaying(true);
       }
-      setIsPlaying(!isPlaying);
     }
   };
 
@@ -212,10 +218,13 @@ export function CustomAudioPlayer({ src, title = 'Audio Track', userId, lessonId
   };
 
   const handleSeek = (e) => {
-    if (!audioRef.current || duration === 0) return;
+    if (!audioRef.current || !Number.isFinite(duration) || duration <= 0 || !waveformRef.current) return;
     const rect = waveformRef.current.getBoundingClientRect();
-    const percent = (e.clientX - rect.left) / rect.width;
+    if (!rect || !Number.isFinite(rect.width) || rect.width <= 0) return;
+    const rawPercent = (e.clientX - rect.left) / rect.width;
+    const percent = Math.max(0, Math.min(1, rawPercent));
     const newTime = percent * duration;
+    if (!Number.isFinite(newTime)) return;
     audioRef.current.currentTime = newTime;
     setCurrentTime(newTime);
   };

@@ -180,3 +180,35 @@
 | **9** | 3-Pillar Shell, `My Dashboard` & Community Workspaces (Mockups #1–2, #12–19) | **DONE & LIVE (`927a518`, `20261221j/l/m`) ✅** | `research_projects` (≥2 disciplines enforced on all transitions + member deletes/moves), Nabd Akhdar Stage 4+6 reviewer gates, `MyDashboardPage` (`/my-dashboard`) |
 | **10** | Certificates v2, Manual Payment Bridge, 13 Emails & Admin Hub (Mockups #20–22) | **DONE & LIVE (`8767a4e`, `aed2e0c`, `20261221k/l`) ✅** | Sequential `CMX-YYYY-CRS/FEL-XXXXXX` IDs, `certificates_v2` revocation log + `CHECK`, `course_orders` manual approval bridge + unique pending index + compensating rollback, `notification_log` |
 
+
+---
+
+## 7. Local Dev Preview & Changed Pages Index
+
+- **Local dev server:** `npm run dev` → `http://localhost:9090/` *(does not run Cloudflare Pages `/api/*` functions; use deployed site or preview URL for API-backed flows)*
+
+### New Pages Added
+- **Fellowships (public & apply):** `http://localhost:9090/fellowships`
+- **Fellow Dashboard (tracks & waivers):** `http://localhost:9090/fellowship/dashboard`
+- **Fellowships Admin (programmes, form builder, course linker, review/CSV):** `http://localhost:9090/admin/fellowships`
+- **My Dashboard (3-pillar hub):** `http://localhost:9090/my-dashboard`
+
+### Major Updated Pages
+- **Learning Hub (filters, metadata badges, separation notice, guard messages):** `http://localhost:9090/courses`
+- **Course Builder (metadata & discipline tagging):** `http://localhost:9090/admin/courses`
+- **Fellows & Alumni (hardcoded cards removed, links to `/fellowships`):** `http://localhost:9090/fellows`
+- **Certificate Verification (non-PII RPC, EN/AR name fix):** `http://localhost:9090/verify/CERT-ID`
+- **Article Editor (AR/EN overwrite, Cancel route, paste & blob fixes):** `http://localhost:9090/write-article`
+- **Article Reader (`public_profiles` view):** `http://localhost:9090/news`
+
+### Other Updated Pages & Hubs
+- **Home / Slider:** `http://localhost:9090/`
+- **Research Hub & Upload:** `http://localhost:9090/research` · `http://localhost:9090/research-upload`
+- **Events:** `http://localhost:9090/events`
+- **Opportunities:** `http://localhost:9090/opportunities`
+- **About Us:** `http://localhost:9090/about`
+- **Join Us:** `http://localhost:9090/join`
+- **Profile:** `http://localhost:9090/profile`
+- **Network Pages:** `http://localhost:9090/network` · `http://localhost:9090/network/membership` · `http://localhost:9090/network/community` · `http://localhost:9090/admin/network`
+- **Admin Dashboards:** `http://localhost:9090/admin/users` · `http://localhost:9090/admin/stats` · `http://localhost:9090/admin/certificates` · `http://localhost:9090/admin/slider`
+- **Auth:** `http://localhost:9090/auth`

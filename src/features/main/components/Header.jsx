@@ -962,6 +962,34 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
               <span class="figma-nav-text">{formatTwoLines(lang === 'ar' ? 'مجتمعنا' : 'Our Community')}</span>
             </a>
 
+            {/* Fellowships (public programmes & apply) */}
+            <a 
+              href="/fellowships" 
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('fellowships');
+              }}
+              class={`figma-nav-item ${currentView === 'fellowships' || currentView === 'fellow-dashboard' ? 'active' : ''}`}
+            >
+              <img src={iconOpportunities} class="figma-nav-icon" alt={lang === 'ar' ? 'برامج الزمالة' : 'Fellowships'} />
+              <span class="figma-nav-text">{formatTwoLines(lang === 'ar' ? 'برامج الزمالة' : 'Fellowships')}</span>
+            </a>
+
+            {/* My Dashboard (3-pillar hub for signed-in users) */}
+            {user && (
+              <a 
+                href="/my-dashboard" 
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('my-dashboard');
+                }}
+                class={`figma-nav-item ${currentView === 'my-dashboard' ? 'active' : ''}`}
+              >
+                <img src={iconProfile} class="figma-nav-icon" alt={lang === 'ar' ? 'لوحة حسابي' : 'My Dashboard'} />
+                <span class="figma-nav-text">{formatTwoLines(lang === 'ar' ? 'لوحة حسابي' : 'My Dashboard')}</span>
+              </a>
+            )}
+
             {/* Fellows & Alumni */}
             <a 
               href="/fellows" 
@@ -1371,6 +1399,12 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
             <a href="#auth" onClick={(e) => { e.preventDefault(); onNavigate('auth'); setDrawerOpen(false); }} class="drawer-link" style={{ color: '#15b47a' }}>{t.login}</a>
           )}
           <a href="#home" onClick={(e) => { e.preventDefault(); onNavigate(currentView === 'newhome' ? 'newhome' : 'home'); setDrawerOpen(false); }} class="drawer-link">{t.home}</a>
+          {user && (
+            <>
+              <a href="/my-dashboard" onClick={(e) => { e.preventDefault(); onNavigate('my-dashboard'); setDrawerOpen(false); }} class="drawer-link" style={{ color: '#15b47a', fontWeight: 'bold' }}>{lang === 'ar' ? 'لوحة حسابي' : 'My Dashboard'}</a>
+              <a href="/fellowship/dashboard" onClick={(e) => { e.preventDefault(); onNavigate('fellow-dashboard'); setDrawerOpen(false); }} class="drawer-link">{lang === 'ar' ? 'لوحة الزميل' : 'Fellow Dashboard'}</a>
+            </>
+          )}
           <a href="#about" onClick={(e) => { e.preventDefault(); onNavigate('about'); setDrawerOpen(false); }} class="drawer-link">{t.about}</a>
           <a href="#learning-hub" onClick={(e) => { e.preventDefault(); onNavigate('courses'); setDrawerOpen(false); }} class="drawer-link">{lang === 'ar' ? 'المركز التعليمي' : 'Learning Hub'}</a>
           <a href="#opportunities" onClick={(e) => { e.preventDefault(); onNavigate('opportunities'); setDrawerOpen(false); }} class="drawer-link">{t.opportunities}</a>

@@ -3,6 +3,16 @@ import { supabase } from '../../../utils/supabaseClient';
 import { useAuth } from '../../auth/hooks/useAuth';
 import './ResearchHubPage.css';
 
+function isSafeHttpUrl(url) {
+  if (typeof url !== 'string' || !url.trim()) return false;
+  try {
+    const parsed = new URL(url, window.location.origin);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 export function ResearchHubPage({ lang, onNavigate }) {
   const [publications, setPublications] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -41,7 +51,7 @@ export function ResearchHubPage({ lang, onNavigate }) {
   };
 
   const getFileExtension = (url) => {
-    if (!url) return '';
+    if (typeof url !== 'string' || !url) return '';
     return url.split('.').pop().toLowerCase();
   };
 
@@ -163,7 +173,7 @@ export function ResearchHubPage({ lang, onNavigate }) {
               </p>
               
               <div className="rhp-card-footer">
-                {pub.pdf_url ? (
+                {isSafeHttpUrl(pub.pdf_url) ? (
                   canDownload ? (
                     <a href={pub.pdf_url} target="_blank" rel="noreferrer" className="rhp-download-btn" onClick={e => e.stopPropagation()}>
                       {renderIcon(pub.pdf_url)} {isRtl ? 'تحميل' : 'Download'}

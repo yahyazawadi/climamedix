@@ -42,15 +42,19 @@ export function ArticleReaderPage({ lang, onNavigate }) {
         if (!data) {
           setErrorMsg(lang === 'ar' ? 'المقال غير موجود' : 'Article not found');
         } else {
-          // Fetch author avatar from non-PII public_profiles view
+          // Fetch author avatar from non-PII public_profiles view (never fail article load)
           if (data.created_by) {
-            const { data: profileData } = await supabase
-              .from('public_profiles')
-              .select('avatar_url')
-              .eq('id', data.created_by)
-              .single();
-            if (profileData?.avatar_url) {
-              data.author_avatar = profileData.avatar_url;
+            try {
+              const { data: profileData } = await supabase
+                .from('public_profiles')
+                .select('avatar_url')
+                .eq('id', data.created_by)
+                .maybeSingle();
+              if (profileData?.avatar_url) {
+                data.author_avatar = profileData.avatar_url;
+              }
+            } catch (avatarErr) {
+              console.warn('Author avatar fetch skipped:', avatarErr);
             }
           }
 

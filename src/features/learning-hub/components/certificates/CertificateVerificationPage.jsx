@@ -12,19 +12,23 @@ export function CertificateVerificationPage({ lang = 'ar', certId }) {
     setCertRecord(null);
     setError(null);
 
+    const normalizedCertId = typeof certId === 'string' ? certId.trim() : '';
+
     async function verifyCert() {
       try {
         setLoading(true);
         // Calls non-PII SECURITY DEFINER RPC (checks approved certificate_requests + legacy certificates)
         const { data, error: dbError } = await supabase
-          .rpc('verify_certificate', { p_cert_id: certId });
+          .rpc('verify_certificate', { p_cert_id: normalizedCertId });
 
         if (!active) return;
         const row = Array.isArray(data) ? data[0] : data;
-        if (dbError || !row) {
+        if (dbError || !row || typeof row !== 'object') {
           setError(lang === 'ar' ? 'لم يتم العثور على شهادة معتمدة بهذا المعرف' : 'No approved certificate found with this ID');
-        } else if (row.status === 'revoked') {
+        } else if (String(row.status || '').toLowerCase() === 'revoked') {
           setError(lang === 'ar' ? 'تم إلغاء هذه الشهادة ولم تعد صالحة' : 'This certificate has been revoked and is no longer valid');
+        } else if (row.status !== 'approved' || !row.id) {
+          setError(lang === 'ar' ? 'لم يتم العثور على شهادة معتمدة بهذا المعرف' : 'No approved certificate found with this ID');
         } else {
           setCertRecord(row);
         }
@@ -37,7 +41,7 @@ export function CertificateVerificationPage({ lang = 'ar', certId }) {
       }
     }
 
-    if (certId) {
+    if (normalizedCertId) {
       verifyCert();
     } else {
       setError(lang === 'ar' ? 'معرف الشهادة غير موجود' : 'Certificate ID is missing');

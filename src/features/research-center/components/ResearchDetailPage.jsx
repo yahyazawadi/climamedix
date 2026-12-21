@@ -3,9 +3,20 @@ import { supabase } from '../../../utils/supabaseClient';
 import { useAuth } from '../../auth/hooks/useAuth';
 import './ResearchDetailPage.css';
 
+function isSafeHttpUrl(url) {
+  if (typeof url !== 'string' || !url.trim()) return false;
+  try {
+    const parsed = new URL(url, window.location.origin);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 export function ResearchDetailPage({ lang, onNavigate }) {
   const [pub, setPub] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const { hasPermission } = useAuth();
   const isRtl = lang === 'ar';
 
@@ -23,6 +34,7 @@ export function ResearchDetailPage({ lang, onNavigate }) {
   const fetchPublication = async (id) => {
     try {
       setLoading(true);
+      setLoadError('');
       const { data, error } = await supabase
         .from('publications_accessible')
         .select('*')
@@ -33,13 +45,18 @@ export function ResearchDetailPage({ lang, onNavigate }) {
       setPub(data);
     } catch (err) {
       console.error('Error fetching publication:', err);
+      setLoadError(
+        isRtl
+          ? 'حدث خطأ أثناء تحميل البحث. يرجى المحاولة لاحقاً.'
+          : 'Failed to load this publication. Please try again later.'
+      );
     } finally {
       setLoading(false);
     }
   };
 
   const getFileType = (url) => {
-    if (!url) return 'File';
+    if (typeof url !== 'string' || !url) return 'File';
     const ext = url.split('.').pop().toLowerCase();
     if (ext === 'pdf') return 'PDF';
     if (ext === 'doc' || ext === 'docx') return 'Word';
@@ -53,6 +70,17 @@ export function ResearchDetailPage({ lang, onNavigate }) {
       <div className="rdp-loading" dir={isRtl ? 'rtl' : 'ltr'}>
         <div className="rdp-spinner"></div>
         <p>{isRtl ? 'جاري التحميل...' : 'Loading...'}</p>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="rdp-not-found" dir={isRtl ? 'rtl' : 'ltr'} role="alert">
+        <h2>{loadError}</h2>
+        <button className="rdp-btn" onClick={() => onNavigate?.('research')}>
+          {isRtl ? 'العودة للأبحاث' : 'Back to Research'}
+        </button>
       </div>
     );
   }
@@ -138,7 +166,7 @@ export function ResearchDetailPage({ lang, onNavigate }) {
         {/* Sidebar */}
         <div className="rdp-sidebar">
           {/* Download Card */}
-          {pub.pdf_url && (() => {
+          {isSafeHttpUrl(pub.pdf_url) && (() => {
             const canDownload = !pub.full_access_permission_key || (hasPermission && hasPermission(pub.full_access_permission_key));
             return (
               <div className="rdp-card">

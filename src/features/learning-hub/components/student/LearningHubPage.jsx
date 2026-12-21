@@ -29,6 +29,7 @@ export function LearningHubPage({ lang, onNavigate }) {
 
   const [selectedCourse, setSelectedCourse] = useState(null); // open CourseDetailModal
   const initialUrlHandledRef = useRef(false);
+  const enrollingRef = useRef(false);
   const [showCertFor, setShowCertFor] = useState(null); // course title string for cert generator
 
   const [activeTab, setActiveTab] = useState('discover'); // 'discover' | 'my-courses'
@@ -59,10 +60,12 @@ export function LearningHubPage({ lang, onNavigate }) {
         user ? fetchUserCertificates(user.id) : Promise.resolve([]),
       ]);
 
-      setAllCourses(courses || []);
-      setUserCerts(certs || []);
+      const safeCourses = Array.isArray(courses) ? courses : [];
+      const enrollments = Array.isArray(initialEnrollments) ? initialEnrollments : [];
+      const safeCerts = Array.isArray(certs) ? certs : [];
 
-      const enrollments = initialEnrollments || [];
+      setAllCourses(safeCourses);
+      setUserCerts(safeCerts);
 
       // Enrich each enrollment with progress data
       const enriched = await Promise.all(
@@ -97,13 +100,13 @@ export function LearningHubPage({ lang, onNavigate }) {
 
       // Split into completed (100%) vs active
       // We mark as completed if the user has an approved certificate_request for that course
-      const certCourseIds = new Set((certs || []).map(c => c.course_id));
+      const certCourseIds = new Set(safeCerts.map(c => c.course_id));
       const completed = validEnrolled.filter(c => certCourseIds.has(c.id));
       const active = validEnrolled.filter(c => !certCourseIds.has(c.id));
 
       setEnrolledCourses(active);
       setCompletedCourses(completed.map(c => {
-        const cert = (certs || []).find(r => r.course_id === c.id);
+        const cert = safeCerts.find(r => r.course_id === c.id);
         return {
           ...c,
           certName: cert?.requested_name_ar || cert?.requested_name_en,
@@ -144,22 +147,26 @@ export function LearningHubPage({ lang, onNavigate }) {
       handleSelectCourse(course);
       return;
     }
-    if (enrollingId) return;
+    if (enrollingRef.current || enrollingId) return;
 
-    // Check if already enrolled
+    enrollingRef.current = true;
+    setEnrollingId(course.id);
     try {
       const existing = await checkEnrollment(user.id, course.id);
       if (existing) {
+        enrollingRef.current = false;
+        setEnrollingId(null);
         handleSelectCourse({ ...course, title: lang === 'ar' ? course.title_ar : (course.title_en || course.title_ar) });
         return;
       }
     } catch (err) {
       console.error('Enrollment check error:', err);
       alert(lang === 'ar' ? 'حدث خطأ أثناء التحقق من التسجيل.' : 'Failed to verify enrollment status.');
+      enrollingRef.current = false;
+      setEnrollingId(null);
       return;
     }
 
-    setEnrollingId(course.id);
     try {
       await enrollInCourse(user.id, course.id);
       await loadData(); // refresh
@@ -168,6 +175,7 @@ export function LearningHubPage({ lang, onNavigate }) {
       console.error('Enrollment error:', err);
       alert(lang === 'ar' ? 'حدث خطأ أثناء التسجيل' : 'Error during enrollment');
     } finally {
+      enrollingRef.current = false;
       setEnrollingId(null);
     }
   }

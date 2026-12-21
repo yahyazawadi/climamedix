@@ -15,6 +15,7 @@ export function HomePage({ lang, setCurrentView, setOpenedModal, onNavigate }) {
   const t = translations[lang] || translations.ar;
   const [publications, setPublications] = useState([]);
   const [loadingPubs, setLoadingPubs] = useState(true);
+  const [pubsError, setPubsError] = useState('');
   const [courses, setCourses] = useState([]);
   const [loadingCourses, setLoadingCourses] = useState(true);
   const [events, setEvents] = useState([]);
@@ -64,15 +65,22 @@ export function HomePage({ lang, setCurrentView, setOpenedModal, onNavigate }) {
   const fetchPublications = async () => {
     try {
       setLoadingPubs(true);
+      setPubsError('');
       const { data, error } = await supabase
         .from('publications_accessible')
         .select('*')
         .order('created_at', { ascending: false })
         .limit(3);
       if (error) throw error;
-      setPublications(data || []);
+      setPublications(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Error fetching publications:", err);
+      setPubsError(
+        lang === 'ar'
+          ? 'حدث خطأ أثناء تحميل الأبحاث. يرجى المحاولة لاحقاً.'
+          : 'Failed to load research publications. Please try again later.'
+      );
+      setPublications([]);
     } finally {
       setLoadingPubs(false);
     }
@@ -189,6 +197,10 @@ export function HomePage({ lang, setCurrentView, setOpenedModal, onNavigate }) {
               {loadingPubs ? (
                 <div style={{ textAlign: 'center', width: '100%', padding: '40px', color: '#64748b' }}>
                   {lang === 'ar' ? 'جاري تحميل الأبحاث...' : 'Loading research...'}
+                </div>
+              ) : pubsError ? (
+                <div role="alert" style={{ textAlign: 'center', width: '100%', padding: '40px', color: '#991b1b' }}>
+                  {pubsError}
                 </div>
               ) : publications.length === 0 ? (
                 <div style={{ textAlign: 'center', width: '100%', padding: '40px', color: '#64748b' }}>

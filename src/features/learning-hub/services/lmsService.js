@@ -361,15 +361,19 @@ export async function fetchLessonComments(lessonId, currentUserId = null) {
   if (commentsError) throw commentsError;
   if (!comments || comments.length === 0) return [];
 
-  // Fetch author profiles for all commenters
-  const userIds = [...new Set(comments.map(c => c.user_id))];
-  const { data: profiles, error: profilesError } = await supabase
-    .from('public_profiles')
-    .select('id, full_name, avatar_url')
-    .in('id', userIds);
+  // Fetch author profiles for all commenters (non-PII view, omit null/undefined ids)
+  const userIds = [...new Set(comments.map(c => c.user_id).filter(Boolean))];
+  let profiles = [];
+  if (userIds.length > 0) {
+    const { data: fetchedProfiles, error: profilesError } = await supabase
+      .from('public_profiles')
+      .select('id, full_name, avatar_url')
+      .in('id', userIds);
 
-  if (profilesError) {
-    console.warn('Failed to load commenter profiles:', profilesError);
+    if (profilesError) {
+      console.warn('Failed to load commenter profiles:', profilesError);
+    }
+    profiles = fetchedProfiles || [];
   }
 
   const profileMap = {};
@@ -436,10 +440,10 @@ export async function postLessonComment({ courseId, lessonId, userId, content, p
 
   if (error) throw error;
 
-  // Fetch author profile
+  // Fetch author profile from non-PII public_profiles view
   const { data: profile } = await supabase
-    .from('profiles')
-    .select('id, full_name, avatar_url, role')
+    .from('public_profiles')
+    .select('id, full_name, avatar_url')
     .eq('id', userId)
     .maybeSingle();
 

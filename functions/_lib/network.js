@@ -5,7 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 export const JSON_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, content-type',
-  'Access-Control-Allow-Methods': 'GET, POST, PATCH, PUT, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, PATCH, PUT, DELETE, OPTIONS',
   'Content-Type': 'application/json',
 };
 
@@ -74,7 +74,7 @@ export async function hasNetworkPermission(sb, userId, permKey) {
     .eq('user_id', userId)
     .eq('permissions.perm_key', permKey);
   if (grantsError) throw grantsError;
-  return Array.isArray(grants) && grants.some((g) => g.is_granted !== false);
+  return Array.isArray(grants) && grants.some((g) => g.is_granted === true);
 }
 
 /** True only for an approved Network membership. */

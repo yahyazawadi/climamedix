@@ -17,6 +17,18 @@ import './AssignmentWidget.css';
  * - Alternative solution link (Google Drive / GitHub)
  * - Deadline notices (October 25)
  */
+function isSafeHttpUrl(value) {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.startsWith('//')) return false;
+  try {
+    const parsed = new URL(trimmed, window.location.origin);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 export function AssignmentWidget({ lesson, courseId, userId, userProfile, lang = 'ar', onOpenAdminSubmissions }) {
   const isArabic = lang === 'ar';
   const isAdmin = Boolean(userProfile && (userProfile.role === 'admin' || userProfile.role === 'superadmin'));
@@ -210,7 +222,7 @@ export function AssignmentWidget({ lesson, courseId, userId, userProfile, lang =
                   ? `تاريخ التسليم: ${new Date(submission.submitted_at).toLocaleDateString(isArabic ? 'ar-EG' : 'en-US')} - يمكنك التعديل قبل الموعد النهائي في 25 الشهر.`
                   : `Submitted on: ${new Date(submission.submitted_at).toLocaleDateString()} - You can modify before the cutoff date on Oct 25.`}
               </p>
-              {submission.file_url && (
+              {isSafeHttpUrl(submission.file_url) && (
                 <a 
                   href={submission.file_url} 
                   target="_blank" 

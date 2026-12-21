@@ -185,6 +185,7 @@ export function CourseDetailModal({ lang = 'ar', course, userId, userProfile: pr
 
   useEffect(() => {
     async function loadCertRequest() {
+      if (!userId) return;
       if (isCertificateEligible && allLessons.length > 0 && completedSet.size === allLessons.length) {
         setCertRequestLoading(true);
         const { data, error } = await supabase
@@ -192,7 +193,8 @@ export function CourseDetailModal({ lang = 'ar', course, userId, userProfile: pr
           .select('*')
           .eq('course_id', course.id)
           .eq('user_id', userId)
-          .single();
+          .maybeSingle();
+        if (error) console.warn('Failed to load certificate request:', error);
         if (data) {
           setCertRequest(data);
           if (data.requested_name_ar) setCertNameAr(data.requested_name_ar);
@@ -204,9 +206,9 @@ export function CourseDetailModal({ lang = 'ar', course, userId, userProfile: pr
     loadCertRequest();
   }, [completedSet.size, allLessons.length, course.id, userId, isCertificateEligible]);
 
-  // Support ?mockClaim=1 to immediately unlock certificate claim module during manual testing
+  // Support ?mockClaim=1 only in local dev builds
   useEffect(() => {
-    if (isCertificateEligible && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mockClaim') === '1') {
+    if (import.meta.env.DEV && isCertificateEligible && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mockClaim') === '1') {
       if (allLessons.length > 0) {
         const fullSet = new Set(allLessons.map(l => l.id));
         setCompletedSet(fullSet);
@@ -222,7 +224,7 @@ export function CourseDetailModal({ lang = 'ar', course, userId, userProfile: pr
     }
     setCertRequestLoading(true);
 
-    const isMock = typeof window !== 'undefined' && (new URLSearchParams(window.location.search).get('mock') === '1' || new URLSearchParams(window.location.search).get('mockClaim') === '1');
+    const isMock = import.meta.env.DEV && typeof window !== 'undefined' && (new URLSearchParams(window.location.search).get('mock') === '1' || new URLSearchParams(window.location.search).get('mockClaim') === '1');
     if (isMock) {
       setTimeout(() => {
         setCertRequest({

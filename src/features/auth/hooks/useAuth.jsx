@@ -321,6 +321,8 @@ export function AuthProvider({ children, initialProfile = null, initialDevAdmin 
   };
 
   const signOut = async () => {
+    currentUserIdRef.current = null;
+    profileReqIdRef.current += 1;
     setError(null);
     setDevAdminMode(false);
     setUser(null);

@@ -8,6 +8,18 @@ import './AdminSubmissionsModal.css';
  * Renders ONLY for users with admin/superadmin roles.
  * Displays student assignment submissions with direct Cloudflare R2 links.
  */
+function isSafeHttpUrl(value) {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.startsWith('//')) return false;
+  try {
+    const parsed = new URL(trimmed, window.location.origin);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 export function AdminSubmissionsModal({ userProfile, courseId, lessonId, onClose, lang = 'ar' }) {
   const isArabic = lang === 'ar';
   const isAdmin = userProfile && (userProfile.role === 'admin' || userProfile.role === 'superadmin');
@@ -115,7 +127,7 @@ export function AdminSubmissionsModal({ userProfile, courseId, lessonId, onClose
                         {new Date(sub.submitted_at).toLocaleString(isArabic ? 'ar-EG' : 'en-US')}
                       </td>
                       <td>
-                        {sub.file_url ? (
+                        {isSafeHttpUrl(sub.file_url) ? (
                           <a 
                             href={sub.file_url} 
                             target="_blank" 
@@ -136,7 +148,7 @@ export function AdminSubmissionsModal({ userProfile, courseId, lessonId, onClose
                         )}
                       </td>
                       <td>
-                        {sub.solution_url ? (
+                        {isSafeHttpUrl(sub.solution_url) ? (
                           <a 
                             href={sub.solution_url} 
                             target="_blank" 

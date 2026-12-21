@@ -4,6 +4,18 @@ import { createClient } from '@supabase/supabase-js';
 // Handles:
 // POST: Submit or update student assignment (authenticated users)
 // GET: Fetch user's own submission or all submissions (if admin)
+function isSafeHttpUrl(value) {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 2000 || trimmed.startsWith('//')) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
@@ -46,6 +58,15 @@ export async function onRequestPost(context) {
     }
     const { lessonId, courseId, fileUrl, fileName, solutionUrl, notes } = payload;
 
+    const cleanFileUrl = typeof fileUrl === 'string' ? fileUrl.trim() : '';
+    const cleanSolutionUrl = typeof solutionUrl === 'string' ? solutionUrl.trim() : '';
+    if (cleanFileUrl && !isSafeHttpUrl(cleanFileUrl)) {
+      return new Response(JSON.stringify({ error: 'Invalid fileUrl protocol' }), { status: 400, headers: corsHeaders });
+    }
+    if (cleanSolutionUrl && !isSafeHttpUrl(cleanSolutionUrl)) {
+      return new Response(JSON.stringify({ error: 'Invalid solutionUrl protocol' }), { status: 400, headers: corsHeaders });
+    }
+
     const sbAdmin = createClient(supabaseUrl, serviceRoleKey);
 
     // Get valid course / lesson UUIDs if client sent non-UUID fallback
@@ -64,10 +85,10 @@ export async function onRequestPost(context) {
       user_id: user.id,
       course_id: courseId,
       lesson_id: validLessonId,
-      file_url: fileUrl || null,
-      file_name: fileName || null,
-      solution_url: solutionUrl || '',
-      notes: notes || '',
+      file_url: cleanFileUrl || null,
+      file_name: typeof fileName === 'string' ? fileName.trim().slice(0, 255) || null : null,
+      solution_url: cleanSolutionUrl || '',
+      notes: typeof notes === 'string' ? notes.slice(0, 4000) : '',
       status: 'submitted',
       submitted_at: now,
       updated_at: now

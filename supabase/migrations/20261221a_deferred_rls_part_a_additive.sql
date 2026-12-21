@@ -52,7 +52,7 @@ begin
     cr.requested_name_en::text,
     c.title_ar::text,
     c.title_en::text,
-    cr.created_at,
+    cr.requested_at,
     cr.status::text,
     'certificate_requests'::text
   from public.certificate_requests cr

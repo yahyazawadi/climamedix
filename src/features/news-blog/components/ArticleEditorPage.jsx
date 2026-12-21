@@ -102,7 +102,8 @@ export function ArticleEditorPage({ lang, onNavigate }) {
               teaser_permission_key: data.teaser_permission_key || 'view:public_content',
               full_access_permission_key: data.full_access_permission_key || 'view:free_content',
             });
-            setContent(lang === 'en' ? (data.content_en || data.content_ar || '') : (data.content_ar || data.content_en || ''));
+            // Load ONLY the active language column so AR/EN never cross-contaminate on save
+            setContent(lang === 'en' ? (data.content_en || '') : (data.content_ar || ''));
             if (data.cover_image) {
               setThumbnailPreview(data.cover_image);
             }
@@ -156,7 +157,8 @@ export function ArticleEditorPage({ lang, onNavigate }) {
   }, []);
 
   const handleThumbnailKeyDown = (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'v' && navigator.clipboard?.read) {
+      e.preventDefault();
       navigator.clipboard.read().then(items => {
         for (const item of items) {
           const imgType = item.types.find(t => t.startsWith('image/'));
@@ -186,7 +188,10 @@ export function ArticleEditorPage({ lang, onNavigate }) {
       return;
     }
 
-    if (!form.title_ar) { setSaveError(isRtl ? 'العنوان العربي مطلوب' : 'Arabic title is required'); return; }
+    if (!form.title_ar && !form.title_en) {
+      setSaveError(isRtl ? 'العنوان العربي مطلوب' : 'At least one title (AR or EN) is required');
+      return;
+    }
     
     let finalContent = content;
 

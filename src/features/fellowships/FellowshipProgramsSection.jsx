@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useState, useEffect, useRef } from 'preact/hooks';
 import { useAuth } from '../auth/hooks/useAuth';
 import { fetchFellowships, fellowshipAction } from './fellowshipsService';
 
@@ -33,16 +33,20 @@ export function FellowshipProgramsSection({ lang }) {
   const [newC, setNewC] = useState({ fellowship_id: '', cohort_label: '2027', status: 'upcoming', available_seats: '' });
   const [newD, setNewD] = useState({ name_ar: '', name_en: '' });
 
+  const loadReqIdRef = useRef(0);
   const load = async () => {
+    const reqId = ++loadReqIdRef.current;
     try {
       const data = await fetchFellowships({ includeDrafts: canManage });
+      if (reqId !== loadReqIdRef.current) return;
       setFellowships(data.fellowships || []);
       setDisciplines(data.disciplines || []);
       setErr('');
     } catch (error) {
+      if (reqId !== loadReqIdRef.current) return;
       setErr(error?.message || (isAr ? 'تعذر تحميل برامج الزمالة.' : 'Failed to load fellowships.'));
     } finally {
-      setLoaded(true);
+      if (reqId === loadReqIdRef.current) setLoaded(true);
     }
   };
 
@@ -158,8 +162,8 @@ export function FellowshipProgramsSection({ lang }) {
 
               <form onSubmit={handleCreateFellowship} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', marginBottom: '14px' }}>
                 <strong style={{ gridColumn: '1 / -1', fontSize: '14px', color: '#0b2849' }}>{isAr ? 'إنشاء زمالة جديدة' : 'Create Fellowship'}</strong>
-                <input style={inp} placeholder={isAr ? 'الاسم (عربي)' : 'Name (AR)'} value={newF.name_ar} onInput={(e) => setNewF((p) => ({ ...p, name_ar: e.target.value }))} />
-                <input style={inp} placeholder={isAr ? 'الاسم (إنجليزي)' : 'Name (EN)'} value={newF.name_en} onInput={(e) => setNewF((p) => ({ ...p, name_en: e.target.value }))} />
+                <input style={inp} placeholder={isAr ? 'الاسم (عربي)' : 'Name (AR)'} value={newF.name_ar} onInput={(e) => setNewF((p) => ({ ...p, name_ar: e.target.value }))} required={isAr && !newF.name_en} />
+                <input style={inp} placeholder={isAr ? 'الاسم (إنجليزي)' : 'Name (EN)'} value={newF.name_en} onInput={(e) => setNewF((p) => ({ ...p, name_en: e.target.value }))} required={!isAr && !newF.name_ar} />
                 <select style={inp} value={newF.type} onChange={(e) => setNewF((p) => ({ ...p, type: e.target.value }))}>
                   <option value="multidisciplinary">{isAr ? 'متعدد التخصصات' : 'Multidisciplinary'}</option>
                   <option value="discipline_specific">{isAr ? 'تخصصي' : 'Discipline-Specific'}</option>
@@ -227,12 +231,16 @@ export function FellowshipProgramsSection({ lang }) {
                             <span style={{ padding: '2px 8px', borderRadius: '999px', background: st.bg, color: st.color, fontSize: '11.5px', fontWeight: 700 }}>
                               {isAr ? st.ar : st.en}
                             </span>
-                            {c.course_requirements?.length > 0 && (
+                            {Array.isArray(c.course_requirements) && c.course_requirements.length > 0 && (
                               <span style={{ color: '#475569', fontSize: '12px' }}>
                                 {isAr
                                   ? c.course_requirements.length === 1
                                     ? 'كورس واحد'
-                                    : `${c.course_requirements.length} كورسات`
+                                    : c.course_requirements.length === 2
+                                      ? 'كورسان'
+                                      : c.course_requirements.length >= 11
+                                        ? `${c.course_requirements.length} كورساً`
+                                        : `${c.course_requirements.length} كورسات`
                                   : `${c.course_requirements.length} ${c.course_requirements.length === 1 ? 'course' : 'courses'}`}
                               </span>
                             )}

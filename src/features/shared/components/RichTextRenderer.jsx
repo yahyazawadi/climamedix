@@ -92,7 +92,7 @@ export function RichTextRenderer({ html, lang = 'ar', userId, lessonId, courseId
       for (const attr of node.attributes) {
         let name = attr.name.toLowerCase();
         if (name.startsWith('on')) continue;
-        if (name === 'srcdoc' || name === 'formaction') continue;
+        if (name === 'srcdoc' || name === 'formaction' || name === 'key' || name === 'ref') continue;
         if (URL_ATTRS.has(name) && !isSafeUrl(attr.value)) continue;
         if (name === 'class') name = 'className';
         if (name === 'for') name = 'htmlFor';
@@ -117,6 +117,13 @@ export function RichTextRenderer({ html, lang = 'ar', userId, lessonId, courseId
           continue;
         }
         props[name] = attr.value;
+      }
+
+      if (tagName === 'a' && String(props.target || '').toLowerCase() === '_blank') {
+        const relTokens = new Set(String(props.rel || '').toLowerCase().split(/\s+/).filter(Boolean));
+        relTokens.add('noopener');
+        relTokens.add('noreferrer');
+        props.rel = Array.from(relTokens).join(' ');
       }
 
       const children = Array.from(node.childNodes).map((child, i) => renderNode(child, `${index}-${i}`));

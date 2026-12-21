@@ -3,9 +3,32 @@ import { supabase } from './supabaseClient';
 export const R2_BUCKET_NAME = import.meta.env.VITE_R2_BUCKET_NAME;
 export const R2_PUBLIC_URL = import.meta.env.VITE_R2_PUBLIC_URL;
 
-const BLOCKED_EXTENSIONS = new Set([
-  'svg', 'svgz', 'html', 'htm', 'xhtml', 'js', 'mjs', 'cjs', 'php', 'asp', 'aspx', 'exe', 'sh', 'bat', 'xml',
-]);
+const MIME_ALLOWED_EXTENSIONS = {
+  'image/jpeg': new Set(['jpg', 'jpeg']),
+  'image/png': new Set(['png']),
+  'image/webp': new Set(['webp']),
+  'image/gif': new Set(['gif']),
+  'image/avif': new Set(['avif']),
+  'video/mp4': new Set(['mp4', 'm4v']),
+  'video/webm': new Set(['webm']),
+  'video/quicktime': new Set(['mov', 'qt']),
+  'video/ogg': new Set(['ogv', 'ogg']),
+  'audio/mpeg': new Set(['mp3']),
+  'audio/mp4': new Set(['m4a', 'mp4']),
+  'audio/ogg': new Set(['ogg', 'oga', 'opus']),
+  'audio/wav': new Set(['wav']),
+  'audio/webm': new Set(['webm']),
+  'audio/aac': new Set(['aac']),
+  'application/pdf': new Set(['pdf']),
+  'application/msword': new Set(['doc']),
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': new Set(['docx']),
+  'application/vnd.ms-powerpoint': new Set(['ppt']),
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': new Set(['pptx']),
+  'application/vnd.ms-excel': new Set(['xls']),
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': new Set(['xlsx']),
+  'text/plain': new Set(['txt']),
+  'text/vtt': new Set(['vtt']),
+};
 
 const ALLOWED_IMAGE_TYPES = new Set([
   'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif',
@@ -55,17 +78,18 @@ function maxSizeForType(mime) {
 export async function uploadFileToR2(file, folder = 'uploads', onProgress = null) {
   if (!file) return null;
 
+  const contentType = String(file.type || '').trim().toLowerCase();
+  if (!ALLOWED_TYPES.has(contentType)) {
+    throw new Error('Unsupported file MIME type.');
+  }
+
   const rawName = typeof file.name === 'string' ? file.name : '';
   const dotIdx = rawName.lastIndexOf('.');
   const rawExt = dotIdx >= 0 ? rawName.slice(dotIdx + 1) : '';
   const ext = rawExt.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10);
-  if (!ext || BLOCKED_EXTENSIONS.has(ext)) {
+  const allowedExts = MIME_ALLOWED_EXTENSIONS[contentType];
+  if (!ext || !allowedExts || !allowedExts.has(ext)) {
     throw new Error('File type is not allowed for upload.');
-  }
-
-  const contentType = String(file.type || '').trim().toLowerCase();
-  if (!ALLOWED_TYPES.has(contentType)) {
-    throw new Error('Unsupported file MIME type.');
   }
   if (!Number.isFinite(file.size) || file.size <= 0 || file.size > maxSizeForType(contentType)) {
     throw new Error('File exceeds the maximum allowed size.');

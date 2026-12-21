@@ -18,7 +18,10 @@ function escapeHtml(text) {
 function sanitizeUrl(rawUrl) {
   const trimmed = String(rawUrl ?? '').trim();
   if (!trimmed) return '#';
-  if (trimmed.startsWith('/') || trimmed.startsWith('#')) return escapeHtml(trimmed);
+  // Reject protocol-relative URLs (//evil.com)
+  if ((trimmed.startsWith('/') && !trimmed.startsWith('//')) || trimmed.startsWith('#')) {
+    return escapeHtml(trimmed);
+  }
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol === 'http:' || parsed.protocol === 'https:' || parsed.protocol === 'mailto:') {
@@ -68,11 +71,17 @@ export function formatArticleContent(raw) {
   let inOl = false;
 
   const inlineFormat = (text) => {
-    // Escape raw HTML first, then convert safe markdown tokens
-    return escapeHtml(text)
+    // Convert markdown links using raw URL before escaping so query params (&) aren't double-escaped
+    const tokens = [];
+    const withPlaceholders = String(text ?? '').replace(/\[(.*?)\]\((.*?)\)/g, (_, label, url) => {
+      const idx = tokens.length;
+      tokens.push(`<a href="${sanitizeUrl(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`);
+      return `\u0000LINK${idx}\u0000`;
+    });
+    return escapeHtml(withPlaceholders)
       .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
       .replace(/\*(.*?)\*/g, '<em>$1</em>')
-      .replace(/\[(.*?)\]\((.*?)\)/g, (_, label, url) => `<a href="${sanitizeUrl(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`);
+      .replace(/\u0000LINK(\d+)\u0000/g, (_, idx) => tokens[Number(idx)] || '');
   };
 
   for (let i = 0; i < lines.length; i++) {

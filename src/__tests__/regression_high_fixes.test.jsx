@@ -178,8 +178,8 @@ describe('Regression Suite — 5 HIGH Bug Fixes & Assignments XSS (2026-12-21)',
   });
 
   it('ArticleEditorPage and RichTextEditor guard null canvas.toBlob results', () => {
-    const editorPageSrc = fs.readFileSync(path.resolve('src/features/news-blog/components/ArticleEditorPage.jsx'), 'utf8');
-    const rteSrc = fs.readFileSync(path.resolve('src/features/shared/components/RichTextEditor.jsx'), 'utf8');
+    const editorPageSrc = fs.readFileSync(path.resolve('src/features/news-blog/components/ArticleEditorPage.jsx'), 'utf8').replace(/\r\n/g, '\n');
+    const rteSrc = fs.readFileSync(path.resolve('src/features/shared/components/RichTextEditor.jsx'), 'utf8').replace(/\r\n/g, '\n');
 
     expect(editorPageSrc).toContain("if (!blob) {\n          reject(new Error('WebP conversion failed'));");
     expect(rteSrc).toContain("if (!blob) {\n          reject(new Error('WebP conversion failed'));");

@@ -202,7 +202,7 @@ describe('1. FellowshipProgramsSection edge cases', () => {
     expect(screen.getByText('مؤرشفة')).toBeInTheDocument();
 
     expect(screen.getByText('كورس واحد')).toBeInTheDocument();
-    expect(screen.getByText('2 كورسات')).toBeInTheDocument();
+    expect(screen.getByText('كورسان')).toBeInTheDocument();
     expect(screen.getByText('3 كورسات')).toBeInTheDocument();
   });
 

@@ -12,9 +12,32 @@ import {
   readJson,
 } from '../_lib/network.js';
 
-const BLOCKED_EXTENSIONS = new Set([
-  'svg', 'svgz', 'html', 'htm', 'xhtml', 'js', 'mjs', 'cjs', 'php', 'asp', 'aspx', 'exe', 'sh', 'bat', 'xml',
-]);
+const MIME_ALLOWED_EXTENSIONS = {
+  'image/jpeg': new Set(['jpg', 'jpeg']),
+  'image/png': new Set(['png']),
+  'image/webp': new Set(['webp']),
+  'image/gif': new Set(['gif']),
+  'image/avif': new Set(['avif']),
+  'video/mp4': new Set(['mp4', 'm4v']),
+  'video/webm': new Set(['webm']),
+  'video/quicktime': new Set(['mov', 'qt']),
+  'video/ogg': new Set(['ogv', 'ogg']),
+  'audio/mpeg': new Set(['mp3']),
+  'audio/mp4': new Set(['m4a', 'mp4']),
+  'audio/ogg': new Set(['ogg', 'oga', 'opus']),
+  'audio/wav': new Set(['wav']),
+  'audio/webm': new Set(['webm']),
+  'audio/aac': new Set(['aac']),
+  'application/pdf': new Set(['pdf']),
+  'application/msword': new Set(['doc']),
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': new Set(['docx']),
+  'application/vnd.ms-powerpoint': new Set(['ppt']),
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': new Set(['pptx']),
+  'application/vnd.ms-excel': new Set(['xls']),
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': new Set(['xlsx']),
+  'text/plain': new Set(['txt']),
+  'text/vtt': new Set(['vtt']),
+};
 
 const ALLOWED_IMAGE_TYPES = new Set([
   'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif',
@@ -63,32 +86,46 @@ function sanitizeFolder(folder) {
     .join('/') || 'uploads';
 }
 
-function sanitizeExtension(fileName) {
+function sanitizeExtensionForMime(fileName, contentType) {
+  const allowedExts = MIME_ALLOWED_EXTENSIONS[contentType];
+  if (!allowedExts) return '';
   const rawName = typeof fileName === 'string' ? fileName : '';
   const dotIdx = rawName.lastIndexOf('.');
   const rawExt = dotIdx >= 0 ? rawName.slice(dotIdx + 1) : '';
   const ext = rawExt.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10);
-  if (!ext || BLOCKED_EXTENSIONS.has(ext)) return '';
+  if (!ext || !allowedExts.has(ext)) return '';
   return ext;
 }
 
 async function isAuthorizedForFolder(sb, userId, folder) {
   const top = folder.split('/')[0].toLowerCase();
   if (top === 'people') return hasNetworkPermission(sb, userId, 'manage:people');
-  if (top === 'videos' || top === 'courses' || top === 'lms') {
+  if (
+    top === 'videos' ||
+    top === 'courses' ||
+    top === 'lms' ||
+    top === 'course_audio' ||
+    top === 'course_covers'
+  ) {
     return (
       (await hasNetworkPermission(sb, userId, 'manage:any_course')) ||
       (await hasNetworkPermission(sb, userId, 'manage:courses')) ||
       (await hasNetworkPermission(sb, userId, 'write:courses'))
     );
   }
-  if (top === 'articles' || top === 'news') {
+  if (
+    top === 'articles' ||
+    top === 'news' ||
+    top === 'article_thumbnails' ||
+    top === 'article_images' ||
+    top === 'editor_images'
+  ) {
     return (
       (await hasNetworkPermission(sb, userId, 'manage:any_article')) ||
       (await hasNetworkPermission(sb, userId, 'write:articles'))
     );
   }
-  if (top === 'research' || top === 'publications') {
+  if (top === 'research' || top === 'publications' || top === 'research_publications') {
     return (
       (await hasNetworkPermission(sb, userId, 'manage:any_publication')) ||
       (await hasNetworkPermission(sb, userId, 'write:research'))
@@ -118,13 +155,13 @@ export async function onRequestPost({ request, env }) {
     const folder = sanitizeFolder(body.folder);
     const contentType = String(body.contentType || '').trim().toLowerCase();
     const fileSize = Number(body.fileSize);
-    const ext = sanitizeExtension(body.fileName);
 
-    if (!ext) {
-      return json({ error: 'invalid_file_extension' }, 400);
-    }
     if (!ALLOWED_TYPES.has(contentType)) {
       return json({ error: 'unsupported_content_type' }, 400);
+    }
+    const ext = sanitizeExtensionForMime(body.fileName, contentType);
+    if (!ext) {
+      return json({ error: 'invalid_file_extension' }, 400);
     }
     if (!Number.isFinite(fileSize) || fileSize <= 0 || fileSize > maxSizeForType(contentType)) {
       return json({ error: 'invalid_file_size' }, 400);

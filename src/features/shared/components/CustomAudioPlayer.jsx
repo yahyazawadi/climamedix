@@ -32,8 +32,20 @@ export function CustomAudioPlayer({ src, title = 'Audio Track', userId, lessonId
 
   const flushingRef = useRef(false);
 
+  const activeLessonRef = useRef(lessonId);
+  useEffect(() => {
+    activeLessonRef.current = lessonId;
+    telemetry.current = {
+      maxPercentage: 0,
+      furthestSecond: 0,
+      actualPlayDuration: 0,
+      lastPlayStart: null,
+    };
+  }, [lessonId, src]);
+
   const flushTelemetry = async () => {
     if (!userId || !lessonId || flushingRef.current) return;
+    const flushLessonId = lessonId;
     const snapFurthest = telemetry.current.furthestSecond;
     const snapMaxPct = telemetry.current.maxPercentage;
     const snapPlayDelta = telemetry.current.actualPlayDuration;
@@ -48,7 +60,7 @@ export function CustomAudioPlayer({ src, title = 'Audio Track', userId, lessonId
         .from('lesson_watch_metrics')
         .select('*')
         .eq('user_id', userId)
-        .eq('lesson_id', lessonId)
+        .eq('lesson_id', flushLessonId)
         .maybeSingle();
 
       if (readErr) throw readErr;
@@ -57,14 +69,16 @@ export function CustomAudioPlayer({ src, title = 'Audio Track', userId, lessonId
       const newMaxPct = Math.max(snapMaxPct, existing?.max_percentage_watched || 0);
       const newActualPlay = (existing?.actual_play_duration_seconds || 0) + snapPlayDelta;
 
-      telemetry.current.furthestSecond = Math.max(telemetry.current.furthestSecond, newFurthest);
-      telemetry.current.maxPercentage = Math.max(telemetry.current.maxPercentage, newMaxPct);
+      if (activeLessonRef.current === flushLessonId) {
+        telemetry.current.furthestSecond = Math.max(telemetry.current.furthestSecond, newFurthest);
+        telemetry.current.maxPercentage = Math.max(telemetry.current.maxPercentage, newMaxPct);
+      }
 
       const { error: upsertErr } = await supabase
         .from('lesson_watch_metrics')
         .upsert({
           user_id: userId,
-          lesson_id: lessonId,
+          lesson_id: flushLessonId,
           furthest_second_reached: newFurthest,
           max_percentage_watched: newMaxPct,
           actual_play_duration_seconds: newActualPlay,
@@ -73,7 +87,10 @@ export function CustomAudioPlayer({ src, title = 'Audio Track', userId, lessonId
 
       if (upsertErr) throw upsertErr;
     } catch (err) {
-      telemetry.current.actualPlayDuration += snapPlayDelta;
+      // Only restore delta if still viewing the same lesson
+      if (activeLessonRef.current === flushLessonId) {
+        telemetry.current.actualPlayDuration += snapPlayDelta;
+      }
     } finally {
       flushingRef.current = false;
     }
@@ -83,11 +100,12 @@ export function CustomAudioPlayer({ src, title = 'Audio Track', userId, lessonId
     if (!src) return;
 
     let isMounted = true;
+    let audioCtx = null;
     setLoading(true);
 
     const generateWaveform = async () => {
       try {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         const response = await fetch(src);
         const arrayBuffer = await response.arrayBuffer();
         const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
@@ -122,6 +140,11 @@ export function CustomAudioPlayer({ src, title = 'Audio Track', userId, lessonId
         const dummyPeaks = Array.from({ length: 100 }, () => Math.random() * 0.6 + 0.2);
         setPeaks(dummyPeaks);
         setLoading(false);
+      } finally {
+        if (audioCtx && typeof audioCtx.close === 'function') {
+          audioCtx.close().catch(() => {});
+          audioCtx = null;
+        }
       }
     };
 
@@ -129,6 +152,10 @@ export function CustomAudioPlayer({ src, title = 'Audio Track', userId, lessonId
 
     return () => {
       isMounted = false;
+      if (audioCtx && typeof audioCtx.close === 'function') {
+        audioCtx.close().catch(() => {});
+        audioCtx = null;
+      }
     };
   }, [src]);
 

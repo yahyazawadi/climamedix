@@ -77,7 +77,9 @@ export function CertificateVerificationPage({ lang = 'ar', certId }) {
     ? (certRecord.course_title_ar || certRecord.course_title_en || 'مساق تدريبي')
     : (certRecord.course_title_en || certRecord.course_title_ar || 'Training Course');
 
-  const name = certRecord.recipient_name_ar || certRecord.recipient_name_en || '';
+  const name = lang === 'en'
+    ? (certRecord.recipient_name_en || certRecord.recipient_name_ar || '')
+    : (certRecord.recipient_name_ar || certRecord.recipient_name_en || '');
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', position: 'relative' }}>

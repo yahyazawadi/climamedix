@@ -22,6 +22,7 @@ export function QuizWidget({ quizData, onQuizFinished, onSubmitAnswers, onClose,
   const [score, setScore] = useState(reviewMode && typeof pastScore === 'number' ? pastScore : 0);
   const [passed, setPassed] = useState(reviewMode && typeof pastScore === 'number' ? (pastScore >= passingScore) : false);
   const [questionResults, setQuestionResults] = useState(initialQuestionResults);
+  const [serverGradedSummary, setServerGradedSummary] = useState(false);
 
   if (!quizData || questions.length === 0) return null;
 
@@ -30,10 +31,15 @@ export function QuizWidget({ quizData, onQuizFinished, onSubmitAnswers, onClose,
 
   const handleSelectOption = (optionId) => {
     setSelectedOptionIds(prev => {
-      const cur = prev[currentQuestion.id] || [];
-      const next = cur.includes(optionId)
-        ? cur.filter(id => id !== optionId)
-        : [...cur, optionId];
+      // Server-graded mode (submit_quiz_attempt RPC) enforces single choice per question
+      const next = typeof onSubmitAnswers === 'function'
+        ? [optionId]
+        : (() => {
+            const cur = prev[currentQuestion.id] || [];
+            return cur.includes(optionId)
+              ? cur.filter(id => id !== optionId)
+              : [...cur, optionId];
+          })();
       const updated = { ...prev, [currentQuestion.id]: next };
       selectionsRef.current = updated; // always keep ref in sync
       return updated;
@@ -68,11 +74,13 @@ export function QuizWidget({ quizData, onQuizFinished, onSubmitAnswers, onClose,
 
         setScore(finalScore);
         setPassed(didPass);
+        setServerGradedSummary(true);
         setQuestionResults(
           questions.map(q => ({
             question: q,
             selectedIds: [...(latestSelections[q.id] || [])],
-            isCorrect: didPass && finalScore >= 100,
+            // Server RPC returns aggregate score; only mark per-question correct when 100%
+            isCorrect: finalScore >= 100 ? true : null,
           }))
         );
         setShowResults(true);
@@ -119,6 +127,8 @@ export function QuizWidget({ quizData, onQuizFinished, onSubmitAnswers, onClose,
     setScore(0);
     setPassed(false);
     setQuestionResults([]);
+    setSubmitError('');
+    setServerGradedSummary(false);
   };
 
   const quizTitle = isRTL ? quizData.title_ar : (quizData.title_en || quizData.title_ar);
@@ -247,11 +257,18 @@ export function QuizWidget({ quizData, onQuizFinished, onSubmitAnswers, onClose,
                 ? (isRTL ? 'تهانينا، لقد اجتزت الاختبار!' : 'Congratulations, you passed!')
                 : (isRTL ? 'لم تتخطى درجة الاجتياز بعد' : "You haven't reached the passing score yet")}
             </div>
-            {!reviewMode && (
+            {!reviewMode && !serverGradedSummary && (
               <div style={{ display: 'flex', justifyContent: 'center', gap: '24px', fontSize: '13px', opacity: 0.75 }}>
                 <span>{isRTL ? `${correctCount} إجابة صحيحة` : `${correctCount} correct`}</span>
                 <span>·</span>
                 <span>{isRTL ? `${questions.length - correctCount} إجابة خاطئة` : `${questions.length - correctCount} wrong`}</span>
+                <span>·</span>
+                <span>{isRTL ? `الحد الأدنى: ${passingScore}%` : `Pass: ${passingScore}%`}</span>
+              </div>
+            )}
+            {!reviewMode && serverGradedSummary && (
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '24px', fontSize: '13px', opacity: 0.75 }}>
+                <span>{isRTL ? `النتيجة المعتمدة: ${score}%` : `Verified score: ${score}%`}</span>
                 <span>·</span>
                 <span>{isRTL ? `الحد الأدنى: ${passingScore}%` : `Pass: ${passingScore}%`}</span>
               </div>

@@ -109,7 +109,7 @@ export function DynamicHomeSlider({ lang, onNavigate }) {
 
   const handleActionClick = (linkUrl) => {
     if (!linkUrl) return;
-    if (linkUrl.startsWith('/')) {
+    if (linkUrl.startsWith('/') && !linkUrl.startsWith('//')) {
       // Split pathname and search query
       const [pathOnly, search] = linkUrl.split('?');
       let targetView = 'home';

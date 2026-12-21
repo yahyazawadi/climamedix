@@ -229,7 +229,11 @@ export function FellowshipProgramsSection({ lang }) {
                             </span>
                             {c.course_requirements?.length > 0 && (
                               <span style={{ color: '#475569', fontSize: '12px' }}>
-                                {isAr ? `${c.course_requirements.length} كورسات` : `${c.course_requirements.length} courses`}
+                                {isAr
+                                  ? c.course_requirements.length === 1
+                                    ? 'كورس واحد'
+                                    : `${c.course_requirements.length} كورسات`
+                                  : `${c.course_requirements.length} ${c.course_requirements.length === 1 ? 'course' : 'courses'}`}
                               </span>
                             )}
                           </div>

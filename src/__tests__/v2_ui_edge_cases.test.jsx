@@ -188,7 +188,7 @@ describe('1. FellowshipProgramsSection edge cases', () => {
     expect(screen.getByText('Completed')).toBeInTheDocument();
     expect(screen.getByText('Archived')).toBeInTheDocument();
 
-    expect(screen.getByText('1 courses')).toBeInTheDocument();
+    expect(screen.getByText('1 course')).toBeInTheDocument();
     expect(screen.getByText('2 courses')).toBeInTheDocument();
     expect(screen.getByText('3 courses')).toBeInTheDocument();
     unmount();
@@ -201,7 +201,7 @@ describe('1. FellowshipProgramsSection edge cases', () => {
     expect(screen.getByText('مكتملة')).toBeInTheDocument();
     expect(screen.getByText('مؤرشفة')).toBeInTheDocument();
 
-    expect(screen.getByText('1 كورسات')).toBeInTheDocument();
+    expect(screen.getByText('كورس واحد')).toBeInTheDocument();
     expect(screen.getByText('2 كورسات')).toBeInTheDocument();
     expect(screen.getByText('3 كورسات')).toBeInTheDocument();
   });

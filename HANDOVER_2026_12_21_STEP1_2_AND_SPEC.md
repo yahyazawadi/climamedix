@@ -137,7 +137,7 @@
 | # | Step | Status | Summary |
 |---|---|---|---|
 | **1** | Part A Additive DB Prep (`20261221a` + `20261221c`) | **DONE & LIVE ✅** | `public_profiles` (no `role`), `verify_certificate` RPC (`cr.requested_at`), `cert_requests_select_own_or_admin` |
-| **2** | Test, Clean & Merge `feat/v2-ecosystem` → `main` | **READY (pending user "merge to main")** | All code hardened (`69cefad`), Try 1+2 + Bug Hunters A+B complete |
+| **2** | Test, Clean & Merge `feat/v2-ecosystem` → `main` | **READY (pending user "merge to main")** | All code hardened (`92e744e` / `8a4cdbb`), Try 1+2 + Bug Hunters A+B complete |
 | **3** | Part B Destructive RLS Lock (`20261221b`) & Ops Hygiene | **NEXT** | Run AFTER `main` deploy; lock `profiles`, `certificates`, `news_articles`, `publications`; `search_path`; revoke trigger RPCs; Leaked Password Protection; `RESEND_API_KEY` |
 | **4** | Academy Backend Foundation | Pending | `academy_metadata.sql` (`level`, `language`, `price_cents`, `is_fellowship_only`, `prerequisite_course_ids`, `completion_rules`) + disciplines `PATCH` + server guards |
 | **5** | Academy UI Vertical Slice (Mockups #3–6) | Pending | `CourseBuilderPage`, catalog filters, rich details, final-assessment cert gate, separation copy |

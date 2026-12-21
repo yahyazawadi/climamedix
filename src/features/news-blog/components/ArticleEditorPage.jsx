@@ -29,6 +29,10 @@ const convertToWebP = (file) => {
       ctx.drawImage(img, 0, 0);
       canvas.toBlob((blob) => {
         URL.revokeObjectURL(objectUrl);
+        if (!blob) {
+          reject(new Error('WebP conversion failed'));
+          return;
+        }
         const webpFile = new File([blob], file.name.replace(/\.[^/.]+$/, "") + ".webp", { type: "image/webp" });
         resolve(webpFile);
       }, "image/webp", 0.85);
@@ -199,8 +203,10 @@ export function ArticleEditorPage({ lang, onNavigate }) {
       const payload = {
         ...form,
         published_at: form.published_at ? new Date(`${form.published_at}T12:00:00Z`).toISOString() : new Date().toISOString(),
-        content_ar: lang === 'en' && existingArticle?.content_ar ? existingArticle.content_ar : finalContent,
-        content_en: lang !== 'en' && existingArticle?.content_en ? existingArticle.content_en : finalContent,
+        // Only write the edited language column so AR/EN never silently overwrite each other
+        ...(lang === 'en'
+          ? { content_en: finalContent, content_ar: existingArticle?.content_ar ?? '' }
+          : { content_ar: finalContent, content_en: existingArticle?.content_en ?? '' }),
         cover_image: coverImageUrl,
         ...(articleId ? {} : { created_by: user?.id })
       };
@@ -395,7 +401,7 @@ export function ArticleEditorPage({ lang, onNavigate }) {
               {isRtl ? 'حذف المقال' : 'Delete Article'}
             </button>
           )}
-          <button className="aep-btn-secondary" disabled={saving || uploadingMedia} onClick={() => onNavigate?.('news-blog')}>
+          <button className="aep-btn-secondary" disabled={saving || uploadingMedia} onClick={() => onNavigate?.('news')}>
             {isRtl ? 'إلغاء' : 'Cancel'}
           </button>
         </div>

@@ -76,6 +76,10 @@ const convertToWebP = (file) => {
       ctx.drawImage(img, 0, 0);
       canvas.toBlob((blob) => {
         URL.revokeObjectURL(objectUrl);
+        if (!blob) {
+          reject(new Error('WebP conversion failed'));
+          return;
+        }
         const webpFile = new File([blob], file.name.replace(/\.[^/.]+$/, "") + ".webp", { type: "image/webp" });
         resolve(webpFile);
       }, "image/webp", 0.85);
@@ -142,7 +146,8 @@ export function RichTextEditor({
       setUploadStatus('uploading');
       const url = await uploadFileToR2(webpFile, imageBucketFolder, (pct) => setUploadProgress(pct));
       
-      const quill = quillRef.current.getEditor();
+      const quill = quillRef.current?.getEditor?.();
+      if (!quill) return;
       const range = quill.getSelection(true) || { index: quill.getLength() };
       quill.insertEmbed(range.index, 'image', url);
       quill.setSelection(range.index + 1);
@@ -191,7 +196,8 @@ export function RichTextEditor({
           try {
             setUploadStatus('uploading');
             const url = await uploadFileToR2(file, 'videos', (pct) => setUploadProgress(pct));
-            const quill = quillRef.current.getEditor();
+            const quill = quillRef.current?.getEditor?.();
+            if (!quill) return;
             const range = quill.getSelection(true) || { index: quill.getLength() };
             quill.insertEmbed(range.index, 'video', url);
             quill.setSelection(range.index + 1);
@@ -228,7 +234,8 @@ export function RichTextEditor({
             try {
               setUploadStatus('uploading');
               const url = await uploadFileToR2(file, 'videos', (pct) => setUploadProgress(pct));
-              const quill = quillRef.current.getEditor();
+              const quill = quillRef.current?.getEditor?.();
+              if (!quill) return;
               const range = quill.getSelection(true) || { index: quill.getLength() };
               quill.insertEmbed(range.index, 'video', url);
               quill.setSelection(range.index + 1);
@@ -263,7 +270,8 @@ export function RichTextEditor({
           try {
             setUploadStatus('uploading');
             const url = await uploadFileToR2(file, 'course_audio', (pct) => setUploadProgress(pct));
-            const quill = quillRef.current.getEditor();
+            const quill = quillRef.current?.getEditor?.();
+            if (!quill) return;
             const range = quill.getSelection(true) || { index: quill.getLength() };
             quill.insertEmbed(range.index, 'audio', url);
             quill.setSelection(range.index + 1);

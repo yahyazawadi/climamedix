@@ -30,28 +30,37 @@ export function CustomAudioPlayer({ src, title = 'Audio Track', userId, lessonId
     lastPlayStart: null,
   });
 
+  const flushingRef = useRef(false);
+
   const flushTelemetry = async () => {
-    if (!userId || !lessonId) return;
-    const { furthestSecond, maxPercentage, actualPlayDuration } = telemetry.current;
-    if (furthestSecond === 0 && actualPlayDuration === 0) return;
+    if (!userId || !lessonId || flushingRef.current) return;
+    const snapFurthest = telemetry.current.furthestSecond;
+    const snapMaxPct = telemetry.current.maxPercentage;
+    const snapPlayDelta = telemetry.current.actualPlayDuration;
+    if (snapFurthest === 0 && snapPlayDelta === 0) return;
+
+    // Snapshot & zero synchronously BEFORE await to prevent double-counting on concurrent flushes
+    flushingRef.current = true;
+    telemetry.current.actualPlayDuration = 0;
 
     try {
-      const { data: existing } = await supabase
+      const { data: existing, error: readErr } = await supabase
         .from('lesson_watch_metrics')
         .select('*')
         .eq('user_id', userId)
         .eq('lesson_id', lessonId)
-        .single();
+        .maybeSingle();
 
-      const newFurthest = Math.max(furthestSecond, existing?.furthest_second_reached || 0);
-      const newMaxPct = Math.max(maxPercentage, existing?.max_percentage_watched || 0);
-      const newActualPlay = (existing?.actual_play_duration_seconds || 0) + actualPlayDuration;
+      if (readErr) throw readErr;
 
-      telemetry.current.actualPlayDuration = 0; 
-      telemetry.current.furthestSecond = newFurthest;
-      telemetry.current.maxPercentage = newMaxPct;
+      const newFurthest = Math.max(snapFurthest, existing?.furthest_second_reached || 0);
+      const newMaxPct = Math.max(snapMaxPct, existing?.max_percentage_watched || 0);
+      const newActualPlay = (existing?.actual_play_duration_seconds || 0) + snapPlayDelta;
 
-      await supabase
+      telemetry.current.furthestSecond = Math.max(telemetry.current.furthestSecond, newFurthest);
+      telemetry.current.maxPercentage = Math.max(telemetry.current.maxPercentage, newMaxPct);
+
+      const { error: upsertErr } = await supabase
         .from('lesson_watch_metrics')
         .upsert({
           user_id: userId,
@@ -61,8 +70,12 @@ export function CustomAudioPlayer({ src, title = 'Audio Track', userId, lessonId
           actual_play_duration_seconds: newActualPlay,
           updated_at: new Date().toISOString()
         }, { onConflict: 'user_id, lesson_id' });
+
+      if (upsertErr) throw upsertErr;
     } catch (err) {
-      // Quiet fail
+      telemetry.current.actualPlayDuration += snapPlayDelta;
+    } finally {
+      flushingRef.current = false;
     }
   };
 

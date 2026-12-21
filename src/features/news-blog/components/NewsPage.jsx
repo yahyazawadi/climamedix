@@ -5,6 +5,7 @@ import { NewsFeed } from './NewsFeed';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { extractSnippet } from '../../../utils/contentFormatter';
 import { deleteArticleById, toShortArticleId } from '../services/articleService';
+import { PageBanner } from '../../shared/components/PageBanner';
 
 // Lazy-load the heavy Mapbox-based news map. An IntersectionObserver will
 // mount it only when scrolled into view and unmount (freeing WebGL GPU RAM)
@@ -131,41 +132,17 @@ export function NewsPage({ lang, onNavigate }) {
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f8fafc' }}>
       
       {/* Header Banner Block */}
-      <div 
-        style={{
-          background: 'linear-gradient(90deg, #15b47a 0%, #12a978 5%, #0c8774 23%, #066d71 41%, #025a6e 60%, #004f6d 79%, #004c6d 100%)',
-          padding: '160px 20px 50px 20px',
-          textAlign: 'center',
-          position: 'relative',
-          boxShadow: '0 4px 20px rgba(11, 40, 73, 0.1)',
-          direction: lang === 'ar' ? 'rtl' : 'ltr'
-        }}
-      >
-        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-          <h1 style={{ 
-            fontSize: 'clamp(28px, 4vw, 40px)', 
-            fontWeight: 'bold', 
-            color: '#ffffff', 
-            marginBottom: '16px',
-            fontFamily: lang === 'ar' ? 'Tajawal, sans-serif' : 'Outfit, sans-serif',
-            textShadow: '0 2px 4px rgba(0,0,0,0.15)'
-          }}>
-            {lang === 'ar' ? 'الأخبار والمدونة' : 'News & Blog'}
-          </h1>
-          <p style={{ 
-            fontSize: 'clamp(14px, 1.8vw, 16px)', 
-            color: 'rgba(255, 255, 255, 0.9)', 
-            maxWidth: '750px', 
-            margin: '0 auto',
-            lineHeight: '1.6',
-            fontFamily: lang === 'ar' ? 'Tajawal, sans-serif' : 'Outfit, sans-serif'
-          }}>
-            {lang === 'ar' 
-              ? 'اكتشف أحدث المقالات والأبحاث والفرص في مجال المناخ والصحة.' 
-              : 'Discover the latest articles, research, and opportunities in climate and health.'}
-          </p>
-        </div>
-      </div>
+      <PageBanner
+        title={lang === 'ar' ? 'الأخبار والمدونة' : 'News & Blog'}
+        subtitle={
+          lang === 'ar'
+            ? 'اكتشف أحدث المقالات والأبحاث والفرص في مجال المناخ والصحة.'
+            : 'Discover the latest articles, research, and opportunities in climate and health.'
+        }
+        maxWidth="1200px"
+        dir={lang === 'ar' ? 'rtl' : 'ltr'}
+        style={{ padding: '160px 20px 50px 20px', position: 'relative' }}
+      />
 
       <div 
         className="news-page-body"

@@ -17,7 +17,7 @@ const STATUS_LABELS = {
   archived: { ar: 'مؤرشفة', en: 'Archived', bg: '#f3f4f6', color: '#6b7280' },
 };
 
-export function FellowshipProgramsSection({ lang }) {
+export function FellowshipProgramsSection({ lang, embedded = false }) {
   const isAr = lang === 'ar';
   const { hasPermission } = useAuth();
   const canManage =
@@ -113,19 +113,38 @@ export function FellowshipProgramsSection({ lang }) {
 
   if (!loaded || (fellowships.length === 0 && !canManage)) return null;
 
-  return (
-    <section className="au-section">
-      <div className="au-container">
-        <div className="au-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '16px' }}>
+  const cardContent = (
+    <div
+      className={embedded ? undefined : 'au-card'}
+      style={
+        embedded
+          ? {
+              background: '#ffffff',
+              borderRadius: '16px',
+              padding: '24px',
+              border: '1px solid rgba(11, 40, 73, 0.08)',
+              boxShadow: '0 4px 20px rgba(11, 40, 73, 0.05)',
+              fontFamily: isAr ? 'Tajawal, sans-serif' : 'Outfit, sans-serif',
+            }
+          : undefined
+      }
+    >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '20px' }}>
             <div>
-              <h2 className="au-heading" style={{ margin: 0 }}>
+              <h2
+                className={embedded ? undefined : 'au-heading'}
+                style={
+                  embedded
+                    ? { margin: 0, fontSize: '20px', fontWeight: 800, color: '#0b2849' }
+                    : { margin: 0 }
+                }
+              >
                 {isAr ? 'برامج الزمالة والدفعات' : 'Fellowship Programmes & Cohorts'}
               </h2>
               {disciplines.length > 0 && (
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' }}>
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '10px' }}>
                   {disciplines.map((d) => (
-                    <span key={d.id} style={{ fontSize: '12px', padding: '3px 10px', borderRadius: '999px', background: '#f1f5f9', color: '#0b2849', fontWeight: 600 }}>
+                    <span key={d.id} style={{ fontSize: '12px', padding: '4px 12px', borderRadius: '999px', background: 'rgba(12, 135, 116, 0.09)', color: '#0c8774', fontWeight: 700, border: '1px solid rgba(12, 135, 116, 0.18)' }}>
                       {isAr ? d.name_ar : d.name_en}
                     </span>
                   ))}
@@ -137,14 +156,17 @@ export function FellowshipProgramsSection({ lang }) {
                 type="button"
                 onClick={() => setShowAdmin((v) => !v)}
                 style={{
-                  background: '#0b2849',
-                  color: '#fff',
-                  border: 'none',
+                  background: showAdmin ? '#f1f5f9' : 'linear-gradient(135deg, #0c8774 0%, #004c6d 100%)',
+                  color: showAdmin ? '#0b2849' : '#fff',
+                  border: showAdmin ? '1px solid rgba(11, 40, 73, 0.14)' : 'none',
                   borderRadius: '10px',
-                  padding: '9px 16px',
+                  padding: '10px 18px',
                   fontSize: '13.5px',
                   fontWeight: 700,
                   cursor: 'pointer',
+                  boxShadow: showAdmin ? 'none' : '0 4px 12px rgba(0, 76, 109, 0.18)',
+                  transition: 'all 0.2s ease',
+                  fontFamily: isAr ? 'Tajawal, sans-serif' : 'Outfit, sans-serif',
                 }}
               >
                 {showAdmin
@@ -161,7 +183,7 @@ export function FellowshipProgramsSection({ lang }) {
           )}
 
           {canManage && showAdmin && (
-            <div style={{ background: '#f2f6f9', border: '1px solid rgba(11, 40, 73, 0.14)', borderRadius: '14px', padding: '16px', marginBottom: '20px' }}>
+            <div style={{ background: '#f8fafc', border: '1px solid rgba(11, 40, 73, 0.08)', borderRadius: '14px', padding: '18px', marginBottom: '20px' }}>
               {msg && <div style={{ background: '#dcfce7', color: '#166534', padding: '8px 12px', borderRadius: '8px', marginBottom: '10px', fontSize: '13px', fontWeight: 600 }}>{msg}</div>}
               {err && <div style={{ background: '#fee2e2', color: '#991b1b', padding: '8px 12px', borderRadius: '8px', marginBottom: '10px', fontSize: '13px', fontWeight: 600 }}>{err}</div>}
 
@@ -206,33 +228,33 @@ export function FellowshipProgramsSection({ lang }) {
           )}
 
           {fellowships.length === 0 ? (
-            <p className="au-body" style={{ color: '#64748b', margin: 0 }}>
+            <p className={embedded ? undefined : 'au-body'} style={{ color: '#64748b', margin: 0, fontSize: '14px' }}>
               {isAr ? 'لا توجد زمالات مضافة في النظام بعد.' : 'No fellowship programmes added yet.'}
             </p>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               {fellowships.map((f) => (
-                <div key={f.id} style={{ border: '1px solid rgba(11,40,73,0.12)', borderRadius: '14px', padding: '18px', background: '#fff' }}>
+                <div key={f.id} style={{ border: '1px solid rgba(11,40,73,0.08)', borderRadius: '14px', padding: '18px 20px', background: embedded ? '#f8fafc' : '#fff', transition: 'border-color 0.2s ease' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#0b2849' }}>
+                    <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#0b2849' }}>
                       {isAr ? (f.name_ar || f.name_en) : (f.name_en || f.name_ar)}
                     </h3>
-                    <span style={{ fontSize: '12px', fontWeight: 700, padding: '3px 10px', borderRadius: '999px', background: '#e2e8f0', color: '#0b2849' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 700, padding: '4px 12px', borderRadius: '999px', background: 'rgba(11, 40, 73, 0.06)', color: '#0b2849' }}>
                       {TYPE_LABELS[f.type]?.[isAr ? 'ar' : 'en'] || f.type}
                     </span>
                   </div>
                   {(f.description_ar || f.description_en) && (
-                    <p style={{ margin: '8px 0 12px', fontSize: '14px', color: '#3d5470' }}>
+                    <p style={{ margin: '8px 0 12px', fontSize: '14px', color: '#475569', lineHeight: 1.65 }}>
                       {isAr ? (f.description_ar || f.description_en) : (f.description_en || f.description_ar)}
                     </p>
                   )}
                   {(f.cohorts || []).length > 0 && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
                       {f.cohorts.map((c) => {
                         const st = STATUS_LABELS[c.status] || STATUS_LABELS.upcoming;
                         return (
-                          <div key={c.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 12px', borderRadius: '10px', border: '1px solid #e2e8f0', background: '#f8fafc', fontSize: '13px' }}>
-                            <strong>{isAr ? `دفعة ${c.cohort_label}` : `${c.cohort_label} Cohort`}</strong>
+                          <div key={c.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '7px 12px', borderRadius: '10px', border: '1px solid rgba(11,40,73,0.08)', background: '#fff', fontSize: '13px' }}>
+                            <strong style={{ color: '#0b2849' }}>{isAr ? `دفعة ${c.cohort_label}` : `${c.cohort_label} Cohort`}</strong>
                             <span style={{ padding: '2px 8px', borderRadius: '999px', background: st.bg, color: st.color, fontSize: '11.5px', fontWeight: 700 }}>
                               {isAr ? st.ar : st.en}
                             </span>
@@ -260,8 +282,14 @@ export function FellowshipProgramsSection({ lang }) {
               ))}
             </div>
           )}
-        </div>
-      </div>
+    </div>
+  );
+
+  if (embedded) return cardContent;
+
+  return (
+    <section className="au-section">
+      <div className="au-container">{cardContent}</div>
     </section>
   );
 }

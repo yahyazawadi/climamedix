@@ -3,6 +3,7 @@ import { supabase } from '../../../utils/supabaseClient';
 import { GlassCard } from '../../shared/components/GlassCard';
 import { Button } from '../../shared/components/Button';
 import { useAuth } from '../../auth/hooks/useAuth';
+import { PageBanner } from '../../shared/components/PageBanner';
 
 // ─── DEV MOCK DATA FOR AUDIT DASHBOARD ────────────────────────────────────────
 const MOCK_AUDIT_REQUESTS = [
@@ -536,30 +537,17 @@ export function CertificateAuditDashboard({ lang = 'ar' }) {
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f8fafc' }}>
 
       {/* Header Banner — no shadow */}
-      <div style={{
-        background: 'linear-gradient(135deg, #15b47a 0%, #0c8774 40%, #004c6d 100%)',
-        padding: '130px 20px 44px 20px',
-        textAlign: 'center',
-        direction: lang === 'ar' ? 'rtl' : 'ltr',
-      }}>
-        <div style={{ maxWidth: '860px', margin: '0 auto' }}>
-          <h1 style={{
-            fontSize: 'clamp(22px, 4vw, 36px)', fontWeight: 'bold', color: '#fff',
-            marginBottom: '12px', fontFamily: lang === 'ar' ? 'Tajawal, sans-serif' : 'Outfit, sans-serif',
-          }}>
-            {lang === 'ar' ? 'تدقيق طلبات الشهادات' : 'Certificate Audit Dashboard'}
-          </h1>
-          <p style={{
-            fontSize: 'clamp(13px, 1.6vw, 15px)', color: 'rgba(255,255,255,0.85)',
-            maxWidth: '600px', margin: '0 auto', lineHeight: '1.7',
-            fontFamily: lang === 'ar' ? 'Tajawal, sans-serif' : 'Outfit, sans-serif',
-          }}>
-            {lang === 'ar'
-              ? 'مراجعة سجلات التتبع والتحقق من إتمام المساقات قبل اعتماد الشهادات رسمياً.'
-              : 'Review telemetry logs and verify course completion before issuing official certificates.'}
-          </p>
-        </div>
-      </div>
+      <PageBanner
+        title={lang === 'ar' ? 'تدقيق طلبات الشهادات' : 'Certificate Audit Dashboard'}
+        subtitle={
+          lang === 'ar'
+            ? 'مراجعة سجلات التتبع والتحقق من إتمام المساقات قبل اعتماد الشهادات رسمياً.'
+            : 'Review telemetry logs and verify course completion before issuing official certificates.'
+        }
+        maxWidth="860px"
+        dir={lang === 'ar' ? 'rtl' : 'ltr'}
+        style={{ padding: '130px 20px 44px 20px', boxShadow: 'none' }}
+      />
 
       {/* Content */}
       <div style={{ flexGrow: 1, padding: '32px 16px 80px', width: '100%', boxSizing: 'border-box' }}>

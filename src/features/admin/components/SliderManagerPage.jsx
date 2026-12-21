@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'preact/hooks';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { supabase } from '../../../utils/supabaseClient';
 import { uploadFileToR2 } from '../../../utils/s3Client';
+import { PageBanner } from '../../shared/components/PageBanner';
 
 export function SliderManagerPage({ lang, onNavigate }) {
   const { userProfile, hasPermission } = useAuth();
@@ -256,62 +257,36 @@ export function SliderManagerPage({ lang, onNavigate }) {
       )}
       
       {/* 1. Header Banner Block (Green-to-Blue Gradient) */}
-      <div 
-        style={{
-          background: 'linear-gradient(90deg, #15b47a 0%, #12a978 5%, #0c8774 23%, #066d71 41%, #025a6e 60%, #004f6d 79%, #004c6d 100%)',
-          padding: '160px 20px 50px 20px',
-          textAlign: 'center',
-          position: 'relative',
-          boxShadow: '0 4px 20px rgba(11, 40, 73, 0.1)'
-        }}
+      <PageBanner
+        title={lang === 'ar' ? 'إدارة واجهة الرئيسية (Slider Manager)' : 'Homepage Slider Manager'}
+        subtitle={lang === 'ar' ? 'حدد المحتوى الذي تريد إبرازه في الشريحة العلوية للصفحة الرئيسية.' : 'Select content to feature on the homepage hero slider.'}
+        maxWidth="1200px"
+        style={{ padding: '160px 20px 50px 20px', position: 'relative' }}
       >
-        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-          <h1 style={{ 
-            fontSize: 'clamp(28px, 4vw, 40px)', 
-            fontWeight: 'bold', 
-            color: '#ffffff', 
-            marginBottom: '16px',
+        <button 
+          onClick={() => setShowCustomModal(true)}
+          style={{
+            background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+            color: '#ffffff',
+            border: 'none',
+            padding: '12px 28px',
+            borderRadius: '30px',
+            cursor: 'pointer',
+            fontWeight: 'bold',
+            fontSize: '14px',
             fontFamily: lang === 'ar' ? 'Tajawal, sans-serif' : 'Outfit, sans-serif',
-            textShadow: '0 2px 4px rgba(0,0,0,0.15)'
-          }}>
-            {lang === 'ar' ? 'إدارة واجهة الرئيسية (Slider Manager)' : 'Homepage Slider Manager'}
-          </h1>
-          <p style={{ 
-            fontSize: 'clamp(14px, 1.8vw, 16px)', 
-            color: 'rgba(255, 255, 255, 0.9)', 
-            maxWidth: '750px', 
-            margin: '0 auto 35px auto',
-            lineHeight: '1.6',
-            fontFamily: lang === 'ar' ? 'Tajawal, sans-serif' : 'Outfit, sans-serif'
-          }}>
-            {lang === 'ar' ? 'حدد المحتوى الذي تريد إبرازه في الشريحة العلوية للصفحة الرئيسية.' : 'Select content to feature on the homepage hero slider.'}
-          </p>
-
-          <button 
-            onClick={() => setShowCustomModal(true)}
-            style={{
-              background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
-              color: '#ffffff',
-              border: 'none',
-              padding: '12px 28px',
-              borderRadius: '30px',
-              cursor: 'pointer',
-              fontWeight: 'bold',
-              fontSize: '14px',
-              fontFamily: lang === 'ar' ? 'Tajawal, sans-serif' : 'Outfit, sans-serif',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              boxShadow: '0 6px 20px rgba(59, 130, 246, 0.3)',
-              transition: 'all 0.25s ease',
-              outline: 'none'
-            }}
-          >
-            <span style={{ fontSize: '16px' }}>+</span>
-            <span>{lang === 'ar' ? 'إعلان مخصص' : 'Custom Announcement'}</span>
-          </button>
-        </div>
-      </div>
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            boxShadow: '0 6px 20px rgba(59, 130, 246, 0.3)',
+            transition: 'all 0.25s ease',
+            outline: 'none'
+          }}
+        >
+          <span style={{ fontSize: '16px' }}>+</span>
+          <span>{lang === 'ar' ? 'إعلان مخصص' : 'Custom Announcement'}</span>
+        </button>
+      </PageBanner>
 
       <div style={{ 
         flexGrow: 1,

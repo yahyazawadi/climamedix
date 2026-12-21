@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'preact/hooks';
 import { supabase } from '../../../utils/supabaseClient';
 import { useAuth } from '../../auth/hooks/useAuth';
+import { PageBanner } from '../../shared/components/PageBanner';
 import './ResearchHubPage.css';
 
 function isSafeHttpUrl(url) {
@@ -81,64 +82,58 @@ export function ResearchHubPage({ lang, onNavigate }) {
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f8fafc' }} dir={isRtl ? 'rtl' : 'ltr'}>
       
       {/* Header Banner Block (Green-to-Blue Gradient) */}
-      <div 
-        style={{
-          background: 'linear-gradient(90deg, #15b47a 0%, #12a978 5%, #0c8774 23%, #066d71 41%, #025a6e 60%, #004f6d 79%, #004c6d 100%)',
-          padding: '160px 20px 50px 20px',
-          textAlign: 'center',
-          position: 'relative',
-          boxShadow: '0 4px 20px rgba(11, 40, 73, 0.1)',
-          direction: isRtl ? 'rtl' : 'ltr'
-        }}
+      <PageBanner
+        maxWidth="1200px"
+        align="start"
+        dir={isRtl ? 'rtl' : 'ltr'}
+        style={{ padding: '160px 20px 50px 20px', position: 'relative' }}
       >
-        <div style={{ maxWidth: '1200px', margin: '0 auto', textAlign: isRtl ? 'right' : 'left' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '20px' }}>
-            <div>
-              <h1 style={{ 
-                fontSize: 'clamp(28px, 4vw, 40px)', 
-                fontWeight: 'bold', 
-                color: '#ffffff', 
-                marginBottom: '16px',
-                fontFamily: isRtl ? 'Tajawal, sans-serif' : 'Outfit, sans-serif',
-                textShadow: '0 2px 4px rgba(0,0,0,0.15)'
-              }}>
-                {isRtl ? 'مركز الأبحاث والمنشورات' : 'Research & Publications Center'}
-              </h1>
-              <p style={{ 
-                fontSize: 'clamp(14px, 1.8vw, 16px)', 
-                color: 'rgba(255, 255, 255, 0.9)', 
-                maxWidth: '750px', 
-                margin: 0,
-                lineHeight: '1.6',
-                fontFamily: isRtl ? 'Tajawal, sans-serif' : 'Outfit, sans-serif'
-              }}>
-                {isRtl ? 'تصفح أحدث الدراسات والأبحاث العلمية في مجالات المناخ والصحة.' : 'Browse the latest scientific studies and research in climate and health.'}
-              </p>
-            </div>
-            
-            {canWrite && (
-              <button onClick={() => onNavigate?.('research-upload')} style={{
-                  background: 'linear-gradient(135deg, #15b47a 0%, #12a978 100%)',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '12px 28px',
-                  borderRadius: '30px',
-                  cursor: 'pointer',
-                  fontWeight: 'bold',
-                  fontSize: '14px',
-                  fontFamily: isRtl ? 'Tajawal, sans-serif' : 'Outfit, sans-serif',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  boxShadow: '0 6px 20px rgba(21, 180, 122, 0.3)',
-              }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                {isRtl ? 'رفع بحث جديد' : 'Upload Research'}
-              </button>
-            )}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '20px', width: '100%' }}>
+          <div>
+            <h1 style={{ 
+              fontSize: 'clamp(28px, 4vw, 40px)', 
+              fontWeight: 'bold', 
+              color: '#ffffff', 
+              margin: '0 0 16px',
+              fontFamily: isRtl ? 'Tajawal, sans-serif' : 'Outfit, sans-serif',
+              textShadow: '0 2px 4px rgba(0,0,0,0.15)'
+            }}>
+              {isRtl ? 'مركز الأبحاث والمنشورات' : 'Research & Publications Center'}
+            </h1>
+            <p style={{ 
+              fontSize: 'clamp(14px, 1.8vw, 16px)', 
+              color: 'rgba(255, 255, 255, 0.9)', 
+              maxWidth: '750px', 
+              margin: 0,
+              lineHeight: '1.6',
+              fontFamily: isRtl ? 'Tajawal, sans-serif' : 'Outfit, sans-serif'
+            }}>
+              {isRtl ? 'تصفح أحدث الدراسات والأبحاث العلمية في مجالات المناخ والصحة.' : 'Browse the latest scientific studies and research in climate and health.'}
+            </p>
           </div>
+          
+          {canWrite && (
+            <button onClick={() => onNavigate?.('research-upload')} style={{
+                background: 'linear-gradient(135deg, #15b47a 0%, #12a978 100%)',
+                color: '#ffffff',
+                border: 'none',
+                padding: '12px 28px',
+                borderRadius: '30px',
+                cursor: 'pointer',
+                fontWeight: 'bold',
+                fontSize: '14px',
+                fontFamily: isRtl ? 'Tajawal, sans-serif' : 'Outfit, sans-serif',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                boxShadow: '0 6px 20px rgba(21, 180, 122, 0.3)',
+            }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              {isRtl ? 'رفع بحث جديد' : 'Upload Research'}
+            </button>
+          )}
         </div>
-      </div>
+      </PageBanner>
 
       <div className="rhp-root" style={{ paddingTop: '20px' }}>
 

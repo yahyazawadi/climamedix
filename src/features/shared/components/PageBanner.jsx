@@ -1,14 +1,28 @@
 export const CLIMAMEDIX_BANNER_GRADIENT =
   'linear-gradient(90deg, #15b47a 0%, #12a978 5%, #0c8774 23%, #066d71 41%, #025a6e 60%, #004f6d 79%, #004c6d 100%)';
 
-export function PageBanner({ eyebrow, title, subtitle, maxWidth = '1000px', children }) {
+export function PageBanner({
+  eyebrow,
+  title,
+  subtitle,
+  maxWidth = '1000px',
+  align = 'center',
+  dir,
+  className,
+  style,
+  children,
+}) {
+  const isCentered = align === 'center';
   return (
     <div
+      className={className}
+      dir={dir}
       style={{
         background: CLIMAMEDIX_BANNER_GRADIENT,
         padding: '150px 20px 56px 20px',
-        textAlign: 'center',
+        textAlign: isCentered ? 'center' : 'start',
         boxShadow: '0 4px 20px rgba(11, 40, 73, 0.1)',
+        ...style,
       }}
     >
       <div style={{ maxWidth, margin: '0 auto' }}>
@@ -42,7 +56,7 @@ export function PageBanner({ eyebrow, title, subtitle, maxWidth = '1000px', chil
         {subtitle && (
           <p
             style={{
-              margin: '0 auto',
+              margin: isCentered ? '0 auto' : 0,
               maxWidth: '720px',
               fontSize: 'clamp(14px, 1.8vw, 16px)',
               lineHeight: 1.7,
@@ -55,10 +69,10 @@ export function PageBanner({ eyebrow, title, subtitle, maxWidth = '1000px', chil
         {children && (
           <div
             style={{
-              marginTop: '18px',
+              marginTop: title || subtitle || eyebrow ? '18px' : 0,
               display: 'flex',
               gap: '10px',
-              justifyContent: 'center',
+              justifyContent: isCentered ? 'center' : 'flex-start',
               flexWrap: 'wrap',
             }}
           >
@@ -69,3 +83,4 @@ export function PageBanner({ eyebrow, title, subtitle, maxWidth = '1000px', chil
     </div>
   );
 }
+

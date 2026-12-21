@@ -7,9 +7,8 @@
   font-family: 'Outfit', 'Tajawal', sans-serif;
 }
 
-/* ── Banner ── */
+/* ── Banner (background gradient comes from shared PageBanner component) ── */
 .aep-banner {
-  background: linear-gradient(90deg, #15b47a 0%, #0c8774 30%, #025a6e 70%, #004c6d 100%);
   padding: 140px 20px 44px;
   text-align: center;
   color: #fff;

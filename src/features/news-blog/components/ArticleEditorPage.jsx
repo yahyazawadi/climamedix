@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'preact/hooks';
 import { RichTextEditor } from '../../shared/components/RichTextEditor';
+import { PageBanner } from '../../shared/components/PageBanner';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { uploadFileToR2 } from '../../../utils/s3Client';
 import { supabase } from '../../../utils/supabaseClient';
@@ -268,12 +269,13 @@ export function ArticleEditorPage({ lang, onNavigate }) {
 
   return (
     <div className="aep-root" dir={isRtl ? 'rtl' : 'ltr'}>
-      <div className="aep-banner">
-        <div className="aep-banner-inner">
-          <h1>{articleId ? (isRtl ? 'تعديل المقال' : 'Edit Article') : (isRtl ? 'كتابة مقال جديد' : 'Write New Article')}</h1>
-          <p>{isRtl ? 'قم بتعديل محتوى المقال وتحديثه' : 'Edit and update your article content'}</p>
-        </div>
-      </div>
+      <PageBanner
+        className="aep-banner"
+        title={articleId ? (isRtl ? 'تعديل المقال' : 'Edit Article') : (isRtl ? 'كتابة مقال جديد' : 'Write New Article')}
+        subtitle={isRtl ? 'قم بتعديل محتوى المقال وتحديثه' : 'Edit and update your article content'}
+        maxWidth="1000px"
+        style={{ padding: '140px 20px 44px', boxShadow: 'none' }}
+      />
 
       <div className="aep-layout">
         <div className="aep-editor-panel">

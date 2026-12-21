@@ -7,6 +7,7 @@ import { useAuth } from '../auth/hooks/useAuth';
 import { GlassCard } from '../shared/components/GlassCard';
 import { Microscope, Stethoscope } from 'lucide-preact';
 import { DatePicker } from '../shared/components/DatePicker';
+import { PageBanner } from '../shared/components/PageBanner';
 
 export function JoinUsPage({ lang, onNavigate }) {
   const { hasPermission } = useAuth();
@@ -271,41 +272,14 @@ export function JoinUsPage({ lang, onNavigate }) {
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f8fafc' }}>
       
       {/* 1. Header Banner Block */}
-      <div 
+      <PageBanner
         className="opportunities-banner"
-        style={{
-          background: 'linear-gradient(90deg, #15b47a 0%, #12a978 5%, #0c8774 23%, #066d71 41%, #025a6e 60%, #004f6d 79%, #004c6d 100%)',
-          padding: '160px 20px 60px 20px',
-          textAlign: 'center',
-          position: 'relative',
-          boxShadow: '0 4px 20px rgba(11, 40, 73, 0.1)',
-          direction: isArabic ? 'rtl' : 'ltr'
-        }}
-      >
-        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-          <h1 style={{ 
-            fontSize: 'clamp(28px, 4vw, 40px)', 
-            fontWeight: 'bold', 
-            color: '#ffffff', 
-            marginBottom: '16px',
-            fontFamily: isArabic ? 'Tajawal, sans-serif' : 'Outfit, sans-serif',
-            textShadow: '0 2px 4px rgba(0,0,0,0.15)'
-          }}>
-            {t.joinUsPageTitle}
-          </h1>
-          
-          <p style={{ 
-            fontSize: 'clamp(14px, 1.8vw, 16px)', 
-            color: 'rgba(255, 255, 255, 0.9)', 
-            maxWidth: '700px', 
-            margin: '0 auto',
-            lineHeight: '1.6',
-            fontFamily: isArabic ? 'Tajawal, sans-serif' : 'Outfit, sans-serif'
-          }}>
-            {t.joinUsPageIntro}
-          </p>
-        </div>
-      </div>
+        title={t.joinUsPageTitle}
+        subtitle={t.joinUsPageIntro}
+        maxWidth="1200px"
+        dir={isArabic ? 'rtl' : 'ltr'}
+        style={{ padding: '160px 20px 60px 20px', position: 'relative' }}
+      />
 
       {/* 2. Content Block */}
       <div style={{ 

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'preact/hooks';
+import { Layers, BookOpen, ClipboardList, Users, ExternalLink, AlertCircle, FolderOpen } from 'lucide-preact';
 import { fetchFellowships } from './fellowshipsService';
 import { FellowshipProgramsSection } from './FellowshipProgramsSection';
 import { ApplicationFormBuilder } from './ApplicationFormBuilder';
@@ -6,9 +7,17 @@ import { ApplicantReviewPanel } from './ApplicantReviewPanel';
 import { CourseReuseLinker } from './CourseReuseLinker';
 import { PageBanner } from '../shared/components/PageBanner';
 
+const TABS = [
+  { id: 'programmes', ar: 'البرامج والدفعات', en: 'Programmes & Cohorts', Icon: Layers },
+  { id: 'courses', ar: 'المساقات المرتبطة', en: 'Linked Courses', Icon: BookOpen },
+  { id: 'form', ar: 'نموذج التقديم', en: 'Form Builder', Icon: ClipboardList },
+  { id: 'applications', ar: 'الطلبات والمراجعة', en: 'Applications & Review', Icon: Users },
+];
+
 export function FellowshipAdminDashboard({ lang = 'en', onNavigate }) {
   const isAr = lang === 'ar';
-  const [tab, setTab] = useState('programmes'); // 'programmes' | 'form' | 'applications'
+  const fontFamily = isAr ? 'Tajawal, sans-serif' : 'Outfit, sans-serif';
+  const [tab, setTab] = useState('programmes'); // 'programmes' | 'courses' | 'form' | 'applications'
   const [fellowships, setFellowships] = useState([]);
   const [disciplines, setDisciplines] = useState([]);
   const [selectedCohortId, setSelectedCohortId] = useState('');
@@ -38,7 +47,10 @@ export function FellowshipAdminDashboard({ lang = 'en', onNavigate }) {
   const activeCohort = allCohorts.find((c) => c.id === selectedCohortId) || null;
 
   return (
-    <main dir={isAr ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: '#f7f8f7', paddingBottom: '64px' }}>
+    <main
+      dir={isAr ? 'rtl' : 'ltr'}
+      style={{ minHeight: '100vh', background: '#f8fafc', paddingBottom: '72px', fontFamily }}
+    >
       <PageBanner
         eyebrow={isAr ? 'لوحة الإدارة · الزمالات' : 'Admin Portal · Fellowships'}
         title={isAr ? 'إدارة الزمالات والدفعات' : 'Fellowships Admin'}
@@ -53,71 +65,190 @@ export function FellowshipAdminDashboard({ lang = 'en', onNavigate }) {
           <button
             type="button"
             onClick={() => onNavigate('fellowships')}
-            style={{ padding: '9px 18px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.45)', background: 'rgba(255,255,255,0.16)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '7px',
+              padding: '9px 18px',
+              borderRadius: '10px',
+              border: '1px solid rgba(255,255,255,0.45)',
+              background: 'rgba(255,255,255,0.16)',
+              color: '#fff',
+              fontWeight: 700,
+              fontSize: '13.5px',
+              cursor: 'pointer',
+              fontFamily,
+              transition: 'background 0.2s ease',
+            }}
           >
-            {isAr ? 'عرض الصفحة العامة' : 'View Public Page'}
+            <ExternalLink size={15} />
+            <span>{isAr ? 'عرض الصفحة العامة' : 'View Public Page'}</span>
           </button>
         )}
       </PageBanner>
 
-      <div style={{ maxWidth: '1140px', margin: '28px auto 0', padding: '0 20px' }}>
-
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '18px' }}>
-          {[
-            { id: 'programmes', ar: 'البرامج والدفعات', en: 'Programmes & Cohorts' },
-            { id: 'courses', ar: 'المساقات المرتبطة', en: 'Linked Courses' },
-            { id: 'form', ar: 'نموذج التقديم', en: 'Form Builder' },
-            { id: 'applications', ar: 'الطلبات والمراجعة', en: 'Applications & Review' },
-          ].map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              style={{
-                padding: '9px 18px',
-                borderRadius: '10px',
-                border: 'none',
-                background: tab === t.id ? '#164b40' : '#fff',
-                color: tab === t.id ? '#fff' : '#0b2849',
-                fontWeight: 700,
-                cursor: 'pointer',
-                boxShadow: '0 2px 8px rgba(11,40,73,0.06)',
-              }}
-            >
-              {isAr ? t.ar : t.en}
-            </button>
-          ))}
+      <div style={{ maxWidth: '1140px', margin: '28px auto 0', padding: '0 20px', boxSizing: 'border-box' }}>
+        {/* Segmented Tab Bar */}
+        <div
+          style={{
+            display: 'flex',
+            gap: '6px',
+            flexWrap: 'wrap',
+            background: '#ffffff',
+            padding: '6px',
+            borderRadius: '14px',
+            border: '1px solid rgba(11, 40, 73, 0.08)',
+            boxShadow: '0 4px 20px rgba(11, 40, 73, 0.04)',
+            marginBottom: '20px',
+          }}
+        >
+          {TABS.map(({ id, ar, en, Icon }) => {
+            const isActive = tab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTab(id)}
+                style={{
+                  flex: '1 1 160px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  padding: '11px 16px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: isActive ? '#0b2849' : 'transparent',
+                  color: isActive ? '#ffffff' : '#475569',
+                  fontWeight: isActive ? 700 : 600,
+                  fontSize: '14px',
+                  fontFamily,
+                  cursor: 'pointer',
+                  boxShadow: isActive ? '0 4px 12px rgba(11, 40, 73, 0.16)' : 'none',
+                  transition: 'all 0.2s ease',
+                }}
+              >
+                <Icon size={16} strokeWidth={2.2} color={isActive ? '#15b47a' : '#64748b'} />
+                <span>{isAr ? ar : en}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {err && <div role="alert" style={{ padding: '10px 14px', borderRadius: '10px', background: '#fef2f2', color: '#991b1b', marginBottom: '14px', fontSize: '13.5px' }}>{err}</div>}
+        {err && (
+          <div
+            role="alert"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              padding: '12px 16px',
+              borderRadius: '12px',
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
+              color: '#991b1b',
+              marginBottom: '20px',
+              fontSize: '13.5px',
+              fontWeight: 600,
+            }}
+          >
+            <AlertCircle size={18} />
+            <span>{err}</span>
+          </div>
+        )}
 
-        {tab === 'programmes' && <FellowshipProgramsSection lang={lang} />}
+        {tab === 'programmes' && <FellowshipProgramsSection lang={lang} embedded />}
 
         {(tab === 'courses' || tab === 'form' || tab === 'applications') && (
-          <div style={{ background: '#fff', borderRadius: '16px', padding: '20px', border: '1px solid rgba(11,40,73,0.1)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '16px',
+              padding: '24px',
+              border: '1px solid rgba(11, 40, 73, 0.08)',
+              boxShadow: '0 4px 20px rgba(11, 40, 73, 0.05)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '20px',
+            }}
+          >
             {allCohorts.length === 0 ? (
-              <div style={{ color: '#475569', fontSize: '14px' }}>
-                {isAr ? 'أنشئ دفعة أولاً من تبويب البرامج والدفعات.' : 'Create a cohort first in the Programmes & Cohorts tab.'}
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '10px',
+                  padding: '40px 20px',
+                  textAlign: 'center',
+                  color: '#64748b',
+                  background: '#f8fafc',
+                  borderRadius: '12px',
+                  border: '1px dashed rgba(11, 40, 73, 0.16)',
+                }}
+              >
+                <FolderOpen size={34} color="#94a3b8" strokeWidth={1.6} />
+                <p style={{ margin: 0, fontSize: '14.5px', fontWeight: 600, color: '#334155' }}>
+                  {isAr ? 'أنشئ دفعة أولاً من تبويب البرامج والدفعات.' : 'Create a cohort first in the Programmes & Cohorts tab.'}
+                </p>
               </div>
             ) : (
               <>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 700, color: '#0b2849', fontSize: '14px', flexWrap: 'wrap' }}>
-                  <span>{isAr ? 'اختر الدفعة:' : 'Select cohort:'}</span>
-                  <select
-                    value={selectedCohortId}
-                    onChange={(e) => setSelectedCohortId(e.target.value)}
-                    style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13.5px' }}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    flexWrap: 'wrap',
+                    padding: '14px 16px',
+                    background: '#f8fafc',
+                    borderRadius: '12px',
+                    border: '1px solid rgba(11, 40, 73, 0.08)',
+                  }}
+                >
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      fontWeight: 700,
+                      color: '#0b2849',
+                      fontSize: '14px',
+                      flexWrap: 'wrap',
+                      width: '100%',
+                    }}
                   >
-                    {allCohorts.map((c) => {
-                      const fName = isAr ? (c.fellowship?.name_ar || c.fellowship?.name_en) : (c.fellowship?.name_en || c.fellowship?.name_ar);
-                      return (
-                        <option key={c.id} value={c.id}>
-                          {fName} — {c.cohort_label} ({c.status})
-                        </option>
-                      );
-                    })}
-                  </select>
-                </label>
+                    <span>{isAr ? 'اختر الدفعة:' : 'Select cohort:'}</span>
+                    <select
+                      value={selectedCohortId}
+                      onChange={(e) => setSelectedCohortId(e.target.value)}
+                      style={{
+                        flex: '1 1 260px',
+                        maxWidth: '460px',
+                        padding: '9px 14px',
+                        borderRadius: '10px',
+                        border: '1px solid rgba(11, 40, 73, 0.18)',
+                        background: '#ffffff',
+                        color: '#0b2849',
+                        fontSize: '13.5px',
+                        fontWeight: 600,
+                        fontFamily,
+                        outline: 'none',
+                      }}
+                    >
+                      {allCohorts.map((c) => {
+                        const fName = isAr ? (c.fellowship?.name_ar || c.fellowship?.name_en) : (c.fellowship?.name_en || c.fellowship?.name_ar);
+                        return (
+                          <option key={c.id} value={c.id}>
+                            {fName} — {c.cohort_label} ({c.status})
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </label>
+                </div>
 
                 {tab === 'courses' && activeCohort && (
                   <CourseReuseLinker cohort={activeCohort} disciplines={disciplines} lang={lang} onUpdated={load} />

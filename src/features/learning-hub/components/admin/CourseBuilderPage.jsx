@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'preact/hooks';
 import { supabase } from '../../../../utils/supabaseClient';
 import { uploadFileToR2 } from '../../../../utils/s3Client';
 import { GlassCard } from '../../../shared/components/GlassCard';
+import { PageBanner } from '../../../shared/components/PageBanner';
 import { Button } from '../../../shared/components/Button';
 import { useAuth } from '../../../auth/hooks/useAuth';
 import { 
@@ -611,12 +612,13 @@ export function CourseBuilderPage({ lang = 'ar', onNavigate }) {
   return (
     <div className={`course-builder-page ${lang === 'ar' ? 'rtl' : 'ltr'}`}>
       {/* Header Banner */}
-      <div className="cb-banner">
-        <div className="cb-banner-container">
-          <h1>{lang === 'ar' ? 'منشئ ومنظم المساقات' : 'Course & Curriculum Builder'}</h1>
-          <p>{lang === 'ar' ? 'إدارة المناهج، الدروس، الفيديوهات والتقييمات' : 'Manage curriculum, lessons, videos, and quizzes'}</p>
-        </div>
-      </div>
+      <PageBanner
+        className="cb-banner"
+        title={lang === 'ar' ? 'منشئ ومنظم المساقات' : 'Course & Curriculum Builder'}
+        subtitle={lang === 'ar' ? 'إدارة المناهج، الدروس، الفيديوهات والتقييمات' : 'Manage curriculum, lessons, videos, and quizzes'}
+        maxWidth="1200px"
+        style={{ padding: '50px 20px 50px 20px', boxShadow: 'none' }}
+      />
 
       <div className="cb-container">
         <div className="cb-layout">

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'preact/hooks';
 import { Button } from '../../../shared/components/Button';
 import { GlassCard } from '../../../shared/components/GlassCard';
+import { PageBanner } from '../../../shared/components/PageBanner';
 import { useAuth } from '../../../auth/hooks/useAuth';
 import { LMSDashboard } from './LMSDashboard';
 import { CourseDetailModal } from './CourseDetailModal';
@@ -413,30 +414,24 @@ export function LearningHubPage({ lang, onNavigate }) {
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f8fafc', direction: lang === 'ar' ? 'rtl' : 'ltr' }}>
       
       {/* 1. Header Banner */}
-      <div style={{
-        background: 'linear-gradient(90deg, #15b47a 0%, #12a978 5%, #0c8774 23%, #066d71 41%, #025a6e 60%, #004f6d 79%, #004c6d 100%)',
-        padding: '160px 20px 50px 20px',
-        color: '#ffffff',
-        textAlign: 'center'
-      }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-          <h1 style={{ fontSize: '36px', fontWeight: 'bold', marginBottom: '12px', color: '#ffffff' }}>
-            {lang === 'ar' ? 'المركز التعليمي' : 'Learning Hub'}
-          </h1>
-          <p style={{ fontSize: '17px', maxWidth: '700px', margin: '0 auto', lineHeight: '1.7', color: 'rgba(255, 255, 255, 0.85)' }}>
+      <PageBanner
+        title={lang === 'ar' ? 'المركز التعليمي' : 'Learning Hub'}
+        subtitle={
+          lang === 'ar'
+            ? 'تصفح المساقات التدريبية، شاهد المحاضرات، واختبر معلوماتك للحصول على شهادة الاعتماد.'
+            : 'Browse training courses, watch lectures, and test your knowledge to earn certification.'
+        }
+        maxWidth="1200px"
+        style={{ padding: '160px 20px 50px 20px', boxShadow: 'none' }}
+      >
+        {!hasPermission('view:all_courses') && (
+          <div style={{ background: 'rgba(255, 193, 7, 0.15)', color: '#ffd54f', padding: '10px 20px', borderRadius: '10px', display: 'inline-block', fontWeight: 'bold', fontSize: '14px', border: '1px solid rgba(255,193,7,0.3)' }}>
             {lang === 'ar'
-              ? 'تصفح المساقات التدريبية، شاهد المحاضرات، واختبر معلوماتك للحصول على شهادة الاعتماد.'
-              : 'Browse training courses, watch lectures, and test your knowledge to earn certification.'}
-          </p>
-          {!hasPermission('view:all_courses') && (
-            <div style={{ background: 'rgba(255, 193, 7, 0.15)', color: '#ffd54f', padding: '10px 20px', borderRadius: '10px', marginTop: '20px', display: 'inline-block', fontWeight: 'bold', fontSize: '14px', border: '1px solid rgba(255,193,7,0.3)' }}>
-              {lang === 'ar'
-                ? 'صلاحياتك تتيح لك الوصول للمساقات المجانية فقط. اشترك للوصول الكامل.'
-                : 'Your plan gives you access to free courses only. Upgrade for full access.'}
-            </div>
-          )}
-        </div>
-      </div>
+              ? 'صلاحياتك تتيح لك الوصول للمساقات المجانية فقط. اشترك للوصول الكامل.'
+              : 'Your plan gives you access to free courses only. Upgrade for full access.'}
+          </div>
+        )}
+      </PageBanner>
 
       {/* 2. Main Content */}
       <div style={{ flexGrow: 1, padding: '50px 20px 80px 20px', position: 'relative', zIndex: 2 }}>

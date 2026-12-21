@@ -1,16 +1,21 @@
 // Small building blocks shared by the Network pages.
 import { useNetworkStrings } from '../networkI18n';
+import { PageBanner } from '../../shared/components/PageBanner';
 
 export function PageHeader({ eyebrow, title, intro, children }) {
   return (
-    <header class="cmn-pagehead">
-      <div class="cmn-container">
+    <PageBanner
+      className="cmn-pagehead"
+      maxWidth="1200px"
+      style={{ padding: '56px 20px 52px' }}
+    >
+      <div class="cmn-container" style={{ width: '100%' }}>
         {eyebrow && <p class="cmn-eyebrow">{eyebrow}</p>}
         <h1 class="cmn-pagehead__title">{title}</h1>
         {intro && <p class="cmn-pagehead__intro">{intro}</p>}
         {children}
       </div>
-    </header>
+    </PageBanner>
   );
 }
 

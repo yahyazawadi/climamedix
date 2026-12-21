@@ -1,5 +1,6 @@
 import { useState, useRef } from 'preact/hooks';
 import { useAuth } from '../../auth/hooks/useAuth';
+import { PageBanner } from '../../shared/components/PageBanner';
 import { uploadFileToR2 } from '../../../utils/s3Client';
 import { supabase } from '../../../utils/supabaseClient';
 import './ResearchUploadPage.css';
@@ -102,14 +103,12 @@ export function ResearchUploadPage({ lang, onNavigate }) {
         }} 
       />
 
-      <div style={{
-          background: 'linear-gradient(90deg, #15b47a 0%, #12a978 5%, #0c8774 23%, #066d71 41%, #025a6e 60%, #004f6d 79%, #004c6d 100%)',
-          padding: '160px 20px 50px 20px',
-          textAlign: 'center',
-          position: 'relative',
-          boxShadow: '0 4px 20px rgba(11, 40, 73, 0.1)',
-      }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', textAlign: isRtl ? 'right' : 'left' }}>
+      <PageBanner
+        maxWidth="1200px"
+        align="start"
+        style={{ padding: '160px 20px 50px 20px', position: 'relative' }}
+      >
+        <div style={{ width: '100%' }}>
           <button className="rup-back-btn" onClick={() => onNavigate?.('research')} style={{ marginBottom: '20px', background: 'rgba(255,255,255,0.1)', color: 'white', border: '1px solid rgba(255,255,255,0.2)' }}>
             {isRtl ? 'رجوع إلى الأبحاث' : 'Back to Research'}
           </button>
@@ -124,7 +123,7 @@ export function ResearchUploadPage({ lang, onNavigate }) {
             {isRtl ? 'إضافة بحث أو مستند جديد' : 'Upload New Research or Document'}
           </h1>
         </div>
-      </div>
+      </PageBanner>
 
       <div className="rup-root" style={{ padding: '40px 24px', paddingTop: '40px' }}>
 

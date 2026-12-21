@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'preact/hooks';
 import { supabase } from '../../../utils/supabaseClient';
 import { useAuth } from '../../auth/hooks/useAuth';
+import { PageBanner } from '../../shared/components/PageBanner';
 import './ResearchDetailPage.css';
 
 function isSafeHttpUrl(url) {
@@ -112,13 +113,12 @@ export function ResearchDetailPage({ lang, onNavigate }) {
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f8fafc' }} dir={isRtl ? 'rtl' : 'ltr'}>
       
       {/* Banner */}
-      <div style={{
-        background: 'linear-gradient(90deg, #15b47a 0%, #12a978 5%, #0c8774 23%, #066d71 41%, #025a6e 60%, #004f6d 79%, #004c6d 100%)',
-        padding: '160px 20px 50px 20px',
-        position: 'relative',
-        boxShadow: '0 4px 20px rgba(11, 40, 73, 0.1)',
-      }}>
-        <div style={{ maxWidth: '900px', margin: '0 auto' }}>
+      <PageBanner
+        maxWidth="900px"
+        align="start"
+        style={{ padding: '160px 20px 50px 20px', position: 'relative' }}
+      >
+        <div style={{ width: '100%' }}>
           <button className="rdp-back-btn" onClick={() => onNavigate?.('research')}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points={isRtl ? '9 18 15 12 9 6' : '15 18 9 12 15 6'}/></svg>
             {isRtl ? 'جميع الأبحاث' : 'All Research'}
@@ -132,7 +132,7 @@ export function ResearchDetailPage({ lang, onNavigate }) {
             <p className="rdp-alt-title">{isRtl ? pub.title_en : pub.title_ar}</p>
           )}
         </div>
-      </div>
+      </PageBanner>
 
       {/* Content */}
       <div className="rdp-content">

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'preact/hooks';
+import { PageBanner } from '../shared/components/PageBanner';
 import { 
   ShieldCheck, 
   Lock, 
@@ -45,8 +46,13 @@ export function PrivacyPolicyPage({ lang = 'ar', onNavigate }) {
   return (
     <div className="legal-page-wrapper" dir={isArabic ? 'rtl' : 'ltr'}>
       {/* ══ HERO BANNER ══ */}
-      <section className="legal-hero-banner">
-        <div className="legal-hero-container">
+      <PageBanner
+        className="legal-hero-banner"
+        maxWidth="1200px"
+        align="start"
+        style={{ padding: '160px 24px 70px 24px', boxShadow: 'none' }}
+      >
+        <div style={{ width: '100%' }}>
           <div className="legal-hero-badge">
             <ShieldCheck size={16} />
             <span>{isArabic ? 'وثيقة حماية البيانات الرسمية' : 'Official Data Protection Policy'}</span>
@@ -69,7 +75,7 @@ export function PrivacyPolicyPage({ lang = 'ar', onNavigate }) {
             </span>
           </div>
         </div>
-      </section>
+      </PageBanner>
 
       {/* ══ MAIN CONTENT ══ */}
       <main className="legal-main-content">

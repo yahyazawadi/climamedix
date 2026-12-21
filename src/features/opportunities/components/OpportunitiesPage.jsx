@@ -5,6 +5,7 @@ import { OpportunityDetailModal } from './OpportunityDetailModal';
 import { translations } from '../../../i18n/translations';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { createOpportunity } from '../services/opportunityService';
+import { PageBanner } from '../../shared/components/PageBanner';
 
 const CATEGORY_KEYS = ['all', 'fellowship', 'scholarship', 'conference', 'internship', 'grant'];
 
@@ -140,44 +141,20 @@ export function OpportunitiesPage({ lang, onNavigate }) {
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f8fafc' }}>
       
       {/* 1. Header Banner Block (Green-to-Blue Gradient) */}
-      <div 
+      <PageBanner
         className="opportunities-banner"
-        style={{
-          background: 'linear-gradient(90deg, #15b47a 0%, #12a978 5%, #0c8774 23%, #066d71 41%, #025a6e 60%, #004f6d 79%, #004c6d 100%)',
-          padding: '160px 20px 50px 20px',
-          textAlign: 'center',
-          position: 'relative',
-          boxShadow: '0 4px 20px rgba(11, 40, 73, 0.1)',
-          direction: lang === 'ar' ? 'rtl' : 'ltr'
-        }}
+        title={t.opportunitiesTitle || (lang === 'ar' ? 'فرص التطوير والتمويل' : 'Development & Funding Opportunities')}
+        subtitle={
+          t.opportunitiesSubtitle ||
+          (lang === 'ar'
+            ? 'استكشف الزمالات، المنح، المؤتمرات، والفرص التدريبية المتاحة لبناء قدراتك في مجال العمل المناخي والصحي'
+            : 'Explore fellowships, scholarships, conferences, and training opportunities available to build your capacity in climate and health action')
+        }
+        maxWidth="1200px"
+        dir={lang === 'ar' ? 'rtl' : 'ltr'}
+        style={{ padding: '160px 20px 50px 20px', position: 'relative' }}
       >
-        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-          {/* Page Title in white for high contrast */}
-          <h1 style={{ 
-            fontSize: 'clamp(28px, 4vw, 40px)', 
-            fontWeight: 'bold', 
-            color: '#ffffff', 
-            marginBottom: '16px',
-            fontFamily: lang === 'ar' ? 'Tajawal, sans-serif' : 'Outfit, sans-serif',
-            textShadow: '0 2px 4px rgba(0,0,0,0.15)'
-          }}>
-            {t.opportunitiesTitle || (lang === 'ar' ? 'فرص التطوير والتمويل' : 'Development & Funding Opportunities')}
-          </h1>
-          
-          {/* Subtitle in semi-transparent white */}
-          <p style={{ 
-            fontSize: 'clamp(14px, 1.8vw, 16px)', 
-            color: 'rgba(255, 255, 255, 0.9)', 
-            maxWidth: '750px', 
-            margin: '0 auto 35px auto',
-            lineHeight: '1.6',
-            fontFamily: lang === 'ar' ? 'Tajawal, sans-serif' : 'Outfit, sans-serif'
-          }}>
-            {t.opportunitiesSubtitle || (lang === 'ar' 
-              ? 'استكشف الزمالات، المنح، المؤتمرات، والفرص التدريبية المتاحة لبناء قدراتك في مجال العمل المناخي والصحي' 
-              : 'Explore fellowships, scholarships, conferences, and training opportunities available to build your capacity in climate and health action')}
-          </p>
-
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px', width: '100%' }}>
           {canPost && (
             <button
               onClick={() => setShowAddModal(true)}
@@ -191,7 +168,6 @@ export function OpportunitiesPage({ lang, onNavigate }) {
                 fontWeight: 'bold',
                 fontSize: '14px',
                 fontFamily: lang === 'ar' ? 'Tajawal, sans-serif' : 'Outfit, sans-serif',
-                marginBottom: '35px',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '8px',
@@ -239,7 +215,7 @@ export function OpportunitiesPage({ lang, onNavigate }) {
             ))}
           </div>
         </div>
-      </div>
+      </PageBanner>
 
       {/* 2. Opportunities Content Block (Below the banner on Light gray background) */}
       <div style={{ 

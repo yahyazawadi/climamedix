@@ -1,7 +1,7 @@
 # ClimaMedix Handover — 2026-12-21 (Step 1 Done, Step 2 Tested & Hardened, Ready for Merge → `main`)
 
 > **Resume prompt for next session:**
-> *"Read `HANDOVER_2026_12_21_STEP1_2_AND_SPEC.md`. We are on branch `feat/v2-ecosystem` (HEAD includes `92e744e` & `8a4cdbb`; do NOT push to `main` without explicit permission). Pick up at: **merge `feat/v2-ecosystem` → `main`** (after rotating R2 token + setting server-only `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` in Cloudflare Pages!), then apply **Step 3** (`supabase/migrations/20261221b_deferred_rls_part_b_locks.sql`) live via Supabase CLI."*
+> *"Read `HANDOVER_2026_12_21_STEP1_2_AND_SPEC.md`. Steps 1, 2, and 3 are DONE & LIVE (`main` at `4255ecc`; `20261221b` & `20261221d` applied on `wzytekdfbjlbtvsbxuyi`). Manual dashboard checks remaining: rotate R2 token + set server-only `R2_ACCESS_KEY_ID`/`R2_SECRET_ACCESS_KEY` & `RESEND_API_KEY` in Cloudflare Pages, and enable Leaked Password Protection in Supabase Auth. Next code step: **Step 4 — Academy Backend Foundation** (`academy_metadata.sql` + disciplines `PATCH` + server guards)."*
 
 ---
 
@@ -40,12 +40,15 @@
 2. **`supabase/migrations/20261221c_fix_cert_requests_and_verify_rpc.sql`** — **APPLIED LIVE ✅**
    - Fixed `public.verify_certificate()` column bug (`cr.created_at` → **`cr.requested_at`**). Verified live via `pg_get_functiondef`.
    - Added missing `SELECT` policy **`cert_requests_select_own_or_admin`** on `public.certificate_requests` (`auth.uid() = user_id OR has_permission(auth.uid(), 'issue:certs') OR is_admin_or_superadmin()`). Previously `certificate_requests` had RLS enabled with **NO `SELECT` policy**, hiding all 56 pending requests from admins and breaking student "My Certificates".
-3. **`supabase/migrations/20261221b_deferred_rls_part_b_locks.sql`** — **NOT YET APPLIED (RUN IN STEP 3, AFTER `main` DEPLOY)**
-   - Drops `"Allow public read access on profiles"` (replaces with `profiles_select_own_or_admin`).
-   - Drops `"Public Read Certificates"` (replaces with `certificates_select_own_or_admin`).
-   - Drops `"Anyone can view articles"` on `news_articles` & `"Allow public to view publications"` on `publications`.
-   - Sets `search_path = public` on `handle_update_timestamp` & `protect_superadmin_role`.
+3. **`supabase/migrations/20261221b_deferred_rls_part_b_locks.sql`** — **APPLIED LIVE ✅**
+   - Dropped `"Allow public read access on profiles"` (replaced with `profiles_select_own_or_admin`).
+   - Dropped `"Public Read Certificates"` (replaced with `certificates_select_own_or_admin`).
+   - Dropped `"Anyone can view articles"` on `news_articles` & `"Allow public to view publications"` on `publications`.
+   - Set `search_path = public` on `handle_update_timestamp` & `protect_superadmin_role`.
    - Verified: **0 users** hold `view:join_requests` right now (note `JoinUsPage.jsx` coupling below).
+4. **`supabase/migrations/20261221d_step3_db_hygiene.sql`** — **APPLIED LIVE ✅**
+   - Revoked `EXECUTE` from `public`, `anon`, and `authenticated` on all 8 internal trigger functions (`check_profile_role_update`, `handle_application_approval`, `handle_application_review_metadata`, `handle_new_user`, `handle_update_timestamp`, `handle_update_user`, `protect_superadmin_role`, `sync_profile_role_to_rbac`).
+   - Replaced hardcoded email in `public.protect_superadmin_role()` with RBAC check (`public.is_superadmin()` / `service_role` / `postgres`) and locked `search_path = public`.
 
 ---
 
@@ -137,9 +140,9 @@
 | # | Step | Status | Summary |
 |---|---|---|---|
 | **1** | Part A Additive DB Prep (`20261221a` + `20261221c`) | **DONE & LIVE ✅** | `public_profiles` (no `role`), `verify_certificate` RPC (`cr.requested_at`), `cert_requests_select_own_or_admin` |
-| **2** | Test, Clean & Merge `feat/v2-ecosystem` → `main` | **READY (pending user "merge to main")** | All code hardened (`92e744e` / `8a4cdbb`), Try 1+2 + Bug Hunters A+B complete |
-| **3** | Part B Destructive RLS Lock (`20261221b`) & Ops Hygiene | **NEXT** | Run AFTER `main` deploy; lock `profiles`, `certificates`, `news_articles`, `publications`; `search_path`; revoke trigger RPCs; Leaked Password Protection; `RESEND_API_KEY` |
-| **4** | Academy Backend Foundation | Pending | `academy_metadata.sql` (`level`, `language`, `price_cents`, `is_fellowship_only`, `prerequisite_course_ids`, `completion_rules`) + disciplines `PATCH` + server guards |
+| **2** | Test, Clean & Merge `feat/v2-ecosystem` → `main` | **DONE & MERGED (`4255ecc`) ✅** | All code hardened (`92e744e` / `8a4cdbb`), fast-forwarded & pushed to `origin/main` |
+| **3** | Part B Destructive RLS Lock (`20261221b`) & DB Hygiene (`20261221d`) | **DONE & LIVE ✅** | Locked `profiles`, `certificates`, `news_articles`, `publications`; locked `search_path`; revoked trigger RPCs; replaced hardcoded email in `protect_superadmin_role()`; fixed `1 course` plural. Manual dashboard checks left: Leaked Password Protection, `RESEND_API_KEY`, R2 key rotation |
+| **4** | Academy Backend Foundation | **NEXT** | `academy_metadata.sql` (`level`, `language`, `price_cents`, `is_fellowship_only`, `prerequisite_course_ids`, `completion_rules`) + disciplines `PATCH` + server guards |
 | **5** | Academy UI Vertical Slice (Mockups #3–6) | Pending | `CourseBuilderPage`, catalog filters, rich details, final-assessment cert gate, separation copy |
 | **6** | Fellowships Route Split & Core API | Pending | Split `/fellows` vs `/fellowships` + `/admin/fellowships`; finish `PATCH update_cohort`; add `fellowship-applications.js` |
 | **7** | Fellowships Core MVP UI (Mockups #7–9) | Pending | Public `/fellowships`, `/admin/fellowships`, structured JSON form editor (no drag-and-drop v1), review panel; remove hardcoded cards in `FellowsPage.jsx` |

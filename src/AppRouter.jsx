@@ -34,6 +34,7 @@ const FellowshipProgramsSection = lazy(() => import('./features/fellowships/Fell
 const FellowshipsPage = lazy(() => import('./features/fellowships/FellowshipsPage').then(m => ({ default: m.FellowshipsPage })));
 const FellowshipAdminDashboard = lazy(() => import('./features/fellowships/FellowshipAdminDashboard').then(m => ({ default: m.FellowshipAdminDashboard })));
 const FellowDashboardPage = lazy(() => import('./features/fellowships/FellowDashboardPage').then(m => ({ default: m.FellowDashboardPage })));
+const MyDashboardPage = lazy(() => import('./features/dashboard/MyDashboardPage').then(m => ({ default: m.MyDashboardPage })));
 
 const ROUTE_ALIASES = {
   // Public Pages
@@ -43,6 +44,7 @@ const ROUTE_ALIASES = {
   'fellows': ['/fellows', '/alumni', '/our-fellows'],
   'fellowships': ['/fellowships', '/programs/fellowships'],
   'fellow-dashboard': ['/fellowship/dashboard', '/fellowships/dashboard'],
+  'my-dashboard': ['/my-dashboard', '/account/dashboard'],
   'admin-fellowships': ['/admin/fellowships'],
   'auth': ['/login', '/auth', '/signin', '/register', '/signup'],
   'join': ['/join', '/apply', '/membership', '/register-network'],
@@ -532,6 +534,7 @@ export function AppRouter({ currentView, setCurrentView, lang, setOpenedModal, n
     if (currentView === 'fellows') return <FellowsPage lang={lang} onNavigate={simpleNav} />;
     if (currentView === 'fellowships') return <FellowshipsPage lang={lang} onNavigate={simpleNav} />;
     if (currentView === 'fellow-dashboard') return <FellowDashboardPage lang={lang} onNavigate={simpleNav} />;
+    if (currentView === 'my-dashboard') return <MyDashboardPage lang={lang} onNavigate={simpleNav} />;
     if (currentView === 'admin-fellowships') return (
       <ProtectedRoute permission={['manage:fellowships', 'manage:disciplines']} lang={lang} onNavigate={simpleNav}>
         <FellowshipAdminDashboard lang={lang} onNavigate={simpleNav} />

@@ -41,6 +41,9 @@ export function CustomAudioPlayer({ src, title = 'Audio Track', userId, lessonId
       actualPlayDuration: 0,
       lastPlayStart: null,
     };
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
   }, [lessonId, src]);
 
   const flushTelemetry = async () => {
@@ -205,6 +208,7 @@ export function CustomAudioPlayer({ src, title = 'Audio Track', userId, lessonId
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (telemetry.current.lastPlayStart) {
         telemetry.current.actualPlayDuration += (Date.now() - telemetry.current.lastPlayStart) / 1000;
+        telemetry.current.lastPlayStart = null;
       }
       flushTelemetry();
     };

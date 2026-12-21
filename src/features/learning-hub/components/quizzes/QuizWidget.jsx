@@ -1,4 +1,4 @@
-import { useState, useRef } from 'preact/hooks';
+import { useState, useRef, useEffect } from 'preact/hooks';
 import { Button } from '../../../shared/components/Button';
 
 export function QuizWidget({ quizData, onQuizFinished, onSubmitAnswers, onClose, lang = 'ar', reviewMode = false, pastScore = null }) {
@@ -23,6 +23,23 @@ export function QuizWidget({ quizData, onQuizFinished, onSubmitAnswers, onClose,
   const [passed, setPassed] = useState(reviewMode && typeof pastScore === 'number' ? (pastScore >= passingScore) : false);
   const [questionResults, setQuestionResults] = useState(initialQuestionResults);
   const [serverGradedSummary, setServerGradedSummary] = useState(false);
+
+  const prevQuizIdRef = useRef(quizData?.id);
+  useEffect(() => {
+    if (prevQuizIdRef.current === quizData?.id) return;
+    prevQuizIdRef.current = quizData?.id;
+    setCurrentIndex(0);
+    setSelectedOptionIds({});
+    selectionsRef.current = {};
+    setSubmitting(false);
+    setSubmitError('');
+    setServerGradedSummary(false);
+    const hasPast = reviewMode && typeof pastScore === 'number';
+    setShowResults(hasPast);
+    setScore(hasPast ? pastScore : 0);
+    setPassed(hasPast ? pastScore >= passingScore : false);
+    setQuestionResults(hasPast ? initialQuestionResults : []);
+  }, [quizData?.id, reviewMode, pastScore, passingScore]);
 
   if (!quizData || questions.length === 0) return null;
 

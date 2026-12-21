@@ -97,6 +97,14 @@ function sanitizeExtensionForMime(fileName, contentType) {
   return ext;
 }
 
+const USER_UPLOAD_FOLDERS = new Set([
+  'avatars',
+  'cvs',
+  'network-cvs',
+  'assignments',
+  'uploads',
+]);
+
 async function isAuthorizedForFolder(sb, userId, folder) {
   const top = folder.split('/')[0].toLowerCase();
   if (top === 'people') return hasNetworkPermission(sb, userId, 'manage:people');
@@ -134,8 +142,11 @@ async function isAuthorizedForFolder(sb, userId, folder) {
   if (top === 'slider') {
     return hasNetworkPermission(sb, userId, 'manage:system');
   }
-  // User-submitted uploads (assignments, cvs, avatars, general uploads)
-  return Boolean(userId);
+  // Explicit allowlist for user-submitted uploads; deny unknown/arbitrary prefixes by default
+  if (USER_UPLOAD_FOLDERS.has(top)) {
+    return Boolean(userId);
+  }
+  return false;
 }
 
 export async function onRequestOptions() {

@@ -285,23 +285,28 @@ export async function onRequestPatch({ request, env }) {
       }
       const updates = {};
       if (body.name_ar !== undefined) {
+        if (typeof body.name_ar !== 'string') return json({ error: 'discipline_fields_required' }, 400);
         const name_ar = cleanText(body.name_ar, 120);
         if (!name_ar) return json({ error: 'discipline_fields_required' }, 400);
         updates.name_ar = name_ar;
       }
       if (body.name_en !== undefined) {
+        if (typeof body.name_en !== 'string') return json({ error: 'discipline_fields_required' }, 400);
         const name_en = cleanText(body.name_en, 120);
         if (!name_en) return json({ error: 'discipline_fields_required' }, 400);
         updates.name_en = name_en;
       }
       if (body.slug !== undefined) {
+        if (typeof body.slug !== 'string') return json({ error: 'invalid_slug' }, 400);
         const slug = slugify(body.slug);
         if (!slug) return json({ error: 'invalid_slug' }, 400);
         updates.slug = slug;
       }
       if (body.is_active !== undefined) updates.is_active = Boolean(body.is_active);
-      if (body.sort_order !== undefined && Number.isFinite(Number(body.sort_order))) {
-        updates.sort_order = Number(body.sort_order);
+      if (body.sort_order !== undefined && body.sort_order !== null && body.sort_order !== '') {
+        const order = Number(body.sort_order);
+        if (!Number.isFinite(order)) return json({ error: 'invalid_sort_order' }, 400);
+        updates.sort_order = Math.trunc(order);
       }
       if (Object.keys(updates).length === 0) {
         return json({ error: 'no_updates_provided' }, 400);

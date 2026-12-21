@@ -157,20 +157,9 @@ export function ArticleEditorPage({ lang, onNavigate }) {
   }, []);
 
   const handleThumbnailKeyDown = (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'v' && navigator.clipboard?.read) {
-      e.preventDefault();
-      navigator.clipboard.read().then(items => {
-        for (const item of items) {
-          const imgType = item.types.find(t => t.startsWith('image/'));
-          if (imgType) {
-            item.getType(imgType).then(blob => {
-               const file = new File([blob], "pasted_image.png", {type: blob.type});
-               applyThumbnailFile(file);
-            });
-            return;
-          }
-        }
-      }).catch(() => {});
+    // Let native onPaste={handleThumbnailPaste} handle clipboard paste cleanly without suppressing it on denied read() permissions
+    if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
+      return;
     }
   };
 
@@ -189,7 +178,7 @@ export function ArticleEditorPage({ lang, onNavigate }) {
     }
 
     if (!form.title_ar && !form.title_en) {
-      setSaveError(isRtl ? 'العنوان العربي مطلوب' : 'At least one title (AR or EN) is required');
+      setSaveError(isRtl ? 'يجب إدخال عنوان واحد على الأقل (عربي أو إنجليزي)' : 'At least one title (AR or EN) is required');
       return;
     }
     

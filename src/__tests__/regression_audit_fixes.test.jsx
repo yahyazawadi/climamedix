@@ -36,7 +36,11 @@ describe('Adversarial Audit Knee-Breaking Regression Tests', () => {
     'article_images',
     'editor_images',
     'research_publications',
-  ])('R2 upload rejects plain student on admin/editor folder "%s" with 403', async (folder) => {
+    'certificates',
+    'fellowships',
+    'backups',
+    'news_media',
+  ])('R2 upload rejects plain student on admin/editor or arbitrary folder "%s" with 403', async (folder) => {
     const req = new Request('https://climamedix.org/api/r2-upload-url', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
@@ -106,12 +110,13 @@ describe('Adversarial Audit Knee-Breaking Regression Tests', () => {
     expect(screen.queryByText(/0 correct/i)).not.toBeInTheDocument();
   });
 
-  // #6 contentFormatter protocol-relative URLs & single-escaped query strings
-  it('contentFormatter blocks protocol-relative //evil.com and avoids double-escaping & in URLs', () => {
-    const out = formatArticleContent('[bad](//evil.com/phish) [ok](https://example.com/?a=1&b=2)');
+  // #6 contentFormatter protocol-relative URLs, single-escaped query strings, bold labels, no placeholder collision
+  it('contentFormatter blocks protocol-relative //evil.com, avoids double-escaping &, formats bold link labels, and resists placeholder collision', () => {
+    const out = formatArticleContent('[bad](//evil.com/phish) [**bold**](https://example.com/?a=1&b=2) \\u0000LINK0\\u0000');
     expect(out).not.toContain('href="//evil.com');
     expect(out).toContain('href="#"');
     expect(out).toContain('href="https://example.com/?a=1&amp;b=2"');
+    expect(out).toContain('<strong>bold</strong>');
     expect(out).not.toContain('&amp;amp;');
   });
 

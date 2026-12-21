@@ -71,17 +71,17 @@ export function formatArticleContent(raw) {
   let inOl = false;
 
   const inlineFormat = (text) => {
-    // Convert markdown links using raw URL before escaping so query params (&) aren't double-escaped
+    // Convert markdown links with a unique non-colliding marker before escaping
     const tokens = [];
+    const marker = `CMXLINK_${Math.random().toString(36).slice(2, 10)}_`;
+    const formatEmphasis = (s) => escapeHtml(s).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>');
     const withPlaceholders = String(text ?? '').replace(/\[(.*?)\]\((.*?)\)/g, (_, label, url) => {
       const idx = tokens.length;
-      tokens.push(`<a href="${sanitizeUrl(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`);
-      return `\u0000LINK${idx}\u0000`;
+      tokens.push(`<a href="${sanitizeUrl(url)}" target="_blank" rel="noopener noreferrer">${formatEmphasis(label)}</a>`);
+      return `${marker}${idx}END`;
     });
-    return escapeHtml(withPlaceholders)
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.*?)\*/g, '<em>$1</em>')
-      .replace(/\u0000LINK(\d+)\u0000/g, (_, idx) => tokens[Number(idx)] || '');
+    const markerRe = new RegExp(`${marker}(\\d+)END`, 'g');
+    return formatEmphasis(withPlaceholders).replace(markerRe, (_, idx) => tokens[Number(idx)] || '');
   };
 
   for (let i = 0; i < lines.length; i++) {

@@ -259,4 +259,27 @@ describe('Step 4 — /api/fellowships PATCH update_discipline', () => {
     });
     expect(res.status).toBe(404);
   });
+
+  it('rejects non-string name_ar and ignores empty/null sort_order', async () => {
+    mockHasNetworkPermission.mockResolvedValue(true);
+    const badNameRes = await fellowshipsPatch({
+      request: makeReq('https://climamedix.org/api/fellowships', {
+        method: 'PATCH',
+        body: { action: 'update_discipline', id: DISC_ID, name_ar: { bad: 1 } },
+      }),
+      env: {},
+    });
+    expect(badNameRes.status).toBe(400);
+
+    const emptyOrderRes = await fellowshipsPatch({
+      request: makeReq('https://climamedix.org/api/fellowships', {
+        method: 'PATCH',
+        body: { action: 'update_discipline', id: DISC_ID, sort_order: '' },
+      }),
+      env: {},
+    });
+    expect(emptyOrderRes.status).toBe(400);
+    expect((await emptyOrderRes.json()).error).toBe('no_updates_provided');
+  });
 });
+

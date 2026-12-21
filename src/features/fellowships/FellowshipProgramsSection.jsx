@@ -52,6 +52,9 @@ export function FellowshipProgramsSection({ lang }) {
 
   useEffect(() => {
     load();
+    return () => {
+      loadReqIdRef.current += 1;
+    };
   }, [canManage]);
 
   const handleCreateFellowship = async (e) => {
@@ -234,13 +237,15 @@ export function FellowshipProgramsSection({ lang }) {
                             {Array.isArray(c.course_requirements) && c.course_requirements.length > 0 && (
                               <span style={{ color: '#475569', fontSize: '12px' }}>
                                 {isAr
-                                  ? c.course_requirements.length === 1
-                                    ? 'كورس واحد'
-                                    : c.course_requirements.length === 2
-                                      ? 'كورسان'
-                                      : c.course_requirements.length >= 11
-                                        ? `${c.course_requirements.length} كورساً`
-                                        : `${c.course_requirements.length} كورسات`
+                                  ? (() => {
+                                      const n = c.course_requirements.length;
+                                      const mod = n % 100;
+                                      if (n === 1) return 'كورس واحد';
+                                      if (n === 2) return 'كورسان';
+                                      if (mod >= 3 && mod <= 10) return `${n} كورسات`;
+                                      if (mod >= 11 && mod <= 99) return `${n} كورساً`;
+                                      return `${n} كورس`;
+                                    })()
                                   : `${c.course_requirements.length} ${c.course_requirements.length === 1 ? 'course' : 'courses'}`}
                               </span>
                             )}

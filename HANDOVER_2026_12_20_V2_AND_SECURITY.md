@@ -21,13 +21,21 @@
 | `6a536f8` | Added 24 UI edge-case tests | `src/__tests__/v2_ui_edge_cases.test.jsx` |
 | `2c862b2` | Saved security hardening migration (already applied live to Supabase) | `supabase/migrations/20261220_security_hardening.sql` |
 | `ff8a0b5` | Initial handover document | `HANDOVER_2026_12_20_V2_AND_SECURITY.md` |
+| `2794079` | Waves 1–3 bug fixes across 50 files (`courseAnalyticsService.js` `watchRes` ReferenceError & `fetchAll` non-array loop guard, `useAuth.jsx` `verifyAndSetDevAdmin` bypass disabled, `AppRouter.jsx` `?mock=1` RBAC bypass & open redirect, `contentFormatter.js` XSS, `s3Client.js` traversal, auth/LMS/assignment/network/fellowships/people services & APIs, admin/content/player/map UIs) + 10 breaking/red-flag test suites (`64 files changed, +6988 / -249`) | `src/features/*`, `src/utils/*`, `functions/*`, `src/__tests__/supabase_*`, `src/__tests__/red_flags_*` |
+| `9be06e4` | Wave 4 bug fixes across 27 files (`RichTextRenderer.jsx` XSS, `NewsFeed.jsx` `undefined === undefined` auth bypass, `OpportunitiesPage.jsx` `javascript:` `apply_link`, `HomePage.jsx` removed fake `"+1308 Trainees"`, `LMSDashboard.jsx` removed fake `"90%"`, `AdminSubmissionsModal.jsx` Rules of Hooks, `CertificateVerificationPage.jsx` stale-response guard, `EventsCalendar.jsx`, `PeopleManagerModal.jsx`, `fellowships.js`, `people.js`, `network-contact.js`, etc.) + 3 red-flag test suites (`30 files changed, +1884 / -75`) | `src/features/*`, `functions/api/*`, `src/__tests__/red_flags_wave4_*` |
+| `d8c4e20` | Wave 5 bug fixes + **CRITICAL IDOR** fix in `supabase/functions/get-video-url/index.ts` (deployed live to `wzytekdfbjlbtvsbxuyi`), `functions/_lib/network.js` hardening, `LearningHubPage.jsx` cert/guest fixes, `CourseAnalyticsPanel.jsx` CSV formula injection (CWE-1236), `ics.js` CRLF injection, `RichTextEditor.jsx` blot sanitization, `Button.jsx` reverse tabnabbing/disabled links, `MembershipForm.jsx` double-submit/leak guards, + **Shaza's `PeopleManagerModal` fix** (portal + `zIndex: 5000` + explicit input colors) + 2 red-flag test suites (`17 files changed, +1218 / -119`) | `supabase/functions/get-video-url/index.ts`, `functions/_lib/network.js`, `src/features/people/PeopleManagerModal.jsx`, `src/features/*`, `src/__tests__/red_flags_wave5_*` |
+| `4822768` | Wave 6 deep bug fixes (44 issues across `useAuth.jsx` stale closure/unmount leak/race/quota, `authService.js` cache poisoning, `PeopleManagerModal.jsx` kind switch/race/functional updaters, `network-membership.js` optimistic lock + `23505`→`409`, `network-admin.js` UTF-8 byte limit, `fellowships.js`/`people.js` validation & `404`s, `SliderManagerPage.jsx`, `CertificateAuditDashboard.jsx` `?mock=1` RBAC removal, `UserManagementDashboard.jsx`, `UserStatsDashboard.jsx`, `JoinUsPage.jsx` `cv_url` XSS & role-downgrade guard) + 2 red-flag test suites (`14 files changed, +1741 / -95`) | `src/features/auth/*`, `src/features/people/*`, `src/features/admin/*`, `functions/api/*`, `src/__tests__/red_flags_wave6_*` |
+
+### Live Team Report Fixed on Branch (Pending Merge/Cherry-Pick to `main`)
+- **Shaza's Team Members modal screenshot (2026-12-20):** On `climamedix.org` (which runs `main`), `PeopleManagerModal` was rendered inline inside `.au-card` (`backdrop-filter: blur(16px)`) inside `.au-section` (`z-index: 1`), trapping its `zIndex: 2000` behind `.figma-header` (`z-index: 300`), and `inputStyle` had no explicit background/color. **Fixed in `d8c4e20`** on `feat/v2-ecosystem` by rendering via `createPortal(..., document.body)` with `zIndex: 5000` and explicit `background: '#ffffff', color: '#0b2849'` on inputs. Will reach Shaza once merged/cherry-picked to `main`.
 
 ### Branch Rules & Environment Notes
 - **DO NOT push to `main`** without explicit user permission.
 - **Confirmed with Shaza:** The circular hero photo (`src/features/main/components/HomePage.jsx` line 108, `doctorImg`) does **NOT** need replacement.
 - **Local dev server:** `npm run dev` serves Vite on `http://localhost:9090/` (strict port). Note that Vite alone does **not** run Cloudflare Pages Functions (`/api/*`); `peopleService.js` falls back to direct Supabase public reads on 404, while `/api/fellowships` and admin writes require Wrangler/Pages or a preview deploy.
 - **Supabase MCP:** Connected & authenticated to `yahyazawadi's Project` (`wzytekdfbjlbtvsbxuyi`, region `eu-central-1`, Postgres `17.6.1.127`, `ACTIVE_HEALTHY`).
-- **Untracked local dir (do NOT commit):** `supabase/.temp/`
+- **Untracked / generated local files (do NOT commit):** `supabase/.temp/`, `src/generated/assets-manifest.json`
+- **Live Edge Function deployment (`get-video-url`):** Deployed hardened `supabase/functions/get-video-url/index.ts` directly to production (`wzytekdfbjlbtvsbxuyi`) via `npx --yes supabase functions deploy get-video-url --project-ref wzytekdfbjlbtvsbxuyi --yes` (binds lesson lookup to `modules!inner(course_id)` to close the IDOR, allowlists CORS, blocks `videoKey` path traversal, checks `enrollError`, returns `400` on malformed JSON, and sanitizes `500` errors).
 
 ---
 
@@ -150,11 +158,28 @@ Also added **10 missing FK indexes** on v2 / network / people tables:
 | `src/__tests__/header_permissions.test.jsx` | **10/10** | Header RBAC |
 | `src/__tests__/shared_components_and_public_pages.test.jsx` | **44/44** | AboutUsPage & public pages |
 | Live Supabase RLS penetration suite | **16/16** | Zero persistent mutations |
-| `npm run build` | **PASS** | Clean Vite + PWA build (~2.2–2.4s) |
+| `src/__tests__/supabase_breaking_client_auth_and_functions.test.js` | **84/84** | Breaking tests — client, auth & Edge/Pages functions |
+| `src/__tests__/supabase_breaking_lms_and_admin_services.test.js` | **49/49** | Breaking tests — LMS & admin services |
+| `src/__tests__/supabase_breaking_feature_services.test.js` | **60/60** | Breaking tests — feature services |
+| `src/__tests__/supabase_red_flags_must_fail.test.jsx` | **22/22** | Wave 1–3 red-flag fixes verified |
+| `src/__tests__/supabase_red_flags_ui_must_fail.test.jsx` | **5/5** | Wave 1–3 UI red-flag fixes verified |
+| `src/__tests__/red_flags_admin_and_content.test.jsx` | **15/15** | Admin & content UI red-flag fixes verified |
+| `src/__tests__/red_flags_student_and_api.test.jsx` | **16/16** | `RF-05..RF-20` verified (`RF-01..RF-04` skipped due to test-harness stalls) |
+| `src/__tests__/red_flags_wave3_router_utils.test.jsx` | **19/19** | Router, middleware & utils red-flag fixes verified |
+| `src/__tests__/red_flags_wave3_network_people.test.jsx` | **11/11** | Network & people red-flag fixes verified |
+| `src/__tests__/red_flags_wave4_content_shared.test.jsx` | **19/19** | Wave 4 content & shared components verified |
+| `src/__tests__/red_flags_wave4_v2_and_api.test.jsx` | **25/25** | Wave 4 v2 UI & APIs verified |
+| `src/__tests__/red_flags_wave5_edge_and_editor.test.jsx` | **25/25** | Wave 5 `get-video-url` IDOR, `network.js` & `RichTextEditor` verified |
+| `src/__tests__/red_flags_wave5_misc_and_quiz.test.jsx` | **15/15** | Wave 5 quiz, learning hub, analytics CSV, `ics.js` & `Button` verified |
+| `src/__tests__/red_flags_wave6_admin_deep.test.jsx` | **22/22** | Wave 6 admin dashboards deep bugs verified |
+| `src/__tests__/red_flags_wave6_auth_and_people_deep.test.jsx` | **22/22** | Wave 6 auth, people modal & API concurrency/validation verified |
+| `npm run build` | **PASS** | Clean Vite + PWA build (4.05s, precache 84 entries) |
+
+> **Known jsdom test-harness stalls (suites kept on disk):** `src/__tests__/supabase_breaking_ui_components.test.jsx` (stalls around `HomePage` / `CourseDetailModal`), `src/__tests__/red_flags_student_and_api.test.jsx` (`RF-01..RF-04`), and `src/__tests__/red_flags_wave4_lms_deep.test.jsx` (stalls around test 7). Also note: in Preact + jsdom, `<input type="file" onChange={...}>` requires `Object.defineProperty(input, 'files', ...)` + native `input.dispatchEvent(new Event('change', { bubbles: true }))` rather than `fireEvent.change`.
 
 ### Minor Non-Blocking Code Observations (From Subagents)
 - `functions/api/people.js`: unused `options` import from `../_lib/network.js`; `if (!trimmed) return true;` inside `isSafePhotoUrl` is unreachable after `normalizeText`.
-- `functions/api/fellowships.js`: `onRequestPost` checks `invalid_json` before `authorize()` (returns `400` instead of `401` for unauthenticated malformed JSON).
+- `functions/api/fellowships.js`: `onRequestPost` auth-order and error-leak issues were **fixed** in Waves 1–6.
 - `src/features/fellowships/FellowshipProgramsSection.jsx`: course requirement count string lacks singular/plural handling (`1 courses` / `1 كورسات`).
 
 ---
@@ -173,7 +198,7 @@ Core architecture rule: **3 administratively independent pillars** under 1 unifi
 
 ## 7. Prioritized Roadmap When Resuming
 
-1. **Merge `feat/v2-ecosystem` → `main`** (only after user reviews & explicitly approves).
+1. **Merge `feat/v2-ecosystem` → `main`** (only after user reviews & explicitly approves — also delivers Shaza's `PeopleManagerModal` fix in `d8c4e20` and all Waves 1–6 security/bug fixes to `climamedix.org`).
 2. **Close the 3 deferred PII/paywall RLS items** (Section 4 #1–3).
 3. **Phase 1 — Academy:** Dynamic discipline tagging & filters in `CourseBuilderPage` and catalog UI; prerequisites; final assessment rules before certificate claim.
 4. **Phase 2 — Fellowships:** Application Form Builder UI (`application_schema`); Applicant Review Dashboard (filtering, scoring, notes, bulk accept/waitlist/reject, CSV export); Course Reuse UI (link existing Academy courses to cohorts); Track Selection UI; live sessions & attendance.

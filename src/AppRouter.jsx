@@ -31,6 +31,8 @@ const NetworkAdminDashboard = lazy(() => import('./features/network/components/a
 const AssetsExplorerPage = lazy(() => import('./features/assets/AssetsExplorerPage').then(m => ({ default: m.AssetsExplorerPage })));
 const FellowsPage = lazy(() => import('./features/people/FellowsPage').then(m => ({ default: m.FellowsPage })));
 const FellowshipProgramsSection = lazy(() => import('./features/fellowships/FellowshipProgramsSection').then(m => ({ default: m.FellowshipProgramsSection })));
+const FellowshipsPage = lazy(() => import('./features/fellowships/FellowshipsPage').then(m => ({ default: m.FellowshipsPage })));
+const FellowshipAdminDashboard = lazy(() => import('./features/fellowships/FellowshipAdminDashboard').then(m => ({ default: m.FellowshipAdminDashboard })));
 
 const ROUTE_ALIASES = {
   // Public Pages
@@ -525,11 +527,11 @@ export function AppRouter({ currentView, setCurrentView, lang, setOpenedModal, n
     if (currentView === 'research-detail') return <ResearchDetailPage lang={lang} onNavigate={simpleNav} />;
     
     if (currentView === 'verify') return <CertificateVerificationPage lang={lang} certId={window.location.pathname.split('/').pop()} />;
-    if (currentView === 'fellows') return <FellowsPage lang={lang} />;
-    if (currentView === 'fellowships') return <FellowshipProgramsSection lang={lang} />;
+    if (currentView === 'fellows') return <FellowsPage lang={lang} onNavigate={simpleNav} />;
+    if (currentView === 'fellowships') return <FellowshipsPage lang={lang} onNavigate={simpleNav} />;
     if (currentView === 'admin-fellowships') return (
       <ProtectedRoute permission={['manage:fellowships', 'manage:disciplines']} lang={lang} onNavigate={simpleNav}>
-        <FellowshipProgramsSection lang={lang} />
+        <FellowshipAdminDashboard lang={lang} onNavigate={simpleNav} />
       </ProtectedRoute>
     );
     

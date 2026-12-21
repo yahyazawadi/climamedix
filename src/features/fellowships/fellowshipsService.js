@@ -51,3 +51,59 @@ export async function removeCohortCourse(id) {
   if (!res.ok) throw new Error(data.error || `Delete failed (${res.status})`);
   return data;
 }
+
+export async function fetchMyApplications() {
+  const headers = await authHeaders();
+  const res = await fetch('/api/fellowship-applications', { headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Failed to load applications (${res.status})`);
+  return data.applications || [];
+}
+
+export async function fetchCohortApplications(cohortId, status = '') {
+  if (!cohortId) throw new Error('cohort_id_required');
+  const params = new URLSearchParams({ cohort_id: cohortId });
+  if (status && status !== 'all') params.set('status', status);
+  const headers = await authHeaders();
+  const res = await fetch(`/api/fellowship-applications?${params.toString()}`, { headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Failed to load cohort applications (${res.status})`);
+  return data.applications || [];
+}
+
+export async function submitFellowshipApplication(payload) {
+  const headers = await authHeaders();
+  const res = await fetch('/api/fellowship-applications', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Application failed (${res.status})`);
+  return data.application;
+}
+
+export async function updateFellowshipApplication(payload) {
+  const headers = await authHeaders();
+  const res = await fetch('/api/fellowship-applications', {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Update failed (${res.status})`);
+  return data;
+}
+
+export async function downloadCohortApplicationsCsv(cohortId, status = '') {
+  if (!cohortId) throw new Error('cohort_id_required');
+  const params = new URLSearchParams({ cohort_id: cohortId, format: 'csv' });
+  if (status && status !== 'all') params.set('status', status);
+  const headers = await authHeaders();
+  const res = await fetch(`/api/fellowship-applications?${params.toString()}`, { headers });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `CSV export failed (${res.status})`);
+  }
+  return res.text();
+}

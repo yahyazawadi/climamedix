@@ -71,6 +71,24 @@
   - `JoinUsPage.jsx`: guard Approve button when `profilesErr` occurs.
   - `FellowsPage.jsx`: unmount `active` guard & reactive `isAr` error text.
 
+### Security Surface Audit Findings (NEW — 2026-12-21, NOT YET FIXED)
+- **CRITICAL #1 — R2 Read/Write Credentials Exposed in Client JS Bundle:**
+  - `src/utils/s3Client.js:7-11`, `src/features/learning-hub/services/adminLmsService.js:171-174`, `.env.example:24-27`.
+  - `VITE_R2_ACCESS_KEY_ID` and `VITE_R2_SECRET_ACCESS_KEY` are statically inlined by Vite into the public JS bundle!
+  - **Fix:** Move R2 upload signing to a Cloudflare Pages Function (verify Supabase JWT + permission, validate MIME/ext/size, enforce key prefix, return short-lived presigned `PUT` URL or use R2 bindings). **Rotate the R2 API token immediately after moving server-side.**
+- **CRITICAL #2 — Unpinned Third-Party CDN Dynamic `import()`:**
+  - `src/features/learning-hub/services/adminLmsService.js:206` dynamically imports `https://esm.sh/aws4fetch@1.0.19` with no SRI inside admin video upload code. Eliminated when R2 signing moves server-side.
+- **HIGH #3 — Regex HTML Sanitizer Bypass → Stored XSS (`ArticleReaderPage.jsx:295`):**
+  - `src/utils/contentFormatter.js:31-37` (`sanitizeHtml`) misses unclosed `<svg>`/`<math>`, entity/whitespace-obfuscated schemes, `xlink:href`/`srcset`/`poster`/`srcdoc`/`formaction`. Replace with `DOMPurify.sanitize()` with strict allowlist.
+- **HIGH #4 — Missing MIME/Extension Allowlists & Size Limits on R2 Uploads:**
+  - `s3Client.js:23-94`, `adminLmsService.js:186`, `SliderManagerPage.jsx:208-245`, `ResearchUploadPage.jsx:43,96`, `PeopleManagerModal.jsx:34-47` (`image/*` allows `image/svg+xml`), `ArticleEditorPage.jsx:131`, `CourseBuilderPage.jsx:378-409`. Explicitly block `image/svg+xml` & `text/html` server-side and client-side.
+- **MEDIUM #5–8:**
+  - `public/_headers`: add `Referrer-Policy`, `HSTS`, and tailored `CSP`.
+  - `DynamicHomeSlider.jsx:112-141`: validate `link_url` protocol before `window.location.href = linkUrl`.
+  - `QuizWidget.jsx:47-63`: client-side quiz grading & `is_correct` exposure — move grading server-side.
+  - `RichTextRenderer.jsx:5,84,88-103,111`: replace `BLOCKED_TAGS` denylist with explicit allowlist, validate all URL attrs, filter inline `style` props.
+- **LOW #9–11:** `OpportunityCard.jsx:81-86` / `OpportunityDetailModal.jsx:65-70` (return early in `catch` instead of `window.open`); `UserManagementDashboard.jsx:207-244` (remove non-atomic direct-table fallback); remove unused `VITE_DEV_ADMIN_PASSKEY_HASH` from `.env.example:14`.
+
 ---
 
 ## 5. ClimaMedix 2.0 ChatGPT Spec, UI Tree & Captured Mockups
@@ -120,3 +138,4 @@
 | **8** | Fellowship Training & 2-Track Pipeline (Mockups #10–11) | Pending | `fellowship_training.sql`, `fellowship-enrollments.js`, `CourseReuseLinker` (reviewer-confirmed waivers), `FellowDashboardPage`, sessions/attendance |
 | **9** | 3-Pillar Shell, `My Dashboard` & Community Workspaces (Mockups #1–2, #12–19) | Pending | 3-pillar nav + Homepage path selector + `My Dashboard`; `community_workspaces.sql` (`min 2 disciplines`, Nabd Akhdar 8-stage gates, directory privacy, `opportunities.audience`) |
 | **10** | Certificates v2, Manual Payment Bridge, 13 Emails & Admin Hub (Mockups #20–22) | Pending | `SEQUENCE` IDs (`CMX-2027-CRS/FEL-XXXXXX`), revocation audit log, manual bank-transfer/scholarship bridge, 13 Resend triggers, M&E CSV/Excel exports |
+

@@ -1,7 +1,7 @@
 # ClimaMedix Handover — 2026-12-21 (Step 1 Done, Step 2 Tested & Hardened, Ready for Merge → `main`)
 
 > **Resume prompt for next session:**
-> *"Read `HANDOVER_2026_12_21_STEP1_2_AND_SPEC.md`. We are on branch `feat/v2-ecosystem` at commit `69cefad` (do NOT push to `main` without explicit permission). Pick up at: **merge `feat/v2-ecosystem` → `main`**, then apply **Step 3** (`supabase/migrations/20261221b_deferred_rls_part_b_locks.sql`) live via Supabase CLI."*
+> *"Read `HANDOVER_2026_12_21_STEP1_2_AND_SPEC.md`. We are on branch `feat/v2-ecosystem` (HEAD includes `b06a2ac` & `daa6ab1`; do NOT push to `main` without explicit permission). Pick up at: **merge `feat/v2-ecosystem` → `main`** (after rotating R2 token + setting server-only `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` in Cloudflare Pages!), then apply **Step 3** (`supabase/migrations/20261221b_deferred_rls_part_b_locks.sql`) live via Supabase CLI."*
 
 ---
 
@@ -21,6 +21,8 @@
 | `6f2bdac` | **Step 2:** Removed silent course auto-enroll (on load & card click) in `LearningHubPage.jsx`; switched `CertificateVerificationPage.jsx` to non-PII `verify_certificate` RPC; switched `HomePage`, `ResearchHubPage`, `ResearchDetailPage` to `publications_accessible`; switched `lmsService.js:fetchLessonComments` & `ArticleReaderPage.jsx` to `public_profiles` (omitting `role`); split deferred RLS migration into **Part A (additive)** & **Part B (locks)**; discarded whitespace-only formatter diffs (`NewsFeed.jsx`, `DynamicHomeSlider.jsx`, `OpportunitiesPage.jsx`) | `LearningHubPage.jsx`, `CertificateVerificationPage.jsx`, `lmsService.js`, `HomePage.jsx`, `ArticleReaderPage.jsx`, `ResearchHubPage.jsx`, `ResearchDetailPage.jsx`, `certificates_audit_and_verification.test.jsx`, `20261221a_*`, `20261221b_*` |
 | `e783922` | **Try 1 & Try 2 Adversarial Fixes (11 real bugs fixed):** strict `row.status === 'approved' && Boolean(row.id)` allowlist + trim/reject blank `certId` in `CertificateVerificationPage.jsx`; `http:`/`https:` protocol check on `pdf_url` + `typeof url === 'string'` guard in `ResearchDetailPage.jsx` & `ResearchHubPage.jsx` + `loadError` alert in `ResearchDetailPage.jsx`; migrated `lmsService.js:postLessonComment` from raw `profiles`(+`role`) to `public_profiles` (no `role`) + `.filter(Boolean)` in `fetchLessonComments`; `Array.isArray(...)` guards + `enrollingRef` double-submit lock in `LearningHubPage.jsx`; wrapped `ArticleReaderPage.jsx` avatar fetch in its own `try/catch` + `.maybeSingle()`; added `pubsError` alert in `HomePage.jsx`. Added Try 1 & Try 2 test suites | `CertificateVerificationPage.jsx`, `ResearchDetailPage.jsx`, `ResearchHubPage.jsx`, `lmsService.js`, `LearningHubPage.jsx`, `ArticleReaderPage.jsx`, `HomePage.jsx`, `red_flags_step2_adversarial.test.jsx`, `red_flags_step2_try2.test.jsx` |
 | `69cefad` | **Bug Hunter A & B Fixes:** Fixed live `verify_certificate()` (`cr.created_at` → **`cr.requested_at`**) & added missing `SELECT` policy on `certificate_requests` (`20261221c_*`); closed **stored XSS** in `POST /api/assignments` (`http:`/`https:` validation + length caps + safe `href` guards in `AdminSubmissionsModal.jsx` & `AssignmentWidget.jsx`); fixed `CourseDetailModal.jsx` (`!userId` guard, `.maybeSingle()`, `?mock=1`/`?mockClaim=1` gated to `import.meta.env.DEV`); fixed `useAuth.jsx` `signOut()` retry race (`currentUserIdRef = null; profileReqIdRef += 1`); tightened `functions/_lib/network.js` (`g.is_granted === true` + `DELETE` in CORS methods) | `20261221a_*`, `20261221c_*`, `functions/api/assignments.js`, `functions/_lib/network.js`, `AdminSubmissionsModal.jsx`, `AssignmentWidget.jsx`, `CourseDetailModal.jsx`, `useAuth.jsx` |
+| `b06a2ac` | **Security Surface Audit Fixes (ALL FIXED ✅):** Moved R2 signing server-side (`POST /api/r2-upload-url` with JWT + folder RBAC + MIME/ext/size allowlists; `s3Client-*.js` shrank **210.6 kB → 2.4 kB**, zero client R2 keys, removed `esm.sh/aws4fetch` CDN import); replaced regex sanitizer in `contentFormatter.js` with `DOMPurify.sanitize()`; blocked `image/svg+xml` in `PeopleManagerModal.jsx`; added `Referrer-Policy`, `HSTS`, `CSP-Report-Only` to `public/_headers`; validated `DynamicHomeSlider.jsx` `link_url`; switched `RichTextRenderer.jsx` to `ALLOWED_TAGS` allowlist + filtered inline `style`; removed `window.open` catch fallbacks in `OpportunityCard`/`OpportunityDetailModal`; removed non-atomic fallback in `UserManagementDashboard.jsx`; cleaned `.env.example` | `functions/api/r2-upload-url.js`, `src/utils/s3Client.js`, `adminLmsService.js`, `.env.example`, `contentFormatter.js`, `public/_headers`, `DynamicHomeSlider.jsx`, `RichTextRenderer.jsx`, `OpportunityCard.jsx`, `OpportunityDetailModal.jsx`, `UserManagementDashboard.jsx`, `PeopleManagerModal.jsx` |
+| `daa6ab1` | **Server-Side Quiz Grading:** Added `submitQuizAnswers(quizId, answers)` in `lmsService.js` calling live `public.submit_quiz_attempt` RPC; updated `QuizWidget.jsx` to grade via `onSubmitAnswers` (never trusts `opt.is_correct`); wired both in `CourseDetailModal.jsx` (`59/59` quiz/LMS tests pass, `npm run build` pass) | `lmsService.js`, `QuizWidget.jsx`, `CourseDetailModal.jsx` |
 
 *(Previous handover with Waves 1–6 & `main` commits: [HANDOVER_2026_12_20_V2_AND_SECURITY.md](file:///c:/Users/CLICK/Desktop/climamedix-pwa/HANDOVER_2026_12_20_V2_AND_SECURITY.md).)*
 
@@ -71,23 +73,19 @@
   - `JoinUsPage.jsx`: guard Approve button when `profilesErr` occurs.
   - `FellowsPage.jsx`: unmount `active` guard & reactive `isAr` error text.
 
-### Security Surface Audit Findings (NEW — 2026-12-21, NOT YET FIXED)
-- **CRITICAL #1 — R2 Read/Write Credentials Exposed in Client JS Bundle:**
-  - `src/utils/s3Client.js:7-11`, `src/features/learning-hub/services/adminLmsService.js:171-174`, `.env.example:24-27`.
-  - `VITE_R2_ACCESS_KEY_ID` and `VITE_R2_SECRET_ACCESS_KEY` are statically inlined by Vite into the public JS bundle!
-  - **Fix:** Move R2 upload signing to a Cloudflare Pages Function (verify Supabase JWT + permission, validate MIME/ext/size, enforce key prefix, return short-lived presigned `PUT` URL or use R2 bindings). **Rotate the R2 API token immediately after moving server-side.**
-- **CRITICAL #2 — Unpinned Third-Party CDN Dynamic `import()`:**
-  - `src/features/learning-hub/services/adminLmsService.js:206` dynamically imports `https://esm.sh/aws4fetch@1.0.19` with no SRI inside admin video upload code. Eliminated when R2 signing moves server-side.
-- **HIGH #3 — Regex HTML Sanitizer Bypass → Stored XSS (`ArticleReaderPage.jsx:295`):**
-  - `src/utils/contentFormatter.js:31-37` (`sanitizeHtml`) misses unclosed `<svg>`/`<math>`, entity/whitespace-obfuscated schemes, `xlink:href`/`srcset`/`poster`/`srcdoc`/`formaction`. Replace with `DOMPurify.sanitize()` with strict allowlist.
-- **HIGH #4 — Missing MIME/Extension Allowlists & Size Limits on R2 Uploads:**
-  - `s3Client.js:23-94`, `adminLmsService.js:186`, `SliderManagerPage.jsx:208-245`, `ResearchUploadPage.jsx:43,96`, `PeopleManagerModal.jsx:34-47` (`image/*` allows `image/svg+xml`), `ArticleEditorPage.jsx:131`, `CourseBuilderPage.jsx:378-409`. Explicitly block `image/svg+xml` & `text/html` server-side and client-side.
-- **MEDIUM #5–8:**
-  - `public/_headers`: add `Referrer-Policy`, `HSTS`, and tailored `CSP`.
-  - `DynamicHomeSlider.jsx:112-141`: validate `link_url` protocol before `window.location.href = linkUrl`.
-  - `QuizWidget.jsx:47-63`: client-side quiz grading & `is_correct` exposure — move grading server-side.
-  - `RichTextRenderer.jsx:5,84,88-103,111`: replace `BLOCKED_TAGS` denylist with explicit allowlist, validate all URL attrs, filter inline `style` props.
-- **LOW #9–11:** `OpportunityCard.jsx:81-86` / `OpportunityDetailModal.jsx:65-70` (return early in `catch` instead of `window.open`); `UserManagementDashboard.jsx:207-244` (remove non-atomic direct-table fallback); remove unused `VITE_DEV_ADMIN_PASSKEY_HASH` from `.env.example:14`.
+### Security Surface Audit Findings (2026-12-21 — **ALL FIXED in `b06a2ac` & `daa6ab1` ✅**)
+> **Required manual action on deploy:** Rotate R2 API token in Cloudflare Dashboard, set server-only `R2_ACCESS_KEY_ID` & `R2_SECRET_ACCESS_KEY` in Cloudflare Pages, and delete `VITE_R2_ACCESS_KEY_ID` & `VITE_R2_SECRET_ACCESS_KEY`.
+
+### Whole-Codebase Bug Hunt (Remaining Areas — 2026-12-21, NOT YET FIXED)
+- **HIGH (5):**
+  1. `ArticleEditorPage.jsx:200-202` — silent AR/EN content overwrite on create/edit (single buffer writes both columns).
+  2. `CustomVideoPlayer.jsx:103-138` & `CustomAudioPlayer.jsx:33-64` — `flushTelemetry` double-counting & stale race (snapshot/zero `actualPlayDuration` before `await`).
+  3. `ArticleEditorPage.jsx:398` — broken Cancel route (`'news-blog'` → `'news'`).
+  4. `RichTextEditor.jsx:144,193,229,263` — null-deref `quillRef.current.getEditor()` if unmounted during upload.
+  5. `ArticleEditorPage.jsx:29-33` & `RichTextEditor.jsx:78-80` — `new File([null])` when `canvas.toBlob` returns `null`.
+- **MEDIUM (10):** `EventCard.jsx:8-9` (UTC off-by-one day), `EventsPage.jsx:84-86` (uncaught invalid date `RangeError`), `CustomVideoPlayer.jsx:1519-1524` (online Retry doesn't re-fetch signed URL), `CustomAudioPlayer.jsx:75-115` (`AudioContext` leak), `CustomVideoPlayer.jsx:492-531` (subtitle fetch race), `NewsMap.jsx` (unbounded retry/listener leaks), `RichTextEditor.jsx:153-279` (stale `useCallback(..., [])` closures), `NetworkAdminDashboard.jsx:61-71` (`useLoader` race), `UserStatsDashboard.jsx:73,113` ("Unknown" role filter bug), `CalendarSidebarWidget.jsx:33-38,52` (EN shows Arabic).
+- **LOW (9):** `CustomVideoPlayer` drag listeners leak, `CourseAnalyticsPanel` `NaN` sort comparator, unrevoked Object URLs, uncleaned 2s redirect timeout, hardcoded AR in EN mode, `shortId.js:24` redundant prefix check, `EventCard` `registration_link` unwired, global Quill tooltip query, `t.loadError` undefined key.
+- **Verified clean:** `subtitleParser.js`, `geoUtils.js`, `ics.js`, `NetworkAdminDashboard` route guard, `NetworkContact.jsx`, `NewsMap` popup HTML escaping.
 
 ---
 

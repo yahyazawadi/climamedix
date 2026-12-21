@@ -224,8 +224,10 @@ describe('Step 6 — /api/fellowship-applications', () => {
   it('POST upgrades existing draft to submitted', async () => {
     const updateMock = vi.fn().mockReturnValue({
       eq: () => ({
-        select: () => ({
-          single: vi.fn().mockResolvedValue({ data: { id: APP_ID, status: 'submitted' }, error: null }),
+        eq: () => ({
+          select: () => ({
+            single: vi.fn().mockResolvedValue({ data: { id: APP_ID, status: 'submitted' }, error: null }),
+          }),
         }),
       }),
     });

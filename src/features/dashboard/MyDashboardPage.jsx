@@ -11,6 +11,7 @@ export function MyDashboardPage({ lang = 'en', onNavigate }) {
   const [fellowshipAppsCount, setFellowshipAppsCount] = useState(0);
   const [fellowshipEnrollmentsCount, setFellowshipEnrollmentsCount] = useState(0);
   const [communityStatus, setCommunityStatus] = useState('not_member');
+  const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -19,17 +20,27 @@ export function MyDashboardPage({ lang = 'en', onNavigate }) {
       return;
     }
     let active = true;
+    const errors = [];
     Promise.all([
-      fetchEnrollments(user.id).catch(() => []),
-      fetchMyApplications().catch(() => []),
-      fetchMyFellowshipEnrollments().catch(() => []),
-      networkApi.getMyMembership().catch(() => null),
+      fetchEnrollments(user.id).catch(() => { errors.push('academy'); return []; }),
+      fetchMyApplications().catch(() => { errors.push('applications'); return []; }),
+      fetchMyFellowshipEnrollments().catch(() => { errors.push('fellowships'); return []; }),
+      networkApi.getMyMembership().catch(() => { errors.push('community'); return null; }),
     ]).then(([courses, apps, felEnrs, membershipRes]) => {
       if (!active) return;
       setAcademyCount(Array.isArray(courses) ? courses.length : 0);
       setFellowshipAppsCount(Array.isArray(apps) ? apps.length : 0);
       setFellowshipEnrollmentsCount(Array.isArray(felEnrs) ? felEnrs.length : 0);
       setCommunityStatus(membershipRes?.membership?.status || membershipRes?.status || 'not_member');
+      if (errors.length > 0) {
+        setLoadError(
+          isAr
+            ? 'تعذر تحميل بعض بيانات حسابك مؤقتاً. يرجى إعادة المحاولة.'
+            : 'Some account pillar statuses could not be loaded. Please refresh.'
+        );
+      } else {
+        setLoadError('');
+      }
       setLoading(false);
     });
     return () => { active = false; };
@@ -60,6 +71,12 @@ export function MyDashboardPage({ lang = 'en', onNavigate }) {
               : 'One unified account across 3 administratively independent pillars: Academy, Fellowships, and Community.'}
           </p>
         </div>
+
+        {loadError && (
+          <div role="alert" style={{ padding: '10px 14px', borderRadius: '10px', background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: '13.5px' }}>
+            {loadError}
+          </div>
+        )}
 
         {loading ? (
           <div style={{ color: '#475569' }}>{isAr ? 'جاري التحميل...' : 'Loading...'}</div>

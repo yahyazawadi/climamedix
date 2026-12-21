@@ -48,6 +48,9 @@ export function ApplicantReviewPanel({ cohort, lang = 'en' }) {
       });
       setDraftEdits(map);
     } catch (error) {
+      setApps([]);
+      setSelectedIds([]);
+      setDraftEdits({});
       setErr(error?.message || (isAr ? 'تعذر تحميل الطلبات.' : 'Failed to load applications.'));
     } finally {
       setLoading(false);
@@ -86,6 +89,13 @@ export function ApplicantReviewPanel({ cohort, lang = 'en' }) {
     if (!edit) return;
     setErr('');
     setMsg('');
+    if (edit.score !== '') {
+      const numScore = Number(edit.score);
+      if (!Number.isFinite(numScore) || numScore < 0 || numScore > 100) {
+        setErr(isAr ? 'يجب أن تكون الدرجة بين 0 و 100.' : 'Score must be between 0 and 100.');
+        return;
+      }
+    }
     try {
       await updateFellowshipApplication({
         action: 'review',

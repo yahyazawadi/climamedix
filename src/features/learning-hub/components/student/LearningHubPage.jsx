@@ -190,7 +190,7 @@ export function LearningHubPage({ lang, onNavigate }) {
       setActiveTab('my-courses');
     } catch (err) {
       console.error('Enrollment error:', err);
-      const rawMsg = String(err?.code || err?.message || '');
+      const rawMsg = `${err?.code || ''} ${err?.message || ''}`;
       let msg;
       if (rawMsg.includes('fellowship_only')) {
         msg = lang === 'ar'

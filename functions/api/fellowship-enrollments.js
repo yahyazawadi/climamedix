@@ -130,7 +130,10 @@ export async function onRequestPost({ request, env }) {
     if (body.action === 'confirm_waiver') {
       const enrollmentId = typeof body.enrollment_id === 'string' ? body.enrollment_id.trim() : '';
       const courseId = typeof body.course_id === 'string' ? body.course_id.trim() : '';
-      const status = WAIVER_STATUSES.includes(body.status) ? body.status : 'confirmed';
+      if (body.status !== undefined && !WAIVER_STATUSES.includes(body.status)) {
+        return json({ error: 'invalid_status' }, 400);
+      }
+      const status = body.status || 'confirmed';
       if (!UUID_RE.test(enrollmentId) || !UUID_RE.test(courseId)) {
         return json({ error: 'invalid_id' }, 400);
       }
@@ -189,6 +192,9 @@ export async function onRequestPatch({ request, env }) {
       if (enrErr) throw enrErr;
       if (!enr) return json({ error: 'not_found' }, 404);
       if (enr.user_id !== user.id) return json({ error: 'forbidden' }, 403);
+      if (['withdrawn', 'dismissed', 'incomplete', 'graduated'].includes(enr.status)) {
+        return json({ error: 'enrollment_not_active' }, 409);
+      }
 
       const { data: cohort, error: cErr } = await sb
         .from('fellowship_cohorts')
@@ -224,7 +230,7 @@ export async function onRequestPatch({ request, env }) {
       // Explicitly does NOT auto-activate Community membership on graduation
       const updates = {
         status,
-        ...(status === 'graduated' ? { graduated_at: new Date().toISOString() } : {}),
+        graduated_at: status === 'graduated' ? new Date().toISOString() : null,
       };
 
       const { data: updated, error: updErr } = await sb

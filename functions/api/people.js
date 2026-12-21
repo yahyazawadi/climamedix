@@ -18,7 +18,7 @@ function isSafePhotoUrl(value) {
   if (!value) return true;
   const trimmed = String(value).trim();
   if (!trimmed) return true;
-  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.startsWith('/\\')) return true;
   try {
     const u = new URL(trimmed);
     return u.protocol === 'https:' || u.protocol === 'http:';

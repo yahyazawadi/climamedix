@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useState, useEffect, useRef } from 'preact/hooks';
 import { fellowshipAction } from './fellowshipsService';
 
 const FIELD_TYPES = ['text', 'textarea', 'select', 'url'];
@@ -19,9 +19,13 @@ export function ApplicationFormBuilder({ cohort, lang = 'en', onSaved }) {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
+  const uidRef = useRef(0);
+  const nextUid = () => `uid_${++uidRef.current}`;
+
   useEffect(() => {
     const initial = Array.isArray(cohort?.application_schema) ? cohort.application_schema : [];
     setFields(initial.map((f) => ({
+      _uid: nextUid(),
       key: f.key || '',
       label_ar: f.label_ar || '',
       label_en: f.label_en || '',
@@ -36,10 +40,15 @@ export function ApplicationFormBuilder({ cohort, lang = 'en', onSaved }) {
   if (!cohort) return null;
 
   const addField = () => {
-    setFields((prev) => [
-      ...prev,
-      { key: `field_${prev.length + 1}`, label_ar: '', label_en: '', type: 'text', required: false, optionsText: '' },
-    ]);
+    setFields((prev) => {
+      const existingKeys = new Set(prev.map((x) => x.key));
+      let n = prev.length + 1;
+      while (existingKeys.has(`field_${n}`)) n += 1;
+      return [
+        ...prev,
+        { _uid: nextUid(), key: `field_${n}`, label_ar: '', label_en: '', type: 'text', required: false, optionsText: '' },
+      ];
+    });
   };
 
   const updateField = (idx, patch) => {
@@ -128,7 +137,7 @@ export function ApplicationFormBuilder({ cohort, lang = 'en', onSaved }) {
         </div>
       ) : (
         fields.map((f, idx) => (
-          <div key={`${f.key}-${idx}`} style={{ padding: '14px', borderRadius: '12px', border: '1px solid #cbd5e1', background: '#fff', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '10px', alignItems: 'end' }}>
+          <div key={f._uid || idx} style={{ padding: '14px', borderRadius: '12px', border: '1px solid #cbd5e1', background: '#fff', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '10px', alignItems: 'end' }}>
             <input
               aria-label={`Field key ${idx + 1}`}
               placeholder="key (e.g. motivation)"

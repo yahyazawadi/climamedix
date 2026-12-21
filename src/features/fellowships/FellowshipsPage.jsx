@@ -32,8 +32,13 @@ export function FellowshipsPage({ lang = 'en', onNavigate }) {
       setFellowships(data.fellowships || []);
       setDisciplines(data.disciplines || []);
       if (user) {
-        const apps = await fetchMyApplications().catch(() => []);
-        setMyApps(apps);
+        try {
+          const apps = await fetchMyApplications();
+          setMyApps(Array.isArray(apps) ? apps : []);
+        } catch {
+          setMyApps([]);
+          setError(isAr ? 'تعذر تحميل حالة طلباتك.' : 'Could not load your application statuses.');
+        }
       } else {
         setMyApps([]);
       }

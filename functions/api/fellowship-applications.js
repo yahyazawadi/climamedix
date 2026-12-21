@@ -182,6 +182,7 @@ export async function onRequestPost({ request, env }) {
           ...(desiredStatus === 'submitted' ? { submitted_at: nowIso } : {}),
         })
         .eq('id', existing.id)
+        .eq('status', 'draft')
         .select()
         .single();
       if (updErr) {

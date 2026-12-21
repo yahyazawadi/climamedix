@@ -60,22 +60,32 @@ export async function onRequestPost({ request, env }) {
     const user = await getCaller(request, env);
     if (!user) return json({ error: 'unauthorized' }, 401);
     const body = await readJson(request);
-    if (!body || typeof body !== 'object') return json({ error: 'invalid_json' }, 400);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'invalid_json' }, 400);
 
     const courseId = typeof body.course_id === 'string' ? body.course_id.trim() : '';
     if (!UUID_RE.test(courseId)) return json({ error: 'invalid_course_id' }, 400);
+    if (body.method !== undefined && body.method !== 'scholarship' && body.method !== 'bank_transfer') {
+      return json({ error: 'invalid_method' }, 400);
+    }
     const method = body.method === 'scholarship' ? 'scholarship' : 'bank_transfer';
+    if (body.proof_url !== undefined && typeof body.proof_url !== 'string') {
+      return json({ error: 'invalid_proof_url' }, 400);
+    }
+    if (body.reference_note !== undefined && typeof body.reference_note !== 'string') {
+      return json({ error: 'invalid_reference_note' }, 400);
+    }
     const proofUrl = String(body.proof_url ?? '').trim().slice(0, 1000);
     if (!isSafeHttpUrl(proofUrl)) return json({ error: 'invalid_proof_url' }, 400);
 
     const sb = adminClient(env);
     const { data: course, error: cErr } = await sb
       .from('courses')
-      .select('id, price_cents, currency')
+      .select('id, price_cents, currency, is_published')
       .eq('id', courseId)
       .maybeSingle();
     if (cErr) throw cErr;
     if (!course) return json({ error: 'course_not_found' }, 404);
+    if (course.is_published === false) return json({ error: 'course_unpublished' }, 403);
 
     const { data: order, error: insErr } = await sb
       .from('course_orders')
@@ -91,7 +101,10 @@ export async function onRequestPost({ request, env }) {
       })
       .select()
       .single();
-    if (insErr) throw insErr;
+    if (insErr) {
+      if (insErr.code === '23505') return json({ error: 'duplicate_pending_order' }, 409);
+      throw insErr;
+    }
     return json({ order }, 201);
   } catch (err) {
     console.error('orders POST error:', err);
@@ -109,21 +122,23 @@ export async function onRequestPatch({ request, env }) {
     }
 
     const body = await readJson(request);
-    if (!body || typeof body !== 'object') return json({ error: 'invalid_json' }, 400);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'invalid_json' }, 400);
     const id = typeof body.id === 'string' ? body.id.trim() : '';
     if (!UUID_RE.test(id)) return json({ error: 'invalid_id' }, 400);
     if (body.action !== 'approve' && body.action !== 'reject') {
       return json({ error: 'unknown_action' }, 400);
     }
 
+    const nowIso = new Date().toISOString();
     const nextStatus = body.action === 'approve' ? 'approved' : 'rejected';
     const { data: updated, error: updErr } = await sb
       .from('course_orders')
       .update({
         status: nextStatus,
         reviewed_by: user.id,
-        reviewed_at: new Date().toISOString(),
-        review_note: String(body.review_note ?? '').trim().slice(0, 1000),
+        reviewed_at: nowIso,
+        updated_at: nowIso,
+        review_note: typeof body.review_note === 'string' ? body.review_note.trim().slice(0, 1000) : '',
       })
       .eq('id', id)
       .eq('status', 'pending')
@@ -140,7 +155,14 @@ export async function onRequestPatch({ request, env }) {
           { user_id: updated.user_id, course_id: updated.course_id, status: 'active' },
           { onConflict: 'user_id,course_id' }
         );
-      if (enrErr) throw enrErr;
+      if (enrErr) {
+        // Compensating rollback so order is never stranded as approved without enrollment
+        await sb
+          .from('course_orders')
+          .update({ status: 'pending', reviewed_by: null, reviewed_at: null })
+          .eq('id', id);
+        throw enrErr;
+      }
     }
 
     return json({ order: updated });
@@ -149,3 +171,4 @@ export async function onRequestPatch({ request, env }) {
     return json({ error: 'server_error' }, 500);
   }
 }
+

@@ -47,12 +47,15 @@ export async function onRequestPost({ request, env }) {
     }
 
     const body = await readJson(request);
-    if (!body || typeof body !== 'object') return json({ error: 'invalid_json' }, 400);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'invalid_json' }, 400);
     if (body.action !== 'issue') return json({ error: 'unknown_action' }, 400);
 
+    if (body.kind !== undefined && body.kind !== 'course' && body.kind !== 'fellowship') {
+      return json({ error: 'invalid_kind' }, 400);
+    }
     const kind = body.kind === 'fellowship' ? 'fellowship' : 'course';
-    const recipientAr = cleanText(body.recipient_name_ar, 200);
-    const recipientEn = cleanText(body.recipient_name_en, 200);
+    const recipientAr = typeof body.recipient_name_ar === 'string' ? cleanText(body.recipient_name_ar, 200) : '';
+    const recipientEn = typeof body.recipient_name_en === 'string' ? cleanText(body.recipient_name_en, 200) : '';
     if (!recipientAr && !recipientEn) return json({ error: 'recipient_name_required' }, 400);
 
     const userId = typeof body.user_id === 'string' && UUID_RE.test(body.user_id.trim()) ? body.user_id.trim() : null;
@@ -98,12 +101,12 @@ export async function onRequestPatch({ request, env }) {
     }
 
     const body = await readJson(request);
-    if (!body || typeof body !== 'object') return json({ error: 'invalid_json' }, 400);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'invalid_json' }, 400);
     if (body.action !== 'revoke') return json({ error: 'unknown_action' }, 400);
 
     const id = typeof body.id === 'string' ? body.id.trim() : '';
     if (!UUID_RE.test(id)) return json({ error: 'invalid_id' }, 400);
-    const reason = cleanText(body.reason, 500);
+    const reason = typeof body.reason === 'string' ? cleanText(body.reason, 500) : '';
     if (!reason) return json({ error: 'revocation_reason_required' }, 400);
 
     const { data: updated, error } = await sb
@@ -126,3 +129,4 @@ export async function onRequestPatch({ request, env }) {
     return json({ error: 'server_error' }, 500);
   }
 }
+

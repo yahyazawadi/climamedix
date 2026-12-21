@@ -247,9 +247,12 @@ export function CourseBuilderPage({ lang = 'ar', onNavigate }) {
       }
       const targetCourseId = saved?.id || editingCourse?.id;
       if (targetCourseId && typeof adminSetCourseDisciplines === 'function') {
-        await adminSetCourseDisciplines(targetCourseId, selectedDisciplineIds).catch((discErr) => {
+        try {
+          await adminSetCourseDisciplines(targetCourseId, selectedDisciplineIds);
+        } catch (discErr) {
           console.warn('Failed to save course disciplines:', discErr);
-        });
+          alert(lang === 'ar' ? 'تم حفظ المساق، لكن تعذر حفظ التخصصات المرتبطة.' : 'Course saved, but failed to save discipline tags.');
+        }
       }
       setShowCourseModal(false);
       loadCourses();
@@ -618,6 +621,10 @@ export function CourseBuilderPage({ lang = 'ar', onNavigate }) {
               <h3>{lang === 'ar' ? 'قائمة المساقات' : 'Courses'}</h3>
               <Button variant="gradient" onClick={() => {
                 setEditingCourse(null);
+                setSelectedDisciplineIds([]);
+                if (typeof fetchActiveDisciplines === 'function') {
+                  fetchActiveDisciplines().then((d) => setAvailableDisciplines(Array.isArray(d) ? d : [])).catch(() => {});
+                }
                 setCourseForm({
                   title_ar: '',
                   title_en: '',
@@ -627,7 +634,19 @@ export function CourseBuilderPage({ lang = 'ar', onNavigate }) {
                   cover_image: '',
                   duration: '',
                   full_access_permission_key: 'view:all_courses',
-                  teaser_permission_key: 'view:free_content'
+                  teaser_permission_key: 'view:free_content',
+                  level: 'beginner',
+                  language: 'bilingual',
+                  price_cents: 0,
+                  currency: 'USD',
+                  is_fellowship_only: false,
+                  is_published: true,
+                  estimated_minutes: '',
+                  completion_rules: {
+                    require_all_lessons: true,
+                    min_quiz_score: null,
+                    require_final_assessment: false,
+                  },
                 });
                 setShowCourseModal(true);
               }} style={{ fontSize: '12.5px', padding: '6px 14px' }}>

@@ -13,6 +13,7 @@ import {
   markLessonComplete,
   unmarkLessonComplete,
   fetchQuiz,
+  submitQuizAnswers,
   submitQuizAttempt,
   fetchPassedAttempt,
   checkEnrollment,
@@ -337,13 +338,15 @@ export function CourseDetailModal({ lang = 'ar', course, userId, userProfile: pr
   }, [activeLessonId]);
 
   // ─── Quiz Completion ──────────────────────────────────────────────────────
-  async function handleQuizFinished(score, passed, quizId) {
+  async function handleQuizFinished(score, passed, quizId, meta = {}) {
     setLastQuizScore(score);
-    // Persist the attempt
-    try {
-      await submitQuizAttempt(userId, quizId, score, passed);
-    } catch (err) {
-      console.error('Quiz submit error:', err);
+    // Skip legacy direct insert when already graded & persisted by submit_quiz_attempt RPC
+    if (!meta?.serverGraded) {
+      try {
+        await submitQuizAttempt(userId, quizId, score, passed);
+      } catch (err) {
+        console.error('Quiz submit error:', err);
+      }
     }
 
     if (passed) {
@@ -1147,6 +1150,7 @@ export function CourseDetailModal({ lang = 'ar', course, userId, userProfile: pr
                 <QuizWidget
                   lang={lang}
                   quizData={quizData}
+                  onSubmitAnswers={submitQuizAnswers}
                   onQuizFinished={handleQuizFinished}
                   onClose={() => setQuizMode(false)}
                 />

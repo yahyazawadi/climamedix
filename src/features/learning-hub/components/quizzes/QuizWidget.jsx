@@ -1,13 +1,15 @@
 import { useState, useRef } from 'preact/hooks';
 import { Button } from '../../../shared/components/Button';
 
-export function QuizWidget({ quizData, onQuizFinished, onClose, lang = 'ar', reviewMode = false, pastScore = null }) {
+export function QuizWidget({ quizData, onQuizFinished, onSubmitAnswers, onClose, lang = 'ar', reviewMode = false, pastScore = null }) {
   const passingScore = quizData?.passing_score ?? 80;
   const questions = quizData?.quiz_questions || [];
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOptionIds, setSelectedOptionIds] = useState({});
   const selectionsRef = useRef({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   // Initialize review mode state if requested (never assume all questions correct on partial scores)
   const isPerfectReview = reviewMode && typeof pastScore === 'number' && pastScore >= 100;
@@ -38,31 +40,75 @@ export function QuizWidget({ quizData, onQuizFinished, onClose, lang = 'ar', rev
     });
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (currentIndex < questions.length - 1) {
       setCurrentIndex(p => p + 1);
-    } else {
-      // Use ref for guaranteed latest selections (avoids stale closure)
-      const latestSelections = selectionsRef.current;
-      let totalPoints = 0, earnedPoints = 0;
-      const results = questions.map(q => {
-        const pts = q.points ?? 1;
-        totalPoints += pts;
-        const selectedIds = latestSelections[q.id] || [];
-        const correctIds = (q.quiz_options || []).filter(o => o.is_correct).map(o => o.id);
-        const isCorrect = selectedIds.length === correctIds.length && selectedIds.every(id => correctIds.includes(id));
-        if (isCorrect) earnedPoints += pts;
-        return { question: q, selectedIds: [...selectedIds], isCorrect };
-      });
-
-      const finalScore = totalPoints > 0 ? Math.round((earnedPoints / totalPoints) * 100) : 0;
-      const didPass = finalScore >= passingScore;
-      setScore(finalScore);
-      setPassed(didPass);
-      setQuestionResults(results);
-      setShowResults(true);
-      if (onQuizFinished) onQuizFinished(finalScore, didPass, quizData.id);
+      return;
     }
+
+    // Use ref for guaranteed latest selections (avoids stale closure)
+    const latestSelections = selectionsRef.current;
+
+    if (typeof onSubmitAnswers === 'function') {
+      if (submitting) return;
+      setSubmitting(true);
+      setSubmitError('');
+      try {
+        // submit_quiz_attempt RPC enforces one answer per question_id
+        const answers = questions
+          .map(q => {
+            const picked = latestSelections[q.id] || [];
+            return picked.length > 0 ? { question_id: q.id, option_id: picked[0] } : null;
+          })
+          .filter(Boolean);
+
+        const graded = await onSubmitAnswers(quizData.id, answers);
+        const finalScore = Number(graded?.score ?? 0);
+        const didPass = Boolean(graded?.passed);
+
+        setScore(finalScore);
+        setPassed(didPass);
+        setQuestionResults(
+          questions.map(q => ({
+            question: q,
+            selectedIds: [...(latestSelections[q.id] || [])],
+            isCorrect: didPass && finalScore >= 100,
+          }))
+        );
+        setShowResults(true);
+        if (onQuizFinished) onQuizFinished(finalScore, didPass, quizData.id, { serverGraded: true });
+      } catch (err) {
+        console.error('Quiz server grading failed:', err);
+        setSubmitError(
+          isRTL
+            ? 'تعذر تصحيح الاختبار عبر الخادم. يرجى المحاولة مرة أخرى.'
+            : 'Could not grade quiz on the server. Please try again.'
+        );
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    // Fallback local grading (used only when no server grader prop is passed)
+    let totalPoints = 0, earnedPoints = 0;
+    const results = questions.map(q => {
+      const pts = q.points ?? 1;
+      totalPoints += pts;
+      const selectedIds = latestSelections[q.id] || [];
+      const correctIds = (q.quiz_options || []).filter(o => o.is_correct).map(o => o.id);
+      const isCorrect = selectedIds.length === correctIds.length && selectedIds.every(id => correctIds.includes(id));
+      if (isCorrect) earnedPoints += pts;
+      return { question: q, selectedIds: [...selectedIds], isCorrect };
+    });
+
+    const finalScore = totalPoints > 0 ? Math.round((earnedPoints / totalPoints) * 100) : 0;
+    const didPass = finalScore >= passingScore;
+    setScore(finalScore);
+    setPassed(didPass);
+    setQuestionResults(results);
+    setShowResults(true);
+    if (onQuizFinished) onQuizFinished(finalScore, didPass, quizData.id);
   };
 
   const handleRetry = () => {
@@ -149,8 +195,14 @@ export function QuizWidget({ quizData, onQuizFinished, onClose, lang = 'ar', rev
               })}
             </div>
 
+            {submitError && (
+              <div role="alert" style={{ marginBottom: '16px', padding: '10px 14px', borderRadius: '8px', background: '#fef2f2', color: '#991b1b', fontSize: '13px', fontWeight: '600' }}>
+                {submitError}
+              </div>
+            )}
+
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <button onClick={() => setCurrentIndex(p => p - 1)} disabled={currentIndex === 0}
+              <button onClick={() => setCurrentIndex(p => p - 1)} disabled={currentIndex === 0 || submitting}
                 style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'none', border: '1.5px solid rgba(11,40,73,0.15)', color: currentIndex === 0 ? 'rgba(11,40,73,0.2)' : '#0b2849', cursor: currentIndex === 0 ? 'default' : 'pointer', borderRadius: '8px', padding: '9px 20px', fontSize: '13px', fontWeight: '600', transition: 'all 0.15s' }}>
                 {isRTL ? (
                   <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 18 15 12 9 6" /></svg> السابق</>
@@ -160,10 +212,12 @@ export function QuizWidget({ quizData, onQuizFinished, onClose, lang = 'ar', rev
               </button>
               <Button
                 onClick={handleNext}
-                disabled={!(selectedOptionIds[currentQuestion.id]?.length > 0)}
+                disabled={!(selectedOptionIds[currentQuestion.id]?.length > 0) || submitting}
                 variant="gradient"
                 style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 28px', fontSize: '13.5px', borderRadius: '10px' }}>
-                {currentIndex === questions.length - 1 ? (
+                {submitting ? (
+                  isRTL ? 'جاري التصحيح...' : 'Grading...'
+                ) : currentIndex === questions.length - 1 ? (
                   isRTL ? <>إنهاء الاختبار <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg></> : <>Finish <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg></>
                 ) : (
                   isRTL ? <>التالي <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="15 18 9 12 15 6" /></svg></> : <>Next <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 18 15 12 9 6" /></svg></>

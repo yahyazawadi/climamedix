@@ -210,7 +210,23 @@ export async function fetchQuiz(courseId, lessonId = null) {
 }
 
 /**
- * Submit a quiz attempt result.
+ * Server-side quiz grading via public.submit_quiz_attempt RPC.
+ * Never trusts client-computed scores or exposes quiz_options.is_correct.
+ * @param {string} quizId
+ * @param {Array<{question_id: string, option_id: string}>} answers
+ */
+export async function submitQuizAnswers(quizId, answers) {
+  const { data, error } = await supabase.rpc('submit_quiz_attempt', {
+    p_quiz_id: quizId,
+    p_answers: Array.isArray(answers) ? answers : [],
+  });
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Legacy helper: Submit a quiz attempt result.
+ * Prefer submitQuizAnswers() for server-side grading via RPC.
  * @param {string} userId
  * @param {string} quizId
  * @param {number} score - 0 to 100

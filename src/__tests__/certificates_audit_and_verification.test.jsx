@@ -93,6 +93,29 @@ const sampleCertRequests = [
 ];
 
 function setupSupabaseMock({ certReqs = sampleCertRequests, metrics = [], quizzes = [] } = {}) {
+  supabase.rpc = vi.fn(async (fnName, params) => {
+    if (fnName === 'verify_certificate') {
+      const match = certReqs.find(c => c.id === params?.p_cert_id && c.status === 'approved');
+      if (match) {
+        return {
+          data: [{
+            id: match.id,
+            recipient_name_ar: match.requested_name_ar,
+            recipient_name_en: match.requested_name_en,
+            course_title_ar: match.courses?.title_ar,
+            course_title_en: match.courses?.title_en,
+            issued_at: match.requested_at,
+            status: match.status,
+            source: 'certificate_requests',
+          }],
+          error: null,
+        };
+      }
+      return { data: [], error: null };
+    }
+    return { data: null, error: null };
+  });
+
   supabase.from = vi.fn((table) => {
     if (table === 'certificate_requests') {
       return {
@@ -163,40 +186,24 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
   // =========================================================================
   describe('CertificateVerificationPage Component', () => {
     it('displays loading message while verifying in Arabic', () => {
-      supabase.from = vi.fn().mockReturnValue({
-        select: () => ({
-          eq: () => ({
-            eq: () => ({
-              single: () => new Promise(() => {}) // pending
-            })
-          })
-        })
-      });
+      supabase.rpc = vi.fn().mockReturnValue(new Promise(() => {}));
 
       render(<CertificateVerificationPage lang="ar" certId="cert-1" />);
       expect(screen.getByText('جاري التحقق من صحة الشهادة...')).toBeInTheDocument();
     });
 
     it('displays loading message while verifying in English', () => {
-      supabase.from = vi.fn().mockReturnValue({
-        select: () => ({
-          eq: () => ({
-            eq: () => ({
-              single: () => new Promise(() => {})
-            })
-          })
-        })
-      });
+      supabase.rpc = vi.fn().mockReturnValue(new Promise(() => {}));
 
       render(<CertificateVerificationPage lang="en" certId="cert-1" />);
       expect(screen.getByText('Verifying certificate...')).toBeInTheDocument();
     });
 
-    it('queries certificate_requests for approved cert matching certId', async () => {
+    it('calls verify_certificate RPC for cert matching certId', async () => {
       render(<CertificateVerificationPage lang="ar" certId="cert-1" />);
 
       await waitFor(() => {
-        expect(supabase.from).toHaveBeenCalledWith('certificate_requests');
+        expect(supabase.rpc).toHaveBeenCalledWith('verify_certificate', { p_cert_id: 'cert-1' });
       });
     });
 
@@ -217,9 +224,15 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
       expect(await screen.findByText('شهادة غير صالحة')).toBeInTheDocument();
     });
 
+    it('shows revoked message when verify_certificate returns status="revoked"', async () => {
+      supabase.rpc = vi.fn().mockResolvedValue({ data: [{ id: 'revoked-1', status: 'revoked' }], error: null });
+      render(<CertificateVerificationPage lang="en" certId="revoked-1" />);
+      expect(await screen.findByText('This certificate has been revoked and is no longer valid')).toBeInTheDocument();
+    });
+
     it('handles unexpected database exception during verification in Arabic', async () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      supabase.from = vi.fn().mockImplementation(() => {
+      supabase.rpc = vi.fn().mockImplementation(() => {
         throw new Error('Connection refused');
       });
 
@@ -231,7 +244,7 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
 
     it('handles unexpected database exception in English mode', async () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      supabase.from = vi.fn().mockImplementation(() => {
+      supabase.rpc = vi.fn().mockImplementation(() => {
         throw new Error('Database down');
       });
 
@@ -266,9 +279,9 @@ describe('Certificate Verification, Generation & Audit Suite', () => {
     });
 
     it('does not trigger verifyCert if certId is not provided', () => {
-      supabase.from = vi.fn();
+      supabase.rpc = vi.fn();
       render(<CertificateVerificationPage lang="ar" certId={null} />);
-      expect(supabase.from).not.toHaveBeenCalled();
+      expect(supabase.rpc).not.toHaveBeenCalled();
     });
 
     it('closes modal and navigates to root "/" when clicking close', async () => {

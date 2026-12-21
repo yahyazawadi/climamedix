@@ -2,46 +2,31 @@ import { useState, useEffect } from 'preact/hooks';
 import { supabase } from '../../../../utils/supabaseClient';
 import { CertificateGenerator } from './CertificateGenerator';
 
-// ─── DEV MOCK DATA ────────────────────────────────────────────────────────────
-// Injected when ?mock=1 is present in the URL. Remove before production deploy.
-const MOCK_CERT = {
-  id: 'mock-cert-dev-001',
-  status: 'approved',
-  requested_name_ar: 'د. يحيى الزوادي',
-  requested_name_en: 'Dr. Yahya Al-Zawadi',
-  courses: {
-    title_ar: 'زمالة طب الكوارث المناخية والبيئية',
-    title_en: 'Climate & Environmental Disaster Medicine Fellowship',
-  },
-};
-// ─────────────────────────────────────────────────────────────────────────────
-
 export function CertificateVerificationPage({ lang = 'ar', certId }) {
-  const [certRequest, setCertRequest] = useState(null);
+  const [certRecord, setCertRecord] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     let active = true;
-    setCertRequest(null);
+    setCertRecord(null);
     setError(null);
 
     async function verifyCert() {
       try {
         setLoading(true);
-        // We look up the certificate request by id and verify it is approved
+        // Calls non-PII SECURITY DEFINER RPC (checks approved certificate_requests + legacy certificates)
         const { data, error: dbError } = await supabase
-          .from('certificate_requests')
-          .select('*, courses(title_ar, title_en)')
-          .eq('id', certId)
-          .eq('status', 'approved')
-          .single();
+          .rpc('verify_certificate', { p_cert_id: certId });
 
         if (!active) return;
-        if (dbError || !data) {
+        const row = Array.isArray(data) ? data[0] : data;
+        if (dbError || !row) {
           setError(lang === 'ar' ? 'لم يتم العثور على شهادة معتمدة بهذا المعرف' : 'No approved certificate found with this ID');
+        } else if (row.status === 'revoked') {
+          setError(lang === 'ar' ? 'تم إلغاء هذه الشهادة ولم تعد صالحة' : 'This certificate has been revoked and is no longer valid');
         } else {
-          setCertRequest(data);
+          setCertRecord(row);
         }
       } catch (err) {
         if (!active) return;
@@ -70,7 +55,7 @@ export function CertificateVerificationPage({ lang = 'ar', certId }) {
     );
   }
 
-  if (error || !certRequest) {
+  if (error || !certRecord) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8fafc', direction: lang === 'ar' ? 'rtl' : 'ltr' }}>
         <div style={{ background: '#fff', padding: '40px', borderRadius: '20px', boxShadow: '0 10px 30px rgba(0,0,0,0.1)', textAlign: 'center', maxWidth: '500px' }}>
@@ -84,19 +69,19 @@ export function CertificateVerificationPage({ lang = 'ar', certId }) {
     );
   }
 
-  const courseTitle = lang === 'ar' 
-    ? (certRequest.courses?.title_ar || 'مساق تدريبي')
-    : (certRequest.courses?.title_en || certRequest.courses?.title_ar || 'Training Course');
+  const courseTitle = lang === 'ar'
+    ? (certRecord.course_title_ar || certRecord.course_title_en || 'مساق تدريبي')
+    : (certRecord.course_title_en || certRecord.course_title_ar || 'Training Course');
 
-  const name = certRequest.requested_name_ar || certRequest.requested_name_en;
+  const name = certRecord.recipient_name_ar || certRecord.recipient_name_en || '';
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', position: 'relative' }}>
       <CertificateGenerator
         recipientName={name}
         courseTitle={courseTitle}
-        certId={certId}
-        onClose={() => { window.location.href = '/' }}
+        certId={certRecord.id || certId}
+        onClose={() => { window.location.href = '/'; }}
       />
     </div>
   );

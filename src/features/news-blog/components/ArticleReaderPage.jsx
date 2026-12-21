@@ -42,10 +42,10 @@ export function ArticleReaderPage({ lang, onNavigate }) {
         if (!data) {
           setErrorMsg(lang === 'ar' ? 'المقال غير موجود' : 'Article not found');
         } else {
-          // Fetch author avatar
+          // Fetch author avatar from non-PII public_profiles view
           if (data.created_by) {
             const { data: profileData } = await supabase
-              .from('profiles')
+              .from('public_profiles')
               .select('avatar_url')
               .eq('id', data.created_by)
               .single();

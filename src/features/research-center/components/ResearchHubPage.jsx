@@ -21,7 +21,7 @@ export function ResearchHubPage({ lang, onNavigate }) {
       setLoading(true);
       setLoadError('');
       const { data, error } = await supabase
-        .from('publications')
+        .from('publications_accessible')
         .select('*')
         .order('created_at', { ascending: false });
 

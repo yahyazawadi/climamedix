@@ -62,24 +62,7 @@ export function LearningHubPage({ lang, onNavigate }) {
       setAllCourses(courses || []);
       setUserCerts(certs || []);
 
-      let enrollments = initialEnrollments || [];
-
-      // Auto-enroll logged-in users in available courses if they are not enrolled yet
-      if (user && courses && courses.length > 0) {
-        const enrolledCourseIds = new Set(enrollments.map(e => e.course_id));
-        for (const c of courses) {
-          if (!enrolledCourseIds.has(c.id)) {
-            try {
-              const newEnr = await enrollInCourse(user.id, c.id);
-              if (newEnr) {
-                enrollments.push({ ...newEnr, course: c });
-              }
-            } catch (err) {
-              console.warn('Auto-enroll skipped or already exists for course:', c.id, err);
-            }
-          }
-        }
-      }
+      const enrollments = initialEnrollments || [];
 
       // Enrich each enrollment with progress data
       const enriched = await Promise.all(
@@ -201,9 +184,6 @@ export function LearningHubPage({ lang, onNavigate }) {
   // ─── Course Modal ─────────────────────────────────────────────────────────
   function handleSelectCourse(course) {
     const rawCourse = course._raw || course;
-    if (user && rawCourse?.id) {
-      enrollInCourse(user.id, rawCourse.id).catch(() => {});
-    }
     initialUrlHandledRef.current = true;
     setSelectedCourse(rawCourse);
   }

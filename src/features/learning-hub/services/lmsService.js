@@ -364,8 +364,8 @@ export async function fetchLessonComments(lessonId, currentUserId = null) {
   // Fetch author profiles for all commenters
   const userIds = [...new Set(comments.map(c => c.user_id))];
   const { data: profiles, error: profilesError } = await supabase
-    .from('profiles')
-    .select('id, full_name, avatar_url, role')
+    .from('public_profiles')
+    .select('id, full_name, avatar_url')
     .in('id', userIds);
 
   if (profilesError) {

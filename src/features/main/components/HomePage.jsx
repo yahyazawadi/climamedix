@@ -65,7 +65,7 @@ export function HomePage({ lang, setCurrentView, setOpenedModal, onNavigate }) {
     try {
       setLoadingPubs(true);
       const { data, error } = await supabase
-        .from('publications')
+        .from('publications_accessible')
         .select('*')
         .order('created_at', { ascending: false })
         .limit(3);

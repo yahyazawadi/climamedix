@@ -24,7 +24,7 @@ export function ResearchDetailPage({ lang, onNavigate }) {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('publications')
+        .from('publications_accessible')
         .select('*')
         .eq('id', id)
         .single();

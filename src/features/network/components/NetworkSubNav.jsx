@@ -4,10 +4,10 @@ import { useNetworkMembership } from '../hooks/useNetworkData';
 import { useAuth } from '../../auth/hooks/useAuth';
 
 const PUBLIC_ITEMS = [
+  ['network-membership', 'membership'],
   ['network', 'home'],
   ['network-about', 'about'],
   ['network-focus', 'focus'],
-  ['network-membership', 'membership'],
   ['network-contact', 'contact'],
 ];
 

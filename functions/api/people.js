@@ -182,6 +182,7 @@ export async function onRequestPatch({ request, env }) {
       .single();
     if (error) {
       if (error.code === 'PGRST116') return json({ error: 'not_found' }, 404);
+      if (error.code === '22P02') return json({ error: 'invalid_id' }, 400);
       throw error;
     }
     return json({ person: data });
@@ -206,7 +207,10 @@ export async function onRequestDelete({ request, env }) {
     if (!id) return json({ error: 'id_required' }, 400);
 
     const { data, error } = await sb.from('people').delete().eq('id', id).select('id');
-    if (error) throw error;
+    if (error) {
+      if (error.code === '22P02') return json({ error: 'invalid_id' }, 400);
+      throw error;
+    }
     if (Array.isArray(data) && data.length === 0) {
       return json({ error: 'not_found' }, 404);
     }

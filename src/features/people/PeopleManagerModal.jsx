@@ -18,15 +18,37 @@ const EMPTY_FORM = (kind) => ({
   is_visible: true,
 });
 
+const isSafePhotoUrl = (value) => {
+  if (!value) return false;
+  const trimmed = String(value).trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.startsWith('/\\')) return true;
+  try {
+    const u = new URL(trimmed);
+    return u.protocol === 'https:' || u.protocol === 'http:';
+  } catch {
+    return false;
+  }
+};
+
 export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
   const isAr = lang === 'ar';
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
   const [form, setForm] = useState(() => EMPTY_FORM(kind));
   const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const handlePhotoUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -53,7 +75,7 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
       setError(err?.message || (isAr ? 'فشل رفع الصورة' : 'Photo upload failed'));
     } finally {
       setUploading(false);
-      e.target.value = '';
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -96,6 +118,7 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
         await createPerson(form);
       }
       setForm(EMPTY_FORM(kind));
+      if (fileInputRef.current) fileInputRef.current.value = '';
       await loadAll();
       if (onSaved) onSaved();
     } catch (err) {
@@ -106,20 +129,28 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
   };
 
   const handleToggleVisible = async (item) => {
+    if (busyId) return;
+    setBusyId(item.id);
+    setError('');
     try {
       await updatePerson({ id: item.id, is_visible: !item.is_visible });
       await loadAll();
       if (onSaved) onSaved();
     } catch (err) {
       setError(err?.message || 'Update failed');
+    } finally {
+      setBusyId(null);
     }
   };
 
   const handleDelete = async (id) => {
+    if (busyId) return;
     if (typeof window !== 'undefined' && typeof window.confirm === 'function') {
       const ok = window.confirm(isAr ? 'هل أنت متأكد من الحذف؟' : 'Are you sure you want to delete this item?');
       if (!ok) return;
     }
+    setBusyId(id);
+    setError('');
     try {
       await deletePerson(id);
       if (form.id === id) setForm(EMPTY_FORM(kind));
@@ -127,6 +158,8 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
       if (onSaved) onSaved();
     } catch (err) {
       setError(err?.message || 'Delete failed');
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -218,7 +251,7 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
           <div style={{ gridColumn: '1 / -1' }}>
             <label style={labelStyle}>{isAr ? 'الصورة الشخصية' : 'Photo'}</label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-              {form.photo_url ? (
+              {isSafePhotoUrl(form.photo_url) ? (
                 <img
                   src={form.photo_url}
                   alt=""
@@ -357,10 +390,10 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
                     <button type="button" onClick={() => setForm({ ...item })} style={smallBtnStyle}>
                       {isAr ? 'تعديل' : 'Edit'}
                     </button>
-                    <button type="button" onClick={() => handleToggleVisible(item)} style={smallBtnStyle}>
+                    <button type="button" disabled={busyId === item.id} onClick={() => handleToggleVisible(item)} style={smallBtnStyle}>
                       {item.is_visible ? (isAr ? 'إخفاء' : 'Hide') : (isAr ? 'إظهار' : 'Show')}
                     </button>
-                    <button type="button" onClick={() => handleDelete(item.id)} style={{ ...smallBtnStyle, color: '#b91c1c', borderColor: '#fecaca' }}>
+                    <button type="button" disabled={busyId === item.id} onClick={() => handleDelete(item.id)} style={{ ...smallBtnStyle, color: '#b91c1c', borderColor: '#fecaca' }}>
                       {isAr ? 'حذف' : 'Delete'}
                     </button>
                   </div>

@@ -67,17 +67,41 @@ export async function onRequestPost(context) {
       return new Response(JSON.stringify({ error: 'Invalid solutionUrl protocol' }), { status: 400, headers: corsHeaders });
     }
 
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (typeof courseId !== 'string' || !UUID_RE.test(courseId)) {
+      return new Response(JSON.stringify({ error: 'Invalid courseId' }), { status: 400, headers: corsHeaders });
+    }
+
     const sbAdmin = createClient(supabaseUrl, serviceRoleKey);
 
-    // Get valid course / lesson UUIDs if client sent non-UUID fallback
+    // Verify enrollment (or admin/superadmin) before accepting submission
+    const [{ data: enrollment }, { data: profile }] = await Promise.all([
+      sbAdmin
+        .from('enrollments')
+        .select('id, status')
+        .eq('user_id', user.id)
+        .eq('course_id', courseId)
+        .in('status', ['active', 'completed'])
+        .maybeSingle(),
+      sbAdmin.from('profiles').select('role').eq('id', user.id).maybeSingle(),
+    ]);
+    const isAdmin = profile && (profile.role === 'admin' || profile.role === 'superadmin');
+    if (!enrollment && !isAdmin) {
+      return new Response(JSON.stringify({ error: 'Forbidden: Not enrolled in this course' }), { status: 403, headers: corsHeaders });
+    }
+
+    // Get valid lesson UUID if client sent non-UUID fallback
     let validLessonId = lessonId;
-    if (!validLessonId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(validLessonId)) {
+    if (!validLessonId || typeof validLessonId !== 'string' || !UUID_RE.test(validLessonId)) {
       // Find the lesson for this course
       const { data: modules } = await sbAdmin.from('modules').select('id').eq('course_id', courseId).limit(1);
       if (modules && modules[0]) {
         const { data: lessons } = await sbAdmin.from('lessons').select('id').eq('module_id', modules[0].id).limit(1);
         if (lessons && lessons[0]) validLessonId = lessons[0].id;
       }
+    }
+    if (!validLessonId || typeof validLessonId !== 'string' || !UUID_RE.test(validLessonId)) {
+      return new Response(JSON.stringify({ error: 'Invalid lessonId' }), { status: 400, headers: corsHeaders });
     }
 
     const now = new Date().toISOString();
@@ -94,33 +118,12 @@ export async function onRequestPost(context) {
       updated_at: now
     };
 
-    // Check if previous record exists for this user + lesson
-    const { data: existing } = await sbAdmin
+    const { data: resData, error: upsertErr } = await sbAdmin
       .from('assignment_submissions')
-      .select('id')
-      .eq('user_id', user.id)
-      .eq('lesson_id', validLessonId)
-      .maybeSingle();
-
-    let resData;
-    if (existing?.id) {
-      const { data, error } = await sbAdmin
-        .from('assignment_submissions')
-        .update(submissionRecord)
-        .eq('id', existing.id)
-        .select()
-        .single();
-      if (error) throw error;
-      resData = data;
-    } else {
-      const { data, error } = await sbAdmin
-        .from('assignment_submissions')
-        .insert(submissionRecord)
-        .select()
-        .single();
-      if (error) throw error;
-      resData = data;
-    }
+      .upsert(submissionRecord, { onConflict: 'user_id,lesson_id' })
+      .select()
+      .single();
+    if (upsertErr) throw upsertErr;
 
     return new Response(JSON.stringify({ success: true, submission: resData }), { status: 200, headers: corsHeaders });
   } catch (err) {
@@ -198,15 +201,18 @@ export async function onRequestGet(context) {
       return new Response(JSON.stringify({ success: true, submissions: enriched }), { status: 200, headers: corsHeaders });
     }
 
-    // Default: Return user's own submission
+    // Default: Return user's own submission (ordered latest if lessonId omitted)
     let q = sbAdmin.from('assignment_submissions').select('*').eq('user_id', user.id);
     if (lessonId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(lessonId)) {
       q = q.eq('lesson_id', lessonId);
+      const { data: subs, error } = await q.maybeSingle();
+      if (error) throw error;
+      return new Response(JSON.stringify({ success: true, submission: subs || null }), { status: 200, headers: corsHeaders });
     }
-    const { data: subs, error } = await q.maybeSingle();
-    if (error && error.code !== 'PGRST116') throw error;
+    const { data: list, error } = await q.order('submitted_at', { ascending: false }).limit(1);
+    if (error) throw error;
 
-    return new Response(JSON.stringify({ success: true, submission: subs || null }), { status: 200, headers: corsHeaders });
+    return new Response(JSON.stringify({ success: true, submission: (list && list[0]) || null }), { status: 200, headers: corsHeaders });
   } catch (err) {
     console.error('[assignments] error:', err);
     return new Response(JSON.stringify({ error: 'Internal server error' }), { status: 500, headers: corsHeaders });

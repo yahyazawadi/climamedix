@@ -9,9 +9,11 @@ const ALLOWED_ORIGINS = new Set([
   'http://localhost:5173',
 ]);
 
+const PREVIEW_ORIGIN_RE = /^https:\/\/[a-z0-9-]+\.climamedix\.pages\.dev$/i;
+
 function buildCorsHeaders(req: Request) {
   const origin = req.headers.get('Origin') || '';
-  const allowOrigin = ALLOWED_ORIGINS.has(origin) || origin.endsWith('.climamedix.pages.dev')
+  const allowOrigin = ALLOWED_ORIGINS.has(origin) || PREVIEW_ORIGIN_RE.test(origin)
     ? origin
     : 'https://climamedix.org';
   return {
@@ -145,8 +147,24 @@ Deno.serve(async (req) => {
         });
       }
     }
+    let decodedKey;
+    try {
+      decodedKey = decodeURIComponent(rawKey).replace(/^\/+/, '');
+    } catch {
+      return new Response(JSON.stringify({ error: 'Lesson video not found' }), {
+        status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
     const videoKey = rawKey.replace(/^\/+/, '');
-    if (!videoKey || videoKey.includes('..') || videoKey.includes('\\')) {
+    if (
+      !videoKey ||
+      !decodedKey ||
+      decodedKey.includes('..') ||
+      decodedKey.includes('\\') ||
+      decodedKey.includes('\0') ||
+      videoKey.includes('..') ||
+      videoKey.includes('\\')
+    ) {
       return new Response(JSON.stringify({ error: 'Lesson video not found' }), {
         status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });

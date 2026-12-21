@@ -52,7 +52,7 @@ export async function onRequestPost({ request, env }) {
     if (!user) return json({ error: 'login_required' }, 401);
 
     const payload = await readJson(request);
-    if (!payload || typeof payload !== 'object') return json({ error: 'invalid_body' }, 400);
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return json({ error: 'invalid_body' }, 400);
 
     // The application is always tied to the signed-in account's email,
     // so emails can only ever go to the account holder.
@@ -88,11 +88,12 @@ export async function onRequestPost({ request, env }) {
     const query = existing
       ? sb.from('network_memberships').update(record).eq('id', existing.id).eq('status', existing.status)
       : sb.from('network_memberships').insert(record);
-    const { data: saved, error: saveErr } = await query.select(OWN_COLUMNS).single();
+    const { data: saved, error: saveErr } = await query.select(OWN_COLUMNS).maybeSingle();
     if (saveErr) {
       if (saveErr.code === '23505') return json({ error: 'already_exists' }, 409);
       throw saveErr;
     }
+    if (!saved) return json({ error: 'already_exists' }, 409);
 
     const toApplicant = applicationReceivedEmail(env, saved);
     const toAdmin = applicationAdminNoticeEmail(env, saved);

@@ -1,13 +1,13 @@
 # ClimaMedix Handover — 2026-12-21 (Step 1 Done, Step 2 Tested & Hardened, Ready for Merge → `main`)
 
 > **Resume prompt for next session:**
-> *"Read `HANDOVER_2026_12_21_STEP1_2_AND_SPEC.md`. ALL 10 STEPS of ClimaMedix 2.0 are DONE on `feat/v2-ecosystem` (Steps 1–3 LIVE on `main` at `4255ecc`; Steps 4–10 + consolidated red-team hardening live on Supabase `wzytekdfbjlbtvsbxuyi` via migrations `20261221a`–`m`; do NOT push to `main` without explicit permission). Manual dashboard checks remaining: rotate R2 token + set server-only `R2_ACCESS_KEY_ID`/`R2_SECRET_ACCESS_KEY` & `RESEND_API_KEY` in Cloudflare Pages, and enable Leaked Password Protection in Supabase Auth. Ready to merge `feat/v2-ecosystem` → `main` when approved."*
+> *"Read `HANDOVER_2026_12_21_STEP1_2_AND_SPEC.md`. ALL 10 STEPS of ClimaMedix 2.0 are merged & LIVE on `main` (`9b45934`), all Supabase migrations `20261221a`–`n` are live on `wzytekdfbjlbtvsbxuyi`, and R2 token rotation (`climamedix-pages-r2`, server-only `R2_ACCESS_KEY_ID`/`R2_SECRET_ACCESS_KEY`, deleted `VITE_R2_*`) is deployed. Extra Edge/API hardening (`get-video-url`, `assignments`, `admin-course-analytics`, `network-contact`, `network-membership`) is kept ONLY on `feat/v2-ecosystem` (do NOT merge to `main` without explicit permission)."*
 
 ---
 
 ## 1. Git Branch & Commit Status
 
-- **Current branch:** `feat/v2-ecosystem` (pushed to `origin`, **`main` untouched**)
+- **Current branch:** `feat/v2-ecosystem` (`main` is at `9b45934`; new Edge/API hardening stays strictly on `feat/v2-ecosystem`)
 - **Supabase CLI:** `npx --yes supabase` **v3.7.0** — `SUPABASE_ACCESS_TOKEN` is saved permanently as a **Windows User env var** via `setx`. Load in PowerShell with:
   ```powershell
   $env:SUPABASE_ACCESS_TOKEN = [System.Environment]::GetEnvironmentVariable('SUPABASE_ACCESS_TOKEN', 'User')

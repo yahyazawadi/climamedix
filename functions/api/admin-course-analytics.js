@@ -1,5 +1,16 @@
 import { createClient } from '@supabase/supabase-js';
 
+export async function onRequestOptions() {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Headers': 'authorization, content-type',
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    },
+  });
+}
+
 // Server-side Cloudflare Pages Function endpoint: /api/admin-course-analytics
 // Enforces STRICT Superadmin authentication & RLS
 export async function onRequestGet(context) {
@@ -57,17 +68,20 @@ export async function onRequestGet(context) {
       sbAdmin.from('modules').select('id, sequence_order, title_ar, lessons(id, title_ar, sequence_order)').eq('course_id', courseId).order('sequence_order', { ascending: true })
     ]);
 
+    if (courseRes.error) throw courseRes.error;
+    if (modulesRes.error) throw modulesRes.error;
     const course = courseRes.data;
     const modules = modulesRes.data || [];
     const allLessons = modules.flatMap(m => (m.lessons || []));
     const totalLessons = allLessons.length;
 
     // 5. Fetch all Enrollments with Profiles
-    const { data: enrollments } = await sbAdmin
+    const { data: enrollments, error: enrollErr } = await sbAdmin
       .from('enrollments')
       .select('user_id, status, enrolled_at')
       .eq('course_id', courseId)
       .order('enrolled_at', { ascending: false });
+    if (enrollErr) throw enrollErr;
 
     // 6. Fetch completions AND watch telemetry for this course to dynamically normalize completion state
     // PostgREST hard-caps individual requests at 1,000 rows regardless of high range values.
@@ -141,15 +155,37 @@ export async function onRequestGet(context) {
       }
     });
 
-    // 7. Fetch Profiles and Auth data for all enrolled users
+    // 7. Fetch Profiles (chunked) and Auth users (paginated) for all enrolled users
     const userIds = (enrollments || []).map(e => e.user_id);
-    const [profilesRes, authUsersRes] = await Promise.all([
-      sbAdmin.from('profiles').select('id, full_name, email, phone, country, role, created_at').in('id', userIds),
-      sbAdmin.auth.admin.listUsers({ perPage: 1000 }).catch(() => ({ data: { users: [] } }))
-    ]);
+    const profiles = [];
+    for (let i = 0; i < userIds.length; i += 200) {
+      const chunk = userIds.slice(i, i + 200);
+      const { data: pChunk, error: pErr } = await sbAdmin
+        .from('profiles')
+        .select('id, full_name, email, phone, country, role, created_at')
+        .in('id', chunk);
+      if (pErr) throw pErr;
+      if (pChunk) profiles.push(...pChunk);
+    }
 
-    const profilesMap = new Map((profilesRes.data || []).map(p => [p.id, p]));
-    const authUsersMap = new Map((authUsersRes.data?.users || []).map(u => [u.id, u]));
+    const authUsers = [];
+    try {
+      let page = 1;
+      const perPage = 1000;
+      while (page <= 20) {
+        const { data: authData, error: authErr } = await sbAdmin.auth.admin.listUsers({ page, perPage });
+        if (authErr) break;
+        const batch = authData?.users || [];
+        authUsers.push(...batch);
+        if (batch.length < perPage) break;
+        page += 1;
+      }
+    } catch {
+      // Non-fatal: continue with profile timestamps
+    }
+
+    const profilesMap = new Map(profiles.map(p => [p.id, p]));
+    const authUsersMap = new Map(authUsers.map(u => [u.id, u]));
 
     // 8. Assemble structured student analytics records
     const students = (enrollments || []).map(enr => {

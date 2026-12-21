@@ -37,6 +37,17 @@ export async function onRequestPost({ request, env }) {
     if (countErr) throw countErr;
     if ((count || 0) >= MAX_PER_HOUR) return json({ error: 'rate_limited' }, 429);
 
+    // Lightweight per-IP rate limit layered over per-email check (best-effort in stateless edge isolate)
+    const clientIp = (request.headers.get('CF-Connecting-IP') || '').trim();
+    if (clientIp) {
+      globalThis.__cmxContactIpHits = globalThis.__cmxContactIpHits || new Map();
+      const nowMs = Date.now();
+      const prevHits = (globalThis.__cmxContactIpHits.get(clientIp) || []).filter((t) => nowMs - t < 60 * 60 * 1000);
+      if (prevHits.length >= 10) return json({ error: 'rate_limited' }, 429);
+      prevHits.push(nowMs);
+      globalThis.__cmxContactIpHits.set(clientIp, prevHits);
+    }
+
     const user = await getCaller(request, env).catch(() => null);
 
     const { error } = await sb

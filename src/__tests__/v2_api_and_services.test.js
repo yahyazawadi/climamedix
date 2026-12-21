@@ -205,14 +205,14 @@ describe('functions/api/fellowships.js', () => {
       expect(mockGetCaller).not.toHaveBeenCalled();
     });
 
-    it('returns 403 when includeDrafts=true and caller is unauthenticated', async () => {
+    it('returns 401 when includeDrafts=true and caller is unauthenticated', async () => {
       mockGetCaller.mockResolvedValue(null);
       const res = await fellowshipsGet({
         request: makeRequest('https://climamedix.org/api/fellowships?includeDrafts=true'),
         env: ENV,
       });
-      expect(res.status).toBe(403);
-      expect(await res.json()).toEqual({ error: 'forbidden' });
+      expect(res.status).toBe(401);
+      expect(await res.json()).toEqual({ error: 'unauthorized' });
     });
 
     it('returns 403 when includeDrafts=true and caller lacks manage:fellowships', async () => {
@@ -287,7 +287,7 @@ describe('functions/api/fellowships.js', () => {
         env: ENV,
       });
       expect(res.status).toBe(500);
-      expect(await res.json()).toEqual({ error: 'disciplines_boom' });
+      expect(await res.json()).toEqual({ error: 'server_error' });
     });
 
     it('returns 500 on fellowships DB error and falls back to server_error when message missing', async () => {
@@ -308,6 +308,8 @@ describe('functions/api/fellowships.js', () => {
 
   describe('onRequestPost', () => {
     it('returns 400 invalid_json for malformed JSON body', async () => {
+      mockGetCaller.mockResolvedValue({ id: 'u1' });
+      mockHasNetworkPermission.mockResolvedValue(true);
       const res = await fellowshipsPost({
         request: makeRequest('https://climamedix.org/api/fellowships', {
           method: 'POST',
@@ -320,6 +322,8 @@ describe('functions/api/fellowships.js', () => {
     });
 
     it('returns 400 invalid_json for non-object JSON body', async () => {
+      mockGetCaller.mockResolvedValue({ id: 'u1' });
+      mockHasNetworkPermission.mockResolvedValue(true);
       const res = await fellowshipsPost({
         request: makeRequest('https://climamedix.org/api/fellowships', {
           method: 'POST',
@@ -444,7 +448,7 @@ describe('functions/api/fellowships.js', () => {
           env: ENV,
         });
         expect(res.status).toBe(500);
-        expect(await res.json()).toEqual({ error: 'insert_failed' });
+        expect(await res.json()).toEqual({ error: 'server_error' });
       });
     });
 
@@ -541,7 +545,7 @@ describe('functions/api/fellowships.js', () => {
           env: ENV,
         });
         expect(res.status).toBe(500);
-        expect(await res.json()).toEqual({ error: 'f_err' });
+        expect(await res.json()).toEqual({ error: 'server_error' });
       });
     });
 
@@ -657,7 +661,7 @@ describe('functions/api/fellowships.js', () => {
           env: ENV,
         });
         expect(res.status).toBe(500);
-        expect(await res.json()).toEqual({ error: 'c_err' });
+        expect(await res.json()).toEqual({ error: 'server_error' });
       });
     });
 
@@ -745,7 +749,7 @@ describe('functions/api/fellowships.js', () => {
           env: ENV,
         });
         expect(res.status).toBe(500);
-        expect(await res.json()).toEqual({ error: 'r_err' });
+        expect(await res.json()).toEqual({ error: 'server_error' });
       });
     });
 
@@ -881,7 +885,7 @@ describe('functions/api/fellowships.js', () => {
         env: ENV,
       });
       expect(res.status).toBe(500);
-      expect(await res.json()).toEqual({ error: 'uf_err' });
+      expect(await res.json()).toEqual({ error: 'server_error' });
     });
 
     it('updates cohort fields and ignores invalid status/seats', async () => {
@@ -1040,7 +1044,7 @@ describe('functions/api/fellowships.js', () => {
         env: ENV,
       });
       expect(res.status).toBe(500);
-      expect(await res.json()).toEqual({ error: 'del_err' });
+      expect(await res.json()).toEqual({ error: 'server_error' });
     });
   });
 });
@@ -1272,12 +1276,12 @@ describe('functions/api/people.js', () => {
       expect(await res.json()).toEqual({ error: 'invalid_kind' });
     });
 
-    it('returns 403 when includeHidden=true and unauthorized/forbidden', async () => {
+    it('returns 401 when unauthenticated and 403 when forbidden for includeHidden=true', async () => {
       const r1 = await peopleGet({
         request: makeRequest('https://climamedix.org/api/people?includeHidden=true'),
         env: ENV,
       });
-      expect(r1.status).toBe(403);
+      expect(r1.status).toBe(401);
 
       mockGetCaller.mockResolvedValue({ id: 'u1' });
       mockHasNetworkPermission.mockResolvedValue(false);
@@ -1319,7 +1323,7 @@ describe('functions/api/people.js', () => {
         env: ENV,
       });
       expect(res.status).toBe(500);
-      expect(await res.json()).toEqual({ error: 'db_down' });
+      expect(await res.json()).toEqual({ error: 'server_error' });
     });
   });
 
@@ -1480,7 +1484,7 @@ describe('functions/api/people.js', () => {
         env: ENV,
       });
       expect(res.status).toBe(500);
-      expect(await res.json()).toEqual({ error: 'insert_err' });
+      expect(await res.json()).toEqual({ error: 'server_error' });
     });
   });
 
@@ -1691,7 +1695,7 @@ describe('functions/api/people.js', () => {
         env: ENV,
       });
       expect(res.status).toBe(500);
-      expect(await res.json()).toEqual({ error: 'del_fail' });
+      expect(await res.json()).toEqual({ error: 'server_error' });
     });
   });
 });

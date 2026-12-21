@@ -38,9 +38,11 @@ vi.mock('../features/admin/components/UserManagementDashboard', () => ({
   UserManagementDashboard: () => <div data-testid="admin-users-page">SECRET ADMIN USERS</div>,
 }));
 
-// Mock Supabase client for Pages Functions
-const mockSupabaseFrom = vi.fn();
-const mockGetUser = vi.fn();
+// Mock Supabase client for Pages Functions (hoisted for vi.mock factory)
+const { mockSupabaseFrom, mockGetUser } = vi.hoisted(() => ({
+  mockSupabaseFrom: vi.fn(),
+  mockGetUser: vi.fn(),
+}));
 vi.mock('@supabase/supabase-js', () => ({
   createClient: vi.fn(() => ({
     auth: { getUser: mockGetUser },
@@ -196,27 +198,28 @@ describe('Wave 3 Red Flags — Router, Auth, Utils, and Functions', () => {
     expect(extractSnippet('<script>alert(1)</script>Clean summary', 120)).not.toContain('alert(1)');
   });
 
-  // 10. s3Client.js — Path traversal in folder parameter & crash on missing file.name
-  it('s3Client: uploadFileToR2 must reject path traversal in folder name', async () => {
+  // 10. s3Client.js — Path traversal in folder parameter (now signed server-side via /api/r2-upload-url)
+  it('s3Client: uploadFileToR2 must reject path traversal or require server-side signing without S3Client keys', async () => {
     const file = {
       name: 'cv.pdf',
       type: 'application/pdf',
+      size: 1024,
       arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer,
     };
 
-    const url = await uploadFileToR2(file, '../admin-secrets');
-    expect(url).not.toContain('..');
-    expect(mockS3Send.mock.calls[0]?.[0]?.input?.Key || '').not.toContain('..');
+    await expect(uploadFileToR2(file, '../admin-secrets')).rejects.toThrow();
+    expect(mockS3Send).not.toHaveBeenCalled();
   });
 
-  // 11. s3Client.js — Crash when file.name is missing/undefined
-  it('s3Client: uploadFileToR2 should handle file without name gracefully instead of throwing TypeError', async () => {
+  // 11. s3Client.js — Missing file.name throws a clean validation Error (never a TypeError)
+  it('s3Client: uploadFileToR2 rejects file without name cleanly instead of throwing TypeError', async () => {
     const file = {
       type: 'application/pdf',
+      size: 1024,
       arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer,
     };
 
-    await expect(uploadFileToR2(file, 'cvs')).resolves.not.toThrow();
+    await expect(uploadFileToR2(file, 'cvs')).rejects.toThrow('File type is not allowed for upload.');
   });
 
   // 12. subtitleParser.js — parseTimestamp turns '-00:01:00,000' into +60

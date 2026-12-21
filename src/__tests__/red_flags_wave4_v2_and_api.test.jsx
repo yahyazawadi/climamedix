@@ -227,12 +227,12 @@ describe('Wave 4 Red Flags — V2 UI, Services & Pages Functions API', () => {
     mockFetchPeople.mockResolvedValue([
       { id: 'p-1', kind: 'team', name_ar: null, name_en: null, role_ar: '', role_en: '', is_visible: true },
     ]);
-    const { container } = render(
+    render(
       <PeopleManagerModal kind="team" lang="en" onClose={vi.fn()} onSaved={vi.fn()} />
     );
     await waitFor(() => expect(screen.getByText('Edit')).toBeInTheDocument());
     fireEvent.click(screen.getByText('Edit'));
-    fireEvent.submit(container.querySelector('form'));
+    fireEvent.submit(document.body.querySelector('form'));
     await waitFor(() => {
       expect(screen.getByText(/Name \(Arabic or English\) is required/i)).toBeInTheDocument();
     });
@@ -240,11 +240,11 @@ describe('Wave 4 Red Flags — V2 UI, Services & Pages Functions API', () => {
 
   it('2. [PeopleManagerModal.jsx:62,305] Null response from fetchPeople crashes rendering (items.length)', async () => {
     mockFetchPeople.mockResolvedValue(null);
-    const { container } = render(
+    render(
       <PeopleManagerModal kind="team" lang="en" onClose={vi.fn()} onSaved={vi.fn()} />
     );
     await waitFor(() => {
-      expect(container.textContent).toMatch(/No entries added yet|Error/i);
+      expect(document.body.textContent).toMatch(/No entries added yet|Error/i);
     });
   });
 
@@ -398,7 +398,7 @@ describe('Wave 4 Red Flags — V2 UI, Services & Pages Functions API', () => {
     mockSupabaseFrom.mockImplementation(
       makeSupabaseTableMock({
         courses: [],
-        publications: [{ id: 'a&admin=1', title_en: 'Paper A', authors: 'Dr. X', year: 2026 }],
+        publications_accessible: [{ id: 'a&admin=1', title_en: 'Paper A', authors: 'Dr. X', year: 2026 }],
         events: [],
       })
     );

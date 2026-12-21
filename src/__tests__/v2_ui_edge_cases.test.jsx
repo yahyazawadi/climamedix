@@ -432,12 +432,14 @@ describe('2. PeopleManagerModal edge cases', () => {
     expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Dr. ...').value).toBe('Dr. Sara Ahmed');
 
-    // Delete p-1 while editing it
+    // Delete p-1 while editing it (confirm dialog enabled)
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
     fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
 
     await waitFor(() => {
       expect(mockDeletePerson).toHaveBeenCalledWith('p-1');
     });
+    confirmSpy.mockRestore();
     expect(onSaved).toHaveBeenCalled();
 
     // Form should be reset to Add mode with empty fields

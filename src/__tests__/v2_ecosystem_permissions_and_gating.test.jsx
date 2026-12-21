@@ -346,12 +346,12 @@ describe('3. Header admin dropdown quick-access links', () => {
     }
   );
 
-  it('shows Manage Fellowships link when user holds manage:people', () => {
-    openProfileDropdown('ar', 'user', ['manage:people']);
+  it('shows Manage Fellowships link when user holds manage:fellowships', () => {
+    openProfileDropdown('ar', 'user', ['manage:fellowships']);
     expect(screen.getAllByText('إدارة الزمالات').length).toBeGreaterThanOrEqual(1);
     cleanup();
 
-    openProfileDropdown('en', 'user', ['manage:people']);
+    openProfileDropdown('en', 'user', ['manage:fellowships']);
     expect(screen.getAllByText('Manage Fellowships').length).toBeGreaterThanOrEqual(1);
   });
 });
@@ -486,7 +486,7 @@ describe('5. PeopleManagerModal photo upload', () => {
     const badFile = new File(['hello'], 'resume.pdf', { type: 'application/pdf' });
     dispatchFileChange(fileInput, badFile);
 
-    expect(await screen.findByText('Please select an image file only (JPG, PNG, WebP)')).toBeInTheDocument();
+    expect(await screen.findByText('Please select a JPG, PNG, WebP, GIF, or AVIF image (SVG is not allowed)')).toBeInTheDocument();
     expect(mockUploadFileToR2).not.toHaveBeenCalled();
   });
 

@@ -1,3 +1,5 @@
+import DOMPurify from 'dompurify';
+
 /**
  * Content Formatter Utility
  * Handles unescaping raw newline strings, converting Markdown syntax (headings,
@@ -29,11 +31,26 @@ function sanitizeUrl(rawUrl) {
 }
 
 function sanitizeHtml(html) {
-  return String(html ?? '')
-    .replace(/<(script|style|iframe|object|embed|svg|math)[\s\S]*?<\/\1>/gi, '')
-    .replace(/<(script|style|iframe|object|embed)[^>]*\/?>/gi, '')
-    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/(href|src)\s*=\s*["']?\s*(?:javascript|vbscript|data)\s*:[^"'\s>]*["']?/gi, '$1="#"');
+  const input = String(html ?? '');
+  if (typeof window !== 'undefined' && typeof DOMPurify?.sanitize === 'function') {
+    return DOMPurify.sanitize(input, {
+      ALLOWED_TAGS: [
+        'p', 'br', 'hr', 'div', 'span',
+        'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+        'strong', 'b', 'em', 'i', 'u', 's', 'mark', 'small', 'sub', 'sup', 'code', 'pre', 'blockquote',
+        'ul', 'ol', 'li',
+        'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
+        'a', 'img', 'figure', 'figcaption',
+      ],
+      ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'target', 'rel', 'class', 'dir', 'lang', 'colspan', 'rowspan'],
+      ALLOW_DATA_ATTR: false,
+      FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'form', 'input', 'button', 'textarea', 'select', 'meta', 'link', 'base'],
+      FORBID_ATTR: ['srcdoc', 'formaction', 'xlink:href', 'style'],
+      ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto):|\/(?!\/)|#)/i,
+    });
+  }
+  // Non-DOM fallback: escape everything rather than trusting regex HTML filtering
+  return escapeHtml(input);
 }
 
 export function formatArticleContent(raw) {

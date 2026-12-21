@@ -2,7 +2,25 @@ import { createElement } from 'preact';
 import { CustomVideoPlayer } from '../../learning-hub/components/player/CustomVideoPlayer';
 import { CustomAudioPlayer } from './CustomAudioPlayer';
 
-const BLOCKED_TAGS = new Set(['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'form', 'input', 'button', 'textarea', 'select', 'meta', 'link', 'base']);
+const ALLOWED_TAGS = new Set([
+  'p', 'br', 'hr', 'div', 'span',
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+  'strong', 'b', 'em', 'i', 'u', 's', 'mark', 'small', 'sub', 'sup', 'code', 'pre', 'blockquote',
+  'ul', 'ol', 'li',
+  'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
+  'a', 'img', 'figure', 'figcaption',
+]);
+
+const URL_ATTRS = new Set(['href', 'src', 'xlink:href', 'srcset', 'poster', 'action', 'formaction']);
+
+const ALLOWED_STYLE_PROPS = new Set([
+  'color', 'backgroundColor', 'textAlign', 'fontSize', 'fontWeight', 'fontStyle',
+  'textDecoration', 'lineHeight', 'letterSpacing',
+  'margin', 'marginTop', 'marginBottom', 'marginLeft', 'marginRight',
+  'padding', 'paddingTop', 'paddingBottom', 'paddingLeft', 'paddingRight',
+  'width', 'maxWidth', 'height', 'borderRadius', 'border',
+  'display', 'listStyleType',
+]);
 
 function isSafeUrl(rawUrl) {
   const s = String(rawUrl ?? '').trim();
@@ -20,23 +38,18 @@ function isSafeUrl(rawUrl) {
 export function RichTextRenderer({ html, lang = 'ar', userId, lessonId, courseId, onVideoCompleted }) {
   if (!html) return null;
 
-  // Parse the HTML string into a DOM tree
   const parser = new DOMParser();
   const doc = parser.parseFromString(html, 'text/html');
 
-  // Recursive function to convert DOM nodes to Preact VNodes
   const renderNode = (node, index) => {
-    // 1. Text Node
     if (node.nodeType === Node.TEXT_NODE) {
       return node.textContent;
     }
 
-    // 2. Element Node
     if (node.nodeType === Node.ELEMENT_NODE) {
       const tagName = node.tagName.toLowerCase();
-      if (BLOCKED_TAGS.has(tagName)) return null;
-      
-      // -- Intercept Media Tags --
+
+      // Intercept Media Tags
       if (tagName === 'video') {
         const src = node.getAttribute('src');
         if (!src || !isSafeUrl(src)) return null;
@@ -45,73 +58,71 @@ export function RichTextRenderer({ html, lang = 'ar', userId, lessonId, courseId
           id: tr.getAttribute('srclang') || tr.getAttribute('id') || `track-${idx}`,
           label: tr.getAttribute('label') || tr.getAttribute('srclang') || 'Subtitle',
           srclang: tr.getAttribute('srclang') || 'ar',
-          src: isSafeUrl(tr.getAttribute('src')) ? tr.getAttribute('src') : ''
+          src: isSafeUrl(tr.getAttribute('src')) ? tr.getAttribute('src') : '',
         }));
         return (
           <div key={index} style={{ margin: '20px 0' }}>
-            <CustomVideoPlayer 
-              videoUrl={src} 
-              lang={lang} 
-              userId={userId} 
-              lessonId={lessonId} 
-              courseId={courseId} 
-              tracks={embeddedTracks} 
+            <CustomVideoPlayer
+              videoUrl={src}
+              lang={lang}
+              userId={userId}
+              lessonId={lessonId}
+              courseId={courseId}
+              tracks={embeddedTracks}
               onVideoCompleted={onVideoCompleted}
             />
           </div>
         );
       }
-      
+
       if (tagName === 'audio') {
         const src = node.getAttribute('src');
         if (!src || !isSafeUrl(src)) return null;
         let title = 'Audio Track';
-        if (src) {
-           const parts = src.split('/');
-           title = parts[parts.length - 1] || 'Audio Track';
-           try { title = decodeURIComponent(title).replace(/\.[^/.]+$/, ""); } catch {}
-        }
+        const parts = src.split('/');
+        title = parts[parts.length - 1] || 'Audio Track';
+        try { title = decodeURIComponent(title).replace(/\.[^/.]+$/, ''); } catch {}
         return <div key={index} style={{ margin: '20px 0' }}><CustomAudioPlayer src={src} title={title} userId={userId} lessonId={lessonId} /></div>;
       }
 
-      // -- Standard HTML Tags --
+      if (!ALLOWED_TAGS.has(tagName)) return null;
+
       const props = { key: index };
-      
-      // Map attributes (strip event handlers and unsafe URLs)
-      for (let attr of node.attributes) {
+
+      for (const attr of node.attributes) {
         let name = attr.name.toLowerCase();
         if (name.startsWith('on')) continue;
         if (name === 'srcdoc' || name === 'formaction') continue;
-        if ((name === 'href' || name === 'src') && !isSafeUrl(attr.value)) continue;
+        if (URL_ATTRS.has(name) && !isSafeUrl(attr.value)) continue;
         if (name === 'class') name = 'className';
         if (name === 'for') name = 'htmlFor';
-        
+
         if (name === 'style') {
-          // Convert inline style string to React/Preact style object
           const styleObj = {};
-          attr.value.split(';').forEach(style => {
+          attr.value.split(';').forEach((style) => {
             if (!style.trim()) return;
             const splitIndex = style.indexOf(':');
             if (splitIndex > -1) {
               const key = style.substring(0, splitIndex).trim();
               const value = style.substring(splitIndex + 1).trim();
-              const camelKey = key.replace(/-([a-z])/g, g => g[1].toUpperCase());
-              styleObj[camelKey] = value;
+              const camelKey = key.replace(/-([a-z])/g, (g) => g[1].toUpperCase());
+              if (ALLOWED_STYLE_PROPS.has(camelKey) && !/url\s*\(|expression\s*\(/i.test(value)) {
+                styleObj[camelKey] = value;
+              }
             }
           });
-          props.style = styleObj;
+          if (Object.keys(styleObj).length > 0) {
+            props.style = styleObj;
+          }
           continue;
         }
         props[name] = attr.value;
       }
 
-      // Process children
       const children = Array.from(node.childNodes).map((child, i) => renderNode(child, `${index}-${i}`));
-      
-      // Use createElement to render the dynamic tag
       return createElement(tagName, props, children.length > 0 ? children : null);
     }
-    
+
     return null;
   };
 

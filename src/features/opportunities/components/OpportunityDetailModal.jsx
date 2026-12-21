@@ -63,7 +63,8 @@ export function OpportunityDetailModal({ opportunity, onClose, lang = 'ar', onNa
           return;
         }
       } catch (err) {
-        // Fallback to window.open
+        onClose();
+        return;
       }
 
       // 4. External third-party link: open in new tab

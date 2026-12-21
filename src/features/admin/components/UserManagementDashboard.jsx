@@ -213,33 +213,7 @@ export function UserManagementDashboard({ lang = 'ar', onNavigate }) {
       });
 
       if (rpcError) {
-        console.warn('RPC admin_update_user_access not found or failed, executing direct update fallback:', rpcError);
-        // Direct update fallback on profiles
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .update({ role: draftRole })
-          .eq('id', selectedUser.id);
-        
-        if (profileError) throw profileError;
-
-        // Sync custom permissions in user_permissions table
-        const { error: permDeleteError } = await supabase
-          .from('user_permissions')
-          .delete()
-          .eq('user_id', selectedUser.id);
-        if (permDeleteError) throw permDeleteError;
-
-        if (permissionIds.length > 0) {
-          const insertPayload = permissionIds.map(pId => ({
-            user_id: selectedUser.id,
-            permission_id: pId,
-            is_granted: true
-          }));
-          const { error: permInsertError } = await supabase
-            .from('user_permissions')
-            .insert(insertPayload);
-          if (permInsertError) throw permInsertError;
-        }
+        throw rpcError;
       }
 
       // Update local state

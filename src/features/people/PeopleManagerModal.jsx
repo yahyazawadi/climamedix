@@ -31,8 +31,9 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
   const handlePhotoUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setError(isAr ? 'الرجاء اختيار ملف صورة فقط (JPG, PNG, WebP)' : 'Please select an image file only (JPG, PNG, WebP)');
+    const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
+    if (!ALLOWED_IMAGE_TYPES.includes(String(file.type || '').toLowerCase())) {
+      setError(isAr ? 'الرجاء اختيار ملف صورة فقط (JPG, PNG, WebP, GIF, AVIF — SVG غير مسموح)' : 'Please select a JPG, PNG, WebP, GIF, or AVIF image (SVG is not allowed)');
       e.target.value = '';
       return;
     }

@@ -137,7 +137,14 @@ export function DynamicHomeSlider({ lang, onNavigate }) {
         onNavigate(targetView);
       }
     } else {
-      window.location.href = linkUrl;
+      try {
+        const parsed = new URL(linkUrl);
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+          window.location.href = parsed.href;
+        }
+      } catch {
+        // Ignore invalid or dangerous URL schemes
+      }
     }
   };
 

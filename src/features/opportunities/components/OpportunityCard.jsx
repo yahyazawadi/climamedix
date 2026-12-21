@@ -79,7 +79,7 @@ export function OpportunityCard({
           return;
         }
       } catch (err) {
-        // Fallback to window.open if parsing fails
+        return;
       }
 
       // 4. External link: open in new tab

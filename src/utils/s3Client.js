@@ -1,94 +1,126 @@
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-
-// Initialize the S3 client for Cloudflare R2
-export const r2Client = new S3Client({
-  region: 'auto',
-  endpoint: import.meta.env.VITE_R2_ENDPOINT,
-  credentials: {
-    accessKeyId: import.meta.env.VITE_R2_ACCESS_KEY_ID,
-    secretAccessKey: import.meta.env.VITE_R2_SECRET_ACCESS_KEY,
-  },
-});
+import { supabase } from './supabaseClient';
 
 export const R2_BUCKET_NAME = import.meta.env.VITE_R2_BUCKET_NAME;
 export const R2_PUBLIC_URL = import.meta.env.VITE_R2_PUBLIC_URL;
 
+const BLOCKED_EXTENSIONS = new Set([
+  'svg', 'svgz', 'html', 'htm', 'xhtml', 'js', 'mjs', 'cjs', 'php', 'asp', 'aspx', 'exe', 'sh', 'bat', 'xml',
+]);
+
+const ALLOWED_IMAGE_TYPES = new Set([
+  'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif',
+]);
+const ALLOWED_VIDEO_TYPES = new Set([
+  'video/mp4', 'video/webm', 'video/quicktime', 'video/ogg',
+]);
+const ALLOWED_AUDIO_TYPES = new Set([
+  'audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/wav', 'audio/webm', 'audio/aac',
+]);
+const ALLOWED_DOC_TYPES = new Set([
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/plain',
+  'text/vtt',
+]);
+
+const ALLOWED_TYPES = new Set([
+  ...ALLOWED_IMAGE_TYPES,
+  ...ALLOWED_VIDEO_TYPES,
+  ...ALLOWED_AUDIO_TYPES,
+  ...ALLOWED_DOC_TYPES,
+]);
+
+const MB = 1024 * 1024;
+
+function maxSizeForType(mime) {
+  if (ALLOWED_IMAGE_TYPES.has(mime)) return 10 * MB;
+  if (ALLOWED_VIDEO_TYPES.has(mime)) return 500 * MB;
+  if (ALLOWED_AUDIO_TYPES.has(mime)) return 100 * MB;
+  return 25 * MB;
+}
+
 /**
- * Uploads a file to Cloudflare R2 and returns the public URL.
+ * Uploads a file to Cloudflare R2 via a short-lived server-signed presigned PUT URL.
+ * No R2 access keys or secrets are ever bundled into the browser.
  * @param {File} file - The file to upload.
- * @param {string} folder - The folder to upload to (e.g., 'cvs').
- * @returns {Promise<string>} - The public URL of the uploaded file.
+ * @param {string} folder - The folder prefix (e.g., 'people', 'articles', 'videos').
+ * @param {((pct: number) => void)|null} onProgress - Optional upload progress callback (0-100).
+ * @returns {Promise<string|null>} - The public URL of the uploaded file.
  */
 export async function uploadFileToR2(file, folder = 'uploads', onProgress = null) {
   if (!file) return null;
 
-  const safeFolder = String(folder || 'uploads')
-    .replace(/\\/g, '/')
-    .split('/')
-    .filter((seg) => seg && seg !== '.' && seg !== '..')
-    .map((seg) => seg.replace(/[^a-zA-Z0-9_-]/g, ''))
-    .filter(Boolean)
-    .join('/') || 'uploads';
-
   const rawName = typeof file.name === 'string' ? file.name : '';
   const dotIdx = rawName.lastIndexOf('.');
   const rawExt = dotIdx >= 0 ? rawName.slice(dotIdx + 1) : '';
-  const safeExt = rawExt.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10) || 'bin';
-  const fileName = `${safeFolder}/${Date.now()}-${Math.random().toString(36).substring(7)}.${safeExt}`;
-
-  if (onProgress) {
-    const command = new PutObjectCommand({
-      Bucket: R2_BUCKET_NAME,
-      Key: fileName,
-      ContentType: file.type,
-    });
-    
-    try {
-      const signedUrl = await getSignedUrl(r2Client, command, { expiresIn: 3600 });
-      return new Promise((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open('PUT', signedUrl, true);
-        xhr.setRequestHeader('Content-Type', file.type);
-        
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) {
-            onProgress(Math.round((e.loaded / e.total) * 100));
-          }
-        };
-        
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) {
-            resolve(`${R2_PUBLIC_URL}/${fileName}`);
-          } else {
-            reject(new Error(`Upload failed: ${xhr.status} ${xhr.responseText}`));
-          }
-        };
-        
-        xhr.onerror = () => reject(new Error('Network error during upload'));
-        xhr.send(file);
-      });
-    } catch (error) {
-      console.error("Error signing or uploading to R2:", error);
-      throw new Error(`Failed to upload file to storage: ${error.message || error.toString()}`);
-    }
-  } else {
-    try {
-      const fileArrayBuffer = await file.arrayBuffer();
-      const fileUint8Array = new Uint8Array(fileArrayBuffer);
-
-      const command = new PutObjectCommand({
-        Bucket: R2_BUCKET_NAME,
-        Key: fileName,
-        Body: fileUint8Array,
-        ContentType: file.type,
-      });
-
-      await r2Client.send(command);
-      return `${R2_PUBLIC_URL}/${fileName}`;
-    } catch (error) {
-      console.error("Error uploading to R2:", error);
-      throw new Error(`Failed to upload file to storage: ${error.message || error.toString()}`);
-    }
+  const ext = rawExt.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10);
+  if (!ext || BLOCKED_EXTENSIONS.has(ext)) {
+    throw new Error('File type is not allowed for upload.');
   }
+
+  const contentType = String(file.type || '').trim().toLowerCase();
+  if (!ALLOWED_TYPES.has(contentType)) {
+    throw new Error('Unsupported file MIME type.');
+  }
+  if (!Number.isFinite(file.size) || file.size <= 0 || file.size > maxSizeForType(contentType)) {
+    throw new Error('File exceeds the maximum allowed size.');
+  }
+
+  const { data: sessionData } = await supabase.auth.getSession();
+  const token = sessionData?.session?.access_token;
+  if (!token) {
+    throw new Error('Authentication required to upload files.');
+  }
+
+  const signRes = await fetch('/api/r2-upload-url', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      folder,
+      fileName: rawName,
+      contentType,
+      fileSize: file.size,
+    }),
+  });
+
+  if (!signRes.ok) {
+    const errPayload = await signRes.json().catch(() => ({}));
+    throw new Error(errPayload.error || `Failed to authorize upload (${signRes.status})`);
+  }
+
+  const { uploadUrl, publicUrl } = await signRes.json();
+  if (!uploadUrl) {
+    throw new Error('Server did not return an upload URL.');
+  }
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', uploadUrl, true);
+    xhr.setRequestHeader('Content-Type', contentType);
+
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && typeof onProgress === 'function') {
+        onProgress(Math.round((e.loaded / e.total) * 100));
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(publicUrl);
+      } else {
+        reject(new Error(`Upload failed: ${xhr.status}`));
+      }
+    };
+
+    xhr.onerror = () => reject(new Error('Network error during upload'));
+    xhr.send(file);
+  });
 }

@@ -3,6 +3,15 @@ import { useAuth } from '../auth/hooks/useAuth';
 import { fetchEnrollments } from '../learning-hub/services/lmsService';
 import { fetchMyFellowshipEnrollments, fetchMyApplications } from '../fellowships/fellowshipsService';
 import { networkApi } from '../network/services/networkApi';
+import { PageBanner } from '../shared/components/PageBanner';
+
+const MEMBERSHIP_STATUS_LABELS = {
+  not_member: { ar: 'غير مشترك', en: 'Not a member' },
+  pending: { ar: 'قيد المراجعة', en: 'Pending review' },
+  approved: { ar: 'عضو نشط', en: 'Active member' },
+  rejected: { ar: 'غير مقبول', en: 'Not approved' },
+  suspended: { ar: 'موقوف', en: 'Suspended' },
+};
 
 export function MyDashboardPage({ lang = 'en', onNavigate }) {
   const isAr = lang === 'ar';
@@ -31,7 +40,8 @@ export function MyDashboardPage({ lang = 'en', onNavigate }) {
       setAcademyCount(Array.isArray(courses) ? courses.length : 0);
       setFellowshipAppsCount(Array.isArray(apps) ? apps.length : 0);
       setFellowshipEnrollmentsCount(Array.isArray(felEnrs) ? felEnrs.length : 0);
-      setCommunityStatus(membershipRes?.membership?.status || membershipRes?.status || 'not_member');
+      const membershipPayload = membershipRes?.data || membershipRes;
+      setCommunityStatus(membershipPayload?.membership?.status || membershipPayload?.status || 'not_member');
       if (errors.length > 0) {
         setLoadError(
           isAr
@@ -58,19 +68,24 @@ export function MyDashboardPage({ lang = 'en', onNavigate }) {
     );
   }
 
+  const communityStatusLabel = MEMBERSHIP_STATUS_LABELS[communityStatus]
+    ? (isAr ? MEMBERSHIP_STATUS_LABELS[communityStatus].ar : MEMBERSHIP_STATUS_LABELS[communityStatus].en)
+    : communityStatus;
+
   return (
-    <main dir={isAr ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: '#f7f8f7', paddingTop: '120px', paddingBottom: '64px' }}>
-      <div style={{ maxWidth: '1080px', margin: '0 auto', padding: '0 20px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: '28px', fontWeight: 800, color: '#0b2849' }}>
-            {isAr ? `مرحباً، ${userProfile?.full_name || user.email}` : `Welcome, ${userProfile?.full_name || user.email}`}
-          </h1>
-          <p style={{ margin: '6px 0 0', fontSize: '14.5px', color: '#475569' }}>
-            {isAr
-              ? 'حساب واحد يجمع 3 ركائز مستقلة إدارياً: الأكاديمية، الزمالات، والمجتمع.'
-              : 'One unified account across 3 administratively independent pillars: Academy, Fellowships, and Community.'}
-          </p>
-        </div>
+    <main dir={isAr ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: '#f7f8f7', paddingBottom: '64px' }}>
+      <PageBanner
+        eyebrow={isAr ? 'حساب واحد · 3 ركائز مستقلة' : 'One Account · 3 Independent Pillars'}
+        title={isAr ? `مرحباً، ${userProfile?.full_name || user.email}` : `Welcome, ${userProfile?.full_name || user.email}`}
+        subtitle={
+          isAr
+            ? 'حساب واحد يجمع 3 ركائز مستقلة إدارياً: الأكاديمية، الزمالات، والمجتمع.'
+            : 'One unified account across 3 administratively independent pillars: Academy, Fellowships, and Community.'
+        }
+        maxWidth="1080px"
+      />
+
+      <div style={{ maxWidth: '1080px', margin: '28px auto 0', padding: '0 20px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
 
         {loadError && (
           <div role="alert" style={{ padding: '10px 14px', borderRadius: '10px', background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: '13.5px' }}>
@@ -118,7 +133,7 @@ export function MyDashboardPage({ lang = 'en', onNavigate }) {
               <span style={badgeStyle}>{isAr ? 'الركيزة 3 · المجتمع' : 'Pillar 3 · Community'}</span>
               <h2 style={h2Style}>{isAr ? 'مجتمع كلايما ميدكس' : 'Professionals Network'}</h2>
               <p style={pStyle}>
-                {isAr ? `حالة العضوية: ${communityStatus}` : `Membership status: ${communityStatus}`}
+                {isAr ? `حالة العضوية: ${communityStatusLabel}` : `Membership status: ${communityStatusLabel}`}
               </p>
               <button type="button" onClick={() => onNavigate?.(communityStatus === 'approved' ? 'network-community' : 'network-membership')} style={priBtnStyle}>
                 {communityStatus === 'approved'

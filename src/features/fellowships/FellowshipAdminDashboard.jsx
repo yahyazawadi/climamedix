@@ -4,6 +4,7 @@ import { FellowshipProgramsSection } from './FellowshipProgramsSection';
 import { ApplicationFormBuilder } from './ApplicationFormBuilder';
 import { ApplicantReviewPanel } from './ApplicantReviewPanel';
 import { CourseReuseLinker } from './CourseReuseLinker';
+import { PageBanner } from '../shared/components/PageBanner';
 
 export function FellowshipAdminDashboard({ lang = 'en', onNavigate }) {
   const isAr = lang === 'ar';
@@ -37,29 +38,29 @@ export function FellowshipAdminDashboard({ lang = 'en', onNavigate }) {
   const activeCohort = allCohorts.find((c) => c.id === selectedCohortId) || null;
 
   return (
-    <main dir={isAr ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: '#f7f8f7', paddingTop: '110px', paddingBottom: '64px' }}>
-      <div style={{ maxWidth: '1140px', margin: '0 auto', padding: '0 20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '20px' }}>
-          <div>
-            <h1 style={{ margin: 0, fontSize: '28px', color: '#0b2849', fontWeight: 800 }}>
-              {isAr ? 'إدارة الزمالات والدفعات' : 'Fellowships Admin'}
-            </h1>
-            <p style={{ margin: '4px 0 0', fontSize: '14px', color: '#475569' }}>
-              {isAr
-                ? 'أنشئ البرامج والدفعات، خصّص نموذج التقديم، وراجع المتقدمين وصدّر CSV.'
-                : 'Manage programmes, cohorts, structured application forms, applicant reviews, and CSV exports.'}
-            </p>
-          </div>
-          {onNavigate && (
-            <button
-              type="button"
-              onClick={() => onNavigate('fellowships')}
-              style={{ padding: '9px 16px', borderRadius: '10px', border: '1px solid #167568', background: '#e1f0e8', color: '#164b40', fontWeight: 700, cursor: 'pointer' }}
-            >
-              {isAr ? 'عرض الصفحة العامة' : 'View Public Page'}
-            </button>
-          )}
-        </div>
+    <main dir={isAr ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: '#f7f8f7', paddingBottom: '64px' }}>
+      <PageBanner
+        eyebrow={isAr ? 'لوحة الإدارة · الزمالات' : 'Admin Portal · Fellowships'}
+        title={isAr ? 'إدارة الزمالات والدفعات' : 'Fellowships Admin'}
+        subtitle={
+          isAr
+            ? 'أنشئ البرامج والدفعات، خصّص نموذج التقديم، وراجع المتقدمين وصدّر CSV.'
+            : 'Manage programmes, cohorts, structured application forms, applicant reviews, and CSV exports.'
+        }
+        maxWidth="1140px"
+      >
+        {onNavigate && (
+          <button
+            type="button"
+            onClick={() => onNavigate('fellowships')}
+            style={{ padding: '9px 18px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.45)', background: 'rgba(255,255,255,0.16)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
+          >
+            {isAr ? 'عرض الصفحة العامة' : 'View Public Page'}
+          </button>
+        )}
+      </PageBanner>
+
+      <div style={{ maxWidth: '1140px', margin: '28px auto 0', padding: '0 20px' }}>
 
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '18px' }}>
           {[

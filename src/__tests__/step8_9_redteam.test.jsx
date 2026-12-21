@@ -716,7 +716,7 @@ describe('Red-Team: MyDashboardPage.jsx', () => {
     render(<MyDashboardPage lang="en" onNavigate={onNavigate} />);
     expect(await screen.findByText(/Enrolled courses: 0/i)).toBeInTheDocument();
     expect(screen.getByText(/Applications: 2 · Active fellowships: 0/i)).toBeInTheDocument();
-    expect(screen.getByText(/Membership status: not_member/i)).toBeInTheDocument();
+    expect(screen.getByText(/Membership status: Not a member/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Apply for Community' }));
     expect(onNavigate).toHaveBeenCalledWith('network-membership');

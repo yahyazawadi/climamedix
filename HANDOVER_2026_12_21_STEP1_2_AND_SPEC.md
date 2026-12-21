@@ -219,6 +219,69 @@
 
 > **Commits:** `ebb5ded` (wired missing paths across Header dropdown, mobile drawer, Footer, `/fellowships` hero; fixed `Manage Fellowships` → `/admin/fellowships`; removed dead `#debug` link) and `9a6abd0` (promoted `Fellowships` & `My Dashboard` to top-level desktop header + top-level mobile drawer links).
 
+### Site Navigation Tree (Visual Map)
+
+```text
+climamedix.org/ (Home)
+|
+├── [Top Bar — Everyone]
+│   ├── / (Home)
+│   ├── /courses (Learning Hub / Academy)
+│   │   └── /verify/<CERT-ID> (Public certificate verification)
+│   ├── /news (News & Blog)
+│   │   ├── /article?id=<ID> (Article Reader)
+│   │   └── /write-article (Article Editor — write:articles | manage:any_article)
+│   ├── /fellows (Fellows & Alumni)
+│   │   └── [CTA button] ──> /fellowships
+│   ├── /fellowships (Fellowship Programmes & Apply)
+│   │   ├── [Signed-in button] ──> /fellowship/dashboard
+│   │   └── [Manager button]   ──> /admin/fellowships
+│   ├── /network (Our Community / Professionals Network)
+│   │   ├── /network/membership
+│   │   ├── /network/community
+│   │   └── /network/focus-areas/<slug>
+│   └── /about (About Us)
+|
+├── [Top Bar — Signed-in Users]
+│   └── /my-dashboard (3-Pillar Hub)
+│       ├── Pillar 1: Academy     ──> /courses
+│       ├── Pillar 2: Fellowships ──> /fellowships  |  /fellowship/dashboard
+│       └── Pillar 3: Community   ──> /network
+|
+├── [Mobile Drawer — Top-Level Links]
+│   ├── / (Home)
+│   ├── /my-dashboard (signed in)
+│   ├── /fellowship/dashboard (signed in)
+│   ├── /about
+│   ├── /courses (Learning Hub)
+│   ├── /opportunities
+│   ├── /news
+│   ├── /network (Our Community)
+│   ├── /fellowships
+│   └── /fellows
+|
+├── [Account Dropdown — Profile & Admin Tools]
+│   ├── /my-dashboard (top button)
+│   ├── /fellowship/dashboard
+│   ├── /profile (My Profile)
+│   ├── /admin/users        (manage:system | approve:users)
+│   ├── /admin/courses      (manage:any_course | manage:courses | write:courses)
+│   ├── /admin/network      (manage:network)
+│   ├── /research           (write:research | manage:any_publication)
+│   │   └── /research-upload
+│   ├── /news               (write:articles | manage:any_article)
+│   │   └── /write-article
+│   ├── /admin/fellowships  (manage:fellowships | manage:disciplines)
+│   ├── /admin/slider       (manage:slider)
+│   ├── /admin/stats        (view:user_stats — superadmin)
+│   └── /admin/certificates (issue:certs | manage:system)
+|
+└── [Footer]
+    ├── Quick Links: /courses · /fellowships · /research · /news · /opportunities · /events · /assets · /write-article
+    ├── My Account (signed in): /my-dashboard · /fellowship/dashboard · /profile · /courses · /join
+    └── My Account (guest): /auth · /join · /courses
+```
+
 ### New / Core V2 Pages — How Users Reach Them
 
 | Page | Live URL | Access | Desktop Top Bar | Account Dropdown (`حسابي / My Account`) | Mobile Drawer | Footer | In-Page Entry |

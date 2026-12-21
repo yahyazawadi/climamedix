@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'preact/hooks';
 import { useAuth } from '../auth/hooks/useAuth';
 import { fetchMyFellowshipEnrollments, selectFellowshipTrack } from './fellowshipsService';
+import { PageBanner } from '../shared/components/PageBanner';
 
 const TRACK_LABELS = {
   research: { ar: 'مسار البحث العلمي', en: 'Scientific Research Track' },
@@ -49,11 +50,18 @@ export function FellowDashboardPage({ lang = 'en', onNavigate }) {
   };
 
   return (
-    <main dir={isAr ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: '#f7f8f7', paddingTop: '115px', paddingBottom: '64px' }}>
-      <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '0 20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <h1 style={{ margin: 0, fontSize: '28px', color: '#0b2849', fontWeight: 800 }}>
-          {isAr ? 'لوحة الزميل' : 'Fellow Dashboard'}
-        </h1>
+    <main dir={isAr ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: '#f7f8f7', paddingBottom: '64px' }}>
+      <PageBanner
+        eyebrow={isAr ? 'الركيزة الثانية · مسار التدريب' : 'Pillar 2 · Training Track'}
+        title={isAr ? 'لوحة الزميل' : 'Fellow Dashboard'}
+        subtitle={
+          isAr
+            ? 'تابع زمالاتك النشطة، واختر مسارك التخصصي، واطّلع على المساقات المطلوبة والإعفاءات.'
+            : 'Track your active fellowships, select your specialization track, and view required courses and waivers.'
+        }
+      />
+
+      <div style={{ maxWidth: '1000px', margin: '28px auto 0', padding: '0 20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
 
         <div style={{ padding: '12px 16px', borderRadius: '12px', background: '#e1f0e8', color: '#164b40', fontSize: '13.5px', lineHeight: 1.6 }}>
           {isAr

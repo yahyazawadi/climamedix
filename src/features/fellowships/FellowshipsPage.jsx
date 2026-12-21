@@ -2,6 +2,7 @@ import { useState, useEffect } from 'preact/hooks';
 import { useAuth } from '../auth/hooks/useAuth';
 import { fetchFellowships, fetchMyApplications } from './fellowshipsService';
 import { ApplicationFormModal } from './ApplicationFormModal';
+import { PageBanner } from '../shared/components/PageBanner';
 
 const STATUS_STYLE = {
   draft: { bg: '#f1f5f9', color: '#475569', ar: 'مسودة', en: 'Draft' },
@@ -58,45 +59,35 @@ export function FellowshipsPage({ lang = 'en', onNavigate }) {
 
   return (
     <main dir={isAr ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: '#f7f8f7', paddingBottom: '72px' }}>
-      <div style={{
-        background: 'linear-gradient(90deg, #167568 0%, #164b40 100%)',
-        padding: '150px 20px 56px 20px',
-        color: '#fff',
-        textAlign: 'center',
-      }}>
-        <div style={{ maxWidth: '960px', margin: '0 auto' }}>
-          <h1 style={{ margin: '0 0 12px', fontSize: 'clamp(28px, 4vw, 40px)', fontWeight: 800 }}>
-            {isAr ? 'برامج الزمالة والدفعات' : 'Fellowship Programmes & Cohorts'}
-          </h1>
-          <p style={{ margin: '0 auto', maxWidth: '720px', fontSize: '16px', lineHeight: 1.7, color: 'rgba(255,255,255,0.9)' }}>
-            {isAr
-              ? 'برامج زمالة متعددة التخصصات تجمع بين المساقات التأسيسية ومساري البحث العلمي والتثقيف الصحي.'
-              : 'Multidisciplinary fellowships combining foundational learning with Research and Health Education tracks.'}
-          </p>
-          {onNavigate && (user || canManage) && (
-            <div style={{ marginTop: '18px', display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
-              {user && (
-                <button
-                  type="button"
-                  onClick={() => onNavigate('fellow-dashboard')}
-                  style={{ padding: '10px 20px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.45)', background: 'rgba(255,255,255,0.18)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
-                >
-                  {isAr ? 'لوحة الزميل' : 'Fellow Dashboard'}
-                </button>
-              )}
-              {canManage && (
-                <button
-                  type="button"
-                  onClick={() => onNavigate('admin-fellowships')}
-                  style={{ padding: '10px 20px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.12)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
-                >
-                  {isAr ? 'إدارة الزمالات' : 'Manage Fellowships'}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
+      <PageBanner
+        eyebrow={isAr ? 'الركيزة الثانية · الزمالات' : 'Pillar 2 · Fellowships'}
+        title={isAr ? 'برامج الزمالة والدفعات' : 'Fellowship Programmes & Cohorts'}
+        subtitle={
+          isAr
+            ? 'برامج زمالة متعددة التخصصات تجمع بين المساقات التأسيسية ومساري البحث العلمي والتثقيف الصحي.'
+            : 'Multidisciplinary fellowships combining foundational learning with Research and Health Education tracks.'
+        }
+        maxWidth="960px"
+      >
+        {onNavigate && user && (
+          <button
+            type="button"
+            onClick={() => onNavigate('fellow-dashboard')}
+            style={{ padding: '10px 20px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.45)', background: 'rgba(255,255,255,0.18)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
+          >
+            {isAr ? 'لوحة الزميل' : 'Fellow Dashboard'}
+          </button>
+        )}
+        {onNavigate && canManage && (
+          <button
+            type="button"
+            onClick={() => onNavigate('admin-fellowships')}
+            style={{ padding: '10px 20px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.12)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
+          >
+            {isAr ? 'إدارة الزمالات' : 'Manage Fellowships'}
+          </button>
+        )}
+      </PageBanner>
 
       <div style={{ maxWidth: '1060px', margin: '28px auto 0', padding: '0 20px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
         <div style={{ padding: '12px 16px', borderRadius: '12px', background: '#e1f0e8', border: '1px solid rgba(22,117,104,0.25)', color: '#164b40', fontSize: '13.5px', lineHeight: 1.6 }}>

@@ -1,7 +1,7 @@
 // /api/fellowships
 //   GET    ?includeDrafts=true
 //   POST   { action: 'create_fellowship' | 'create_cohort' | 'link_course' | 'create_discipline', ... }
-//   PATCH  { action: 'update_fellowship' | 'update_cohort', id, ... }
+//   PATCH  { action: 'update_fellowship' | 'update_cohort' | 'update_discipline', id, ... }
 //   DELETE ?type=course_requirement&id=<uuid>
 import {
   json, adminClient, getCaller, hasNetworkPermission, readJson,
@@ -272,12 +272,57 @@ export async function onRequestPost({ request, env }) {
 
 export async function onRequestPatch({ request, env }) {
   try {
-    const auth = await authorize(request, env, 'manage:fellowships');
-    if (auth.response) return auth.response;
-    const { sb } = auth;
+    const user = await getCaller(request, env);
+    if (!user) return json({ error: 'unauthorized' }, 401);
+    const sb = adminClient(env);
 
     const body = await readJson(request);
     if (!body || !body.id) return json({ error: 'id_required' }, 400);
+
+    if (body.action === 'update_discipline') {
+      if (!(await hasNetworkPermission(sb, user.id, 'manage:disciplines'))) {
+        return json({ error: 'forbidden' }, 403);
+      }
+      const updates = {};
+      if (body.name_ar !== undefined) {
+        const name_ar = cleanText(body.name_ar, 120);
+        if (!name_ar) return json({ error: 'discipline_fields_required' }, 400);
+        updates.name_ar = name_ar;
+      }
+      if (body.name_en !== undefined) {
+        const name_en = cleanText(body.name_en, 120);
+        if (!name_en) return json({ error: 'discipline_fields_required' }, 400);
+        updates.name_en = name_en;
+      }
+      if (body.slug !== undefined) {
+        const slug = slugify(body.slug);
+        if (!slug) return json({ error: 'invalid_slug' }, 400);
+        updates.slug = slug;
+      }
+      if (body.is_active !== undefined) updates.is_active = Boolean(body.is_active);
+      if (body.sort_order !== undefined && Number.isFinite(Number(body.sort_order))) {
+        updates.sort_order = Number(body.sort_order);
+      }
+      if (Object.keys(updates).length === 0) {
+        return json({ error: 'no_updates_provided' }, 400);
+      }
+      const { data, error } = await sb
+        .from('disciplines')
+        .update(updates)
+        .eq('id', body.id)
+        .select()
+        .single();
+      if (error) {
+        if (error.code === 'PGRST116') return json({ error: 'not_found' }, 404);
+        if (error.code === '23505') return json({ error: 'duplicate_slug' }, 409);
+        throw error;
+      }
+      return json({ discipline: data });
+    }
+
+    if (!(await hasNetworkPermission(sb, user.id, 'manage:fellowships'))) {
+      return json({ error: 'forbidden' }, 403);
+    }
 
     if (body.action === 'update_fellowship') {
       const updates = {};

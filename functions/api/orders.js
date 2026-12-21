@@ -157,10 +157,12 @@ export async function onRequestPatch({ request, env }) {
         );
       if (enrErr) {
         // Compensating rollback so order is never stranded as approved without enrollment
-        await sb
+        const { error: rbErr } = await sb
           .from('course_orders')
-          .update({ status: 'pending', reviewed_by: null, reviewed_at: null })
-          .eq('id', id);
+          .update({ status: 'pending', reviewed_by: null, reviewed_at: null, review_note: '' })
+          .eq('id', id)
+          .eq('status', 'approved');
+        if (rbErr) console.error('orders PATCH rollback error:', rbErr);
         throw enrErr;
       }
     }

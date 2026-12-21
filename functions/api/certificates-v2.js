@@ -75,8 +75,8 @@ export async function onRequestPost({ request, env }) {
         cohort_id: cohortId,
         recipient_name_ar: recipientAr,
         recipient_name_en: recipientEn,
-        title_ar: cleanText(body.title_ar, 300),
-        title_en: cleanText(body.title_en, 300),
+        title_ar: typeof body.title_ar === 'string' ? cleanText(body.title_ar, 300) : '',
+        title_en: typeof body.title_en === 'string' ? cleanText(body.title_en, 300) : '',
         issued_by: user.id,
         status: 'valid',
       })

@@ -214,6 +214,7 @@ export async function onRequestPatch({ request, env }) {
         .from('fellowship_enrollments')
         .update({ track, track_selected_at: new Date().toISOString() })
         .eq('id', id)
+        .eq('status', enr.status)
         .select()
         .single();
       if (updErr) throw updErr;

@@ -582,10 +582,10 @@ describe('Suite 33: Header & Navigation Matrix Test Suite', () => {
       );
 
       fireEvent.click(screen.getByText('حسابي'));
-      const debugLink = document.querySelector('.premium-profile-dropdown a[href="#debug"]');
-      expect(debugLink).toBeInTheDocument();
-      fireEvent.click(debugLink);
-      expect(onNavigate).toHaveBeenCalledWith('debug');
+      const dashboardLink = document.querySelector('.premium-profile-dropdown a[href="/my-dashboard"]');
+      expect(dashboardLink).toBeInTheDocument();
+      fireEvent.click(dashboardLink);
+      expect(onNavigate).toHaveBeenCalledWith('my-dashboard');
     });
 
     it('renders Statistics link for users with view:user_stats', () => {
@@ -832,8 +832,9 @@ describe('Suite 33: Header & Navigation Matrix Test Suite', () => {
       fireEvent.click(hamburgerBtn);
 
       const drawer = document.querySelector('.mobile-drawer');
+      expect(drawer.querySelector('a[href="/my-dashboard"]')).toBeInTheDocument();
+      expect(drawer.querySelector('a[href="/fellowship/dashboard"]')).toBeInTheDocument();
       expect(drawer.querySelector('a[href="#profile"]')).toBeInTheDocument();
-      expect(drawer.querySelector('a[href="#debug"]')).toBeInTheDocument();
       expect(drawer.querySelector('a[href="#admin-users"]')).toBeInTheDocument();
       expect(drawer.querySelector('a[href="#admin-stats"]')).toBeInTheDocument();
       expect(drawer.querySelector('a[href="#admin-certificates"]')).toBeInTheDocument();
@@ -918,8 +919,12 @@ describe('Suite 33: Header & Navigation Matrix Test Suite', () => {
       expect(onNavigate).toHaveBeenCalledWith('profile');
 
       openDrawer();
-      fireEvent.click(document.querySelector('.mobile-drawer a[href="#debug"]'));
-      expect(onNavigate).toHaveBeenCalledWith('debug');
+      fireEvent.click(document.querySelector('.mobile-drawer a[href="/my-dashboard"]'));
+      expect(onNavigate).toHaveBeenCalledWith('my-dashboard');
+
+      openDrawer();
+      fireEvent.click(document.querySelector('.mobile-drawer a[href="/fellowship/dashboard"]'));
+      expect(onNavigate).toHaveBeenCalledWith('fellow-dashboard');
 
       openDrawer();
       fireEvent.click(document.querySelector('.mobile-drawer a[href="#admin-users"]'));

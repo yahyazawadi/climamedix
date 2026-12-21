@@ -465,6 +465,74 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
                     {/* Action Buttons */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                       <a 
+                        href="/my-dashboard"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate('my-dashboard');
+                          setShowProfileDropdown(false);
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          padding: '10px 12px',
+                          borderRadius: '8px',
+                          color: '#ffffff',
+                          textDecoration: 'none',
+                          fontSize: '14px',
+                          fontWeight: 'bold',
+                          background: 'rgba(21, 180, 122, 0.18)',
+                          border: '1px solid rgba(21, 180, 122, 0.45)',
+                          transition: 'all 0.2s',
+                          marginBottom: '4px'
+                        }}
+                        onMouseEnter={(e) => {
+                          e.target.style.background = 'rgba(21, 180, 122, 0.3)';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.target.style.background = 'rgba(21, 180, 122, 0.18)';
+                        }}
+                      >
+                        {lang === 'ar' ? 'لوحة حسابي' : 'My Dashboard'}
+                      </a>
+
+                      <a 
+                        href="/fellowship/dashboard"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate('fellow-dashboard');
+                          setShowProfileDropdown(false);
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          padding: '10px 12px',
+                          borderRadius: '8px',
+                          color: '#E1EFFA',
+                          textDecoration: 'none',
+                          fontSize: '14px',
+                          fontWeight: 'bold',
+                          background: 'rgba(225, 239, 250, 0.05)',
+                          border: '1px solid rgba(225, 239, 250, 0.1)',
+                          transition: 'all 0.2s',
+                          marginBottom: '4px'
+                        }}
+                        onMouseEnter={(e) => {
+                          e.target.style.background = 'rgba(20, 184, 166, 0.15)';
+                          e.target.style.color = '#2dd4bf';
+                          e.target.style.borderColor = 'rgba(20, 184, 166, 0.3)';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.target.style.background = 'rgba(225, 239, 250, 0.05)';
+                          e.target.style.color = '#E1EFFA';
+                          e.target.style.borderColor = 'rgba(225, 239, 250, 0.1)';
+                        }}
+                      >
+                        {lang === 'ar' ? 'لوحة الزميل' : 'Fellow Dashboard'}
+                      </a>
+
+                      <a 
                         href="#profile"
                         onClick={(e) => {
                           e.preventDefault();
@@ -499,43 +567,6 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
                       >
                         {lang === 'ar' ? 'الملف الشخصي' : 'My Profile'}
                       </a>
-
-                      {hasPermission('manage:system') && (
-                        <a 
-                          href="#debug"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            onNavigate('debug');
-                            setShowProfileDropdown(false);
-                          }}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: '10px 12px',
-                            borderRadius: '8px',
-                            color: '#E1EFFA',
-                            textDecoration: 'none',
-                            fontSize: '14px',
-                            fontWeight: 'bold',
-                            background: 'rgba(225, 239, 250, 0.05)',
-                            border: '1px solid rgba(225, 239, 250, 0.1)',
-                            transition: 'all 0.2s'
-                          }}
-                          onMouseEnter={(e) => {
-                            e.target.style.background = 'rgba(21, 180, 122, 0.15)';
-                            e.target.style.color = '#15b47a';
-                            e.target.style.borderColor = 'rgba(21, 180, 122, 0.3)';
-                          }}
-                          onMouseLeave={(e) => {
-                            e.target.style.background = 'rgba(225, 239, 250, 0.05)';
-                            e.target.style.color = '#E1EFFA';
-                            e.target.style.borderColor = 'rgba(225, 239, 250, 0.1)';
-                          }}
-                        >
-                          {lang === 'ar' ? 'لوحة التحكم' : 'Control Panel'}
-                        </a>
-                      )}
 
                       {(hasPermission('manage:system') || hasPermission('approve:users')) && (
                         <a 
@@ -717,12 +748,12 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
                         </a>
                       )}
 
-                      {hasPermission('manage:fellowships') && (
+                      {(hasPermission('manage:fellowships') || hasPermission('manage:disciplines')) && (
                         <a
-                          href="/fellows"
+                          href="/admin/fellowships"
                           onClick={(e) => {
                             e.preventDefault();
-                            onNavigate('fellows');
+                            onNavigate('admin-fellowships');
                             setShowProfileDropdown(false);
                           }}
                           style={{
@@ -1121,6 +1152,43 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
                 borderTop: '1px solid rgba(225, 239, 250, 0.08)'
               }}>
                 <a 
+                  href="/my-dashboard" 
+                  onClick={(e) => { e.preventDefault(); onNavigate('my-dashboard'); setDrawerOpen(false); }} 
+                  style={{ 
+                    color: '#15b47a', 
+                    textDecoration: 'none', 
+                    fontSize: '12px', 
+                    fontWeight: 'bold',
+                    padding: '5px 10px',
+                    borderRadius: '6px',
+                    background: 'rgba(21, 180, 122, 0.2)',
+                    border: '1px solid rgba(21, 180, 122, 0.35)',
+                    display: 'inline-flex',
+                    alignItems: 'center'
+                  }}
+                >
+                  {lang === 'ar' ? 'لوحة حسابي' : 'My Dashboard'}
+                </a>
+
+                <a 
+                  href="/fellowship/dashboard" 
+                  onClick={(e) => { e.preventDefault(); onNavigate('fellow-dashboard'); setDrawerOpen(false); }} 
+                  style={{ 
+                    color: '#2dd4bf', 
+                    textDecoration: 'none', 
+                    fontSize: '12px', 
+                    fontWeight: 'bold',
+                    padding: '5px 10px',
+                    borderRadius: '6px',
+                    background: 'rgba(20, 184, 166, 0.12)',
+                    display: 'inline-flex',
+                    alignItems: 'center'
+                  }}
+                >
+                  {lang === 'ar' ? 'لوحة الزميل' : 'Fellow Dashboard'}
+                </a>
+
+                <a 
                   href="#profile" 
                   onClick={(e) => { e.preventDefault(); onNavigate('profile'); setDrawerOpen(false); }} 
                   style={{ 
@@ -1137,26 +1205,6 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
                 >
                   {lang === 'ar' ? 'ملفي' : 'Profile'}
                 </a>
-
-                {hasPermission('manage:system') && (
-                  <a 
-                    href="#debug" 
-                    onClick={(e) => { e.preventDefault(); onNavigate('debug'); setDrawerOpen(false); }} 
-                    style={{ 
-                      color: '#15b47a', 
-                      textDecoration: 'none', 
-                      fontSize: '12px', 
-                      fontWeight: 'bold',
-                      padding: '5px 10px',
-                      borderRadius: '6px',
-                      background: 'rgba(21, 180, 122, 0.12)',
-                      display: 'inline-flex',
-                      alignItems: 'center'
-                    }}
-                  >
-                    {lang === 'ar' ? 'التحكم' : 'Control'}
-                  </a>
-                )}
 
                 {(hasPermission('manage:system') || hasPermission('approve:users')) && (
                   <a 
@@ -1298,10 +1346,10 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
                   </a>
                 )}
 
-                {hasPermission('manage:fellowships') && (
+                {(hasPermission('manage:fellowships') || hasPermission('manage:disciplines')) && (
                   <a
-                    href="/fellows"
-                    onClick={(e) => { e.preventDefault(); onNavigate('fellows'); setDrawerOpen(false); }}
+                    href="/admin/fellowships"
+                    onClick={(e) => { e.preventDefault(); onNavigate('admin-fellowships'); setDrawerOpen(false); }}
                     style={{
                       color: '#2dd4bf',
                       textDecoration: 'none',
@@ -1328,6 +1376,7 @@ export function Header({ activeSection, currentView, onNavigate, user, userProfi
           <a href="#opportunities" onClick={(e) => { e.preventDefault(); onNavigate('opportunities'); setDrawerOpen(false); }} class="drawer-link">{t.opportunities}</a>
           <a href="#news" onClick={(e) => { e.preventDefault(); onNavigate('news'); setDrawerOpen(false); }} class="drawer-link">{t.newsBlog}</a>
           <a href="/community" onClick={(e) => { e.preventDefault(); onNavigate('network'); setDrawerOpen(false); }} class="drawer-link">{lang === 'ar' ? 'مجتمعنا' : 'Our Community'}</a>
+          <a href="/fellowships" onClick={(e) => { e.preventDefault(); onNavigate('fellowships'); setDrawerOpen(false); }} class="drawer-link">{lang === 'ar' ? 'برامج الزمالة' : 'Fellowships'}</a>
           <a href="/fellows" onClick={(e) => { e.preventDefault(); onNavigate('fellows'); setDrawerOpen(false); }} class="drawer-link">{lang === 'ar' ? 'الزملاء والخريجون' : 'Fellows & Alumni'}</a>
         </nav>
       </div>

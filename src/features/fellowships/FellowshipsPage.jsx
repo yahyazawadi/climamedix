@@ -73,14 +73,27 @@ export function FellowshipsPage({ lang = 'en', onNavigate }) {
               ? 'برامج زمالة متعددة التخصصات تجمع بين المساقات التأسيسية ومساري البحث العلمي والتثقيف الصحي.'
               : 'Multidisciplinary fellowships combining foundational learning with Research and Health Education tracks.'}
           </p>
-          {canManage && onNavigate && (
-            <button
-              type="button"
-              onClick={() => onNavigate('admin-fellowships')}
-              style={{ marginTop: '18px', padding: '10px 20px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.14)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
-            >
-              {isAr ? 'إدارة الزمالات' : 'Manage Fellowships'}
-            </button>
+          {onNavigate && (user || canManage) && (
+            <div style={{ marginTop: '18px', display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
+              {user && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('fellow-dashboard')}
+                  style={{ padding: '10px 20px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.45)', background: 'rgba(255,255,255,0.18)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  {isAr ? 'لوحة الزميل' : 'Fellow Dashboard'}
+                </button>
+              )}
+              {canManage && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('admin-fellowships')}
+                  style={{ padding: '10px 20px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.12)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  {isAr ? 'إدارة الزمالات' : 'Manage Fellowships'}
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>

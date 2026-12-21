@@ -45,6 +45,7 @@ export function Footer({ onJoinClick, onNavigate, onPolicyClick, lang, currentVi
               <h4>{t.quickLinks}</h4>
               <ul>
                 <li><a href="/courses" onClick={(e) => { e.preventDefault(); onNavigate('courses'); }}>{lang === 'ar' ? 'المركز التعليمي' : 'Learning Hub'}</a></li>
+                <li><a href="/fellowships" onClick={(e) => { e.preventDefault(); onNavigate('fellowships'); }}>{lang === 'ar' ? 'برامج الزمالة' : 'Fellowships'}</a></li>
                 <li><a href="/research" onClick={(e) => { e.preventDefault(); onNavigate('research'); }}>{t.latestResearch}</a></li>
                 <li><a href="/news" onClick={(e) => { e.preventDefault(); onNavigate('news'); }}>{lang === 'ar' ? 'الأخبار والمدونة' : 'News & Blog'}</a></li>
                 <li><a href="/opportunities" onClick={(e) => { e.preventDefault(); onNavigate('opportunities'); }}>{lang === 'ar' ? 'الفرص والمنح' : 'Opportunities'}</a></li>
@@ -60,6 +61,8 @@ export function Footer({ onJoinClick, onNavigate, onPolicyClick, lang, currentVi
               <ul>
                 {user ? (
                   <>
+                    <li><a href="/my-dashboard" onClick={(e) => { e.preventDefault(); onNavigate('my-dashboard'); }}>{lang === 'ar' ? 'لوحة حسابي' : 'My Dashboard'}</a></li>
+                    <li><a href="/fellowship/dashboard" onClick={(e) => { e.preventDefault(); onNavigate('fellow-dashboard'); }}>{lang === 'ar' ? 'لوحة الزميل' : 'Fellow Dashboard'}</a></li>
                     <li><a href="/profile" onClick={(e) => { e.preventDefault(); onNavigate('profile'); }}>{lang === 'ar' ? 'الملف الشخصي' : 'My Profile'}</a></li>
                     <li><a href="/courses" onClick={(e) => { e.preventDefault(); onNavigate('courses'); }}>{lang === 'ar' ? 'دوراتي التعليمية' : 'My Courses'}</a></li>
                     <li><a href="/join" onClick={(e) => { e.preventDefault(); onNavigate('join'); }}>{lang === 'ar' ? 'بيانات العضوية' : 'Membership Status'}</a></li>

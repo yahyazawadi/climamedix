@@ -241,7 +241,7 @@ export async function onRequestPatch({ request, env }) {
       if (exErr) throw exErr;
       if (!existing) return json({ error: 'not_found' }, 404);
       if (existing.user_id !== user.id) return json({ error: 'forbidden' }, 403);
-      if (existing.status === 'rejected' || existing.status === 'withdrawn') {
+      if (existing.status === 'rejected' || existing.status === 'withdrawn' || existing.status === 'accepted') {
         return json({ error: 'cannot_withdraw' }, 409);
       }
 
@@ -249,9 +249,11 @@ export async function onRequestPatch({ request, env }) {
         .from('fellowship_applications')
         .update({ status: 'withdrawn' })
         .eq('id', id)
+        .eq('status', existing.status)
         .select()
-        .single();
+        .maybeSingle();
       if (updErr) throw updErr;
+      if (!updated) return json({ error: 'status_changed_retry' }, 409);
       return json({ application: updated });
     }
 
@@ -285,13 +287,15 @@ export async function onRequestPatch({ request, env }) {
         .from('fellowship_applications')
         .update(updates)
         .eq('id', id)
+        .in('status', ['submitted', 'under_review', 'waitlisted', 'accepted', 'rejected'])
         .select()
-        .single();
+        .maybeSingle();
       if (updErr) {
         const mapped = mapDbError(updErr);
         if (mapped) return mapped;
         throw updErr;
       }
+      if (!updated) return json({ error: 'not_found_or_invalid_status' }, 409);
       return json({ application: updated });
     }
 
@@ -315,6 +319,7 @@ export async function onRequestPatch({ request, env }) {
           reviewed_at: nowIso,
         })
         .in('id', validIds)
+        .in('status', ['submitted', 'under_review', 'waitlisted', 'accepted', 'rejected'])
         .select('id, status, reviewed_at');
       if (updErr) throw updErr;
       return json({ updated: updated || [], count: (updated || []).length });

@@ -20,7 +20,9 @@ const STATUS_LABELS = {
 export function FellowshipProgramsSection({ lang }) {
   const isAr = lang === 'ar';
   const { hasPermission } = useAuth();
-  const canManage = typeof hasPermission === 'function' && hasPermission('manage:fellowships');
+  const canManage =
+    typeof hasPermission === 'function' &&
+    (hasPermission('manage:fellowships') || hasPermission('manage:disciplines'));
 
   const [fellowships, setFellowships] = useState([]);
   const [disciplines, setDisciplines] = useState([]);

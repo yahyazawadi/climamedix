@@ -281,9 +281,11 @@ describe('Step 6 — /api/fellowship-applications', () => {
     sb.from.mockReturnValue({
       update: () => ({
         in: () => ({
-          select: vi.fn().mockResolvedValue({
-            data: [{ id: APP_ID, status: 'accepted' }, { id: APP_ID_2, status: 'accepted' }],
-            error: null,
+          in: () => ({
+            select: vi.fn().mockResolvedValue({
+              data: [{ id: APP_ID, status: 'accepted' }, { id: APP_ID_2, status: 'accepted' }],
+              error: null,
+            }),
           }),
         }),
       }),

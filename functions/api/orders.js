@@ -80,12 +80,16 @@ export async function onRequestPost({ request, env }) {
     const sb = adminClient(env);
     const { data: course, error: cErr } = await sb
       .from('courses')
-      .select('id, price_cents, currency, is_published')
+      .select('id, price_cents, currency, is_published, is_fellowship_only')
       .eq('id', courseId)
       .maybeSingle();
     if (cErr) throw cErr;
     if (!course) return json({ error: 'course_not_found' }, 404);
     if (course.is_published === false) return json({ error: 'course_unpublished' }, 403);
+    if (course.is_fellowship_only) return json({ error: 'fellowship_only' }, 403);
+    if (method === 'bank_transfer' && !(Number(course.price_cents) > 0)) {
+      return json({ error: 'course_is_free' }, 400);
+    }
 
     const { data: order, error: insErr } = await sb
       .from('course_orders')
@@ -148,22 +152,36 @@ export async function onRequestPatch({ request, env }) {
     if (!updated) return json({ error: 'not_found_or_already_reviewed' }, 404);
 
     if (nextStatus === 'approved') {
-      // Auto-enroll ONLY in the purchased Academy course (never Fellowship or Community!)
-      const { error: enrErr } = await sb
+      // Auto-enroll ONLY in the purchased Academy course (never downgrade 'completed' enrollments!)
+      const { data: existingEnr, error: exEnrErr } = await sb
         .from('enrollments')
-        .upsert(
-          { user_id: updated.user_id, course_id: updated.course_id, status: 'active' },
-          { onConflict: 'user_id,course_id' }
-        );
-      if (enrErr) {
-        // Compensating rollback so order is never stranded as approved without enrollment
+        .select('id, status')
+        .eq('user_id', updated.user_id)
+        .eq('course_id', updated.course_id)
+        .maybeSingle();
+      if (exEnrErr) {
         const { error: rbErr } = await sb
           .from('course_orders')
           .update({ status: 'pending', reviewed_by: null, reviewed_at: null, review_note: '' })
           .eq('id', id)
           .eq('status', 'approved');
         if (rbErr) console.error('orders PATCH rollback error:', rbErr);
-        throw enrErr;
+        throw exEnrErr;
+      }
+
+      if (!existingEnr) {
+        const { error: enrErr } = await sb
+          .from('enrollments')
+          .insert({ user_id: updated.user_id, course_id: updated.course_id, status: 'active' });
+        if (enrErr && enrErr.code !== '23505') {
+          const { error: rbErr } = await sb
+            .from('course_orders')
+            .update({ status: 'pending', reviewed_by: null, reviewed_at: null, review_note: '' })
+            .eq('id', id)
+            .eq('status', 'approved');
+          if (rbErr) console.error('orders PATCH rollback error:', rbErr);
+          throw enrErr;
+        }
       }
     }
 

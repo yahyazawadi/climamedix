@@ -47,7 +47,7 @@ const ROUTE_ALIASES = {
   'my-dashboard': ['/my-dashboard', '/account/dashboard'],
   'admin-fellowships': ['/admin/fellowships'],
   'auth': ['/login', '/auth', '/signin', '/register', '/signup'],
-  'join': ['/join', '/apply', '/membership', '/register-network'],
+  'join': ['/join', '/join-us', '/apply', '/membership', '/register-network'],
   'profile': ['/profile', '/account', '/me', '/settings'],
   'loading': ['/loading', '/loader', '/planet-test'],
   'assets': ['/assets', '/asset-explorer', '/icons-list'],

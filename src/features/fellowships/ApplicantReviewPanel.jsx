@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useState, useEffect, useRef } from 'preact/hooks';
 import {
   fetchCohortApplications,
   updateFellowshipApplication,
@@ -30,12 +30,15 @@ export function ApplicantReviewPanel({ cohort, lang = 'en' }) {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
+  const loadReqIdRef = useRef(0);
   const load = async () => {
     if (!cohort?.id) return;
+    const reqId = ++loadReqIdRef.current;
     setLoading(true);
     setErr('');
     try {
       const list = await fetchCohortApplications(cohort.id, statusFilter);
+      if (reqId !== loadReqIdRef.current) return;
       setApps(list);
       setSelectedIds([]);
       const map = {};
@@ -48,12 +51,13 @@ export function ApplicantReviewPanel({ cohort, lang = 'en' }) {
       });
       setDraftEdits(map);
     } catch (error) {
+      if (reqId !== loadReqIdRef.current) return;
       setApps([]);
       setSelectedIds([]);
       setDraftEdits({});
       setErr(error?.message || (isAr ? 'تعذر تحميل الطلبات.' : 'Failed to load applications.'));
     } finally {
-      setLoading(false);
+      if (reqId === loadReqIdRef.current) setLoading(false);
     }
   };
 
@@ -208,7 +212,7 @@ export function ApplicantReviewPanel({ cohort, lang = 'en' }) {
                 <select
                   aria-label={`Status for ${a.id}`}
                   value={edit.status}
-                  onChange={(e) => setDraftEdits((prev) => ({ ...prev, [a.id]: { ...edit, status: e.target.value } }))}
+                  onChange={(e) => setDraftEdits((prev) => ({ ...prev, [a.id]: { ...(prev[a.id] || edit), status: e.target.value } }))}
                   style={inpStyle}
                 >
                   {REVIEW_OPTS.map((st) => (
@@ -221,14 +225,14 @@ export function ApplicantReviewPanel({ cohort, lang = 'en' }) {
                   max="100"
                   placeholder={isAr ? 'الدرجة (0-100)' : 'Score (0-100)'}
                   value={edit.score}
-                  onInput={(e) => setDraftEdits((prev) => ({ ...prev, [a.id]: { ...edit, score: e.target.value } }))}
+                  onInput={(e) => setDraftEdits((prev) => ({ ...prev, [a.id]: { ...(prev[a.id] || edit), score: e.target.value } }))}
                   style={inpStyle}
                 />
                 <input
                   type="text"
                   placeholder={isAr ? 'ملاحظات داخلية' : 'Internal notes'}
                   value={edit.internal_notes}
-                  onInput={(e) => setDraftEdits((prev) => ({ ...prev, [a.id]: { ...edit, internal_notes: e.target.value } }))}
+                  onInput={(e) => setDraftEdits((prev) => ({ ...prev, [a.id]: { ...(prev[a.id] || edit), internal_notes: e.target.value } }))}
                   style={inpStyle}
                 />
                 <button type="button" onClick={() => handleSaveReview(a.id)} style={priBtnStyle}>

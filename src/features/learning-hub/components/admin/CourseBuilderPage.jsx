@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useState, useEffect, useRef } from 'preact/hooks';
 import { supabase } from '../../../../utils/supabaseClient';
 import { uploadFileToR2 } from '../../../../utils/s3Client';
 import { GlassCard } from '../../../shared/components/GlassCard';
@@ -101,6 +101,7 @@ export function CourseBuilderPage({ lang = 'ar', onNavigate }) {
   });
   const [availableDisciplines, setAvailableDisciplines] = useState([]);
   const [selectedDisciplineIds, setSelectedDisciplineIds] = useState([]);
+  const courseDiscReqRef = useRef(0);
 
   // Modal / Form state for Module
   const [showModuleModal, setShowModuleModal] = useState(false);
@@ -305,11 +306,16 @@ export function CourseBuilderPage({ lang = 'ar', onNavigate }) {
       },
     });
     setSelectedDisciplineIds([]);
+    const reqId = ++courseDiscReqRef.current;
     if (typeof fetchActiveDisciplines === 'function') {
-      fetchActiveDisciplines().then((d) => setAvailableDisciplines(Array.isArray(d) ? d : [])).catch(() => {});
+      fetchActiveDisciplines().then((d) => {
+        if (reqId === courseDiscReqRef.current) setAvailableDisciplines(Array.isArray(d) ? d : []);
+      }).catch(() => {});
     }
     if (typeof adminFetchCourseDisciplines === 'function' && course?.id) {
-      adminFetchCourseDisciplines(course.id).then((ids) => setSelectedDisciplineIds(Array.isArray(ids) ? ids : [])).catch(() => {});
+      adminFetchCourseDisciplines(course.id).then((ids) => {
+        if (reqId === courseDiscReqRef.current) setSelectedDisciplineIds(Array.isArray(ids) ? ids : []);
+      }).catch(() => {});
     }
     setShowCourseModal(true);
   }
@@ -622,8 +628,11 @@ export function CourseBuilderPage({ lang = 'ar', onNavigate }) {
               <Button variant="gradient" onClick={() => {
                 setEditingCourse(null);
                 setSelectedDisciplineIds([]);
+                const reqId = ++courseDiscReqRef.current;
                 if (typeof fetchActiveDisciplines === 'function') {
-                  fetchActiveDisciplines().then((d) => setAvailableDisciplines(Array.isArray(d) ? d : [])).catch(() => {});
+                  fetchActiveDisciplines().then((d) => {
+                    if (reqId === courseDiscReqRef.current) setAvailableDisciplines(Array.isArray(d) ? d : []);
+                  }).catch(() => {});
                 }
                 setCourseForm({
                   title_ar: '',

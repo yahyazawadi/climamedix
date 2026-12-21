@@ -3,11 +3,13 @@ import { fetchFellowships } from './fellowshipsService';
 import { FellowshipProgramsSection } from './FellowshipProgramsSection';
 import { ApplicationFormBuilder } from './ApplicationFormBuilder';
 import { ApplicantReviewPanel } from './ApplicantReviewPanel';
+import { CourseReuseLinker } from './CourseReuseLinker';
 
 export function FellowshipAdminDashboard({ lang = 'en', onNavigate }) {
   const isAr = lang === 'ar';
   const [tab, setTab] = useState('programmes'); // 'programmes' | 'form' | 'applications'
   const [fellowships, setFellowships] = useState([]);
+  const [disciplines, setDisciplines] = useState([]);
   const [selectedCohortId, setSelectedCohortId] = useState('');
   const [err, setErr] = useState('');
 
@@ -16,6 +18,7 @@ export function FellowshipAdminDashboard({ lang = 'en', onNavigate }) {
       const data = await fetchFellowships({ includeDrafts: true });
       const list = data.fellowships || [];
       setFellowships(list);
+      setDisciplines(data.disciplines || []);
       const allCohorts = list.flatMap((f) => (f.cohorts || []).map((c) => ({ ...c, fellowship: f })));
       if (!selectedCohortId && allCohorts.length > 0) {
         setSelectedCohortId(allCohorts[0].id);
@@ -61,6 +64,7 @@ export function FellowshipAdminDashboard({ lang = 'en', onNavigate }) {
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '18px' }}>
           {[
             { id: 'programmes', ar: 'البرامج والدفعات', en: 'Programmes & Cohorts' },
+            { id: 'courses', ar: 'المساقات المرتبطة', en: 'Linked Courses' },
             { id: 'form', ar: 'نموذج التقديم', en: 'Form Builder' },
             { id: 'applications', ar: 'الطلبات والمراجعة', en: 'Applications & Review' },
           ].map((t) => (
@@ -88,7 +92,7 @@ export function FellowshipAdminDashboard({ lang = 'en', onNavigate }) {
 
         {tab === 'programmes' && <FellowshipProgramsSection lang={lang} />}
 
-        {(tab === 'form' || tab === 'applications') && (
+        {(tab === 'courses' || tab === 'form' || tab === 'applications') && (
           <div style={{ background: '#fff', borderRadius: '16px', padding: '20px', border: '1px solid rgba(11,40,73,0.1)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {allCohorts.length === 0 ? (
               <div style={{ color: '#475569', fontSize: '14px' }}>
@@ -114,6 +118,9 @@ export function FellowshipAdminDashboard({ lang = 'en', onNavigate }) {
                   </select>
                 </label>
 
+                {tab === 'courses' && activeCohort && (
+                  <CourseReuseLinker cohort={activeCohort} disciplines={disciplines} lang={lang} onUpdated={load} />
+                )}
                 {tab === 'form' && activeCohort && (
                   <ApplicationFormBuilder cohort={activeCohort} lang={lang} onSaved={load} />
                 )}

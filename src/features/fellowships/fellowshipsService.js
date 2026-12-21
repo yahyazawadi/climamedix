@@ -107,3 +107,23 @@ export async function downloadCohortApplicationsCsv(cohortId, status = '') {
   }
   return res.text();
 }
+
+export async function fetchMyFellowshipEnrollments() {
+  const headers = await authHeaders();
+  const res = await fetch('/api/fellowship-enrollments', { headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Failed to load enrollments (${res.status})`);
+  return data.enrollments || [];
+}
+
+export async function selectFellowshipTrack(enrollmentId, track) {
+  const headers = await authHeaders();
+  const res = await fetch('/api/fellowship-enrollments', {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({ action: 'select_track', id: enrollmentId, track }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Track update failed (${res.status})`);
+  return data.enrollment;
+}

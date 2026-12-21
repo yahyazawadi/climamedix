@@ -1,7 +1,7 @@
 # ClimaMedix Handover — 2026-12-21 (Step 1 Done, Step 2 Tested & Hardened, Ready for Merge → `main`)
 
 > **Resume prompt for next session:**
-> *"Read `HANDOVER_2026_12_21_STEP1_2_AND_SPEC.md`. We are on branch `feat/v2-ecosystem` (HEAD includes `b06a2ac` & `daa6ab1`; do NOT push to `main` without explicit permission). Pick up at: **merge `feat/v2-ecosystem` → `main`** (after rotating R2 token + setting server-only `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` in Cloudflare Pages!), then apply **Step 3** (`supabase/migrations/20261221b_deferred_rls_part_b_locks.sql`) live via Supabase CLI."*
+> *"Read `HANDOVER_2026_12_21_STEP1_2_AND_SPEC.md`. We are on branch `feat/v2-ecosystem` (HEAD includes `92e744e` & `8a4cdbb`; do NOT push to `main` without explicit permission). Pick up at: **merge `feat/v2-ecosystem` → `main`** (after rotating R2 token + setting server-only `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` in Cloudflare Pages!), then apply **Step 3** (`supabase/migrations/20261221b_deferred_rls_part_b_locks.sql`) live via Supabase CLI."*
 
 ---
 
@@ -23,6 +23,8 @@
 | `69cefad` | **Bug Hunter A & B Fixes:** Fixed live `verify_certificate()` (`cr.created_at` → **`cr.requested_at`**) & added missing `SELECT` policy on `certificate_requests` (`20261221c_*`); closed **stored XSS** in `POST /api/assignments` (`http:`/`https:` validation + length caps + safe `href` guards in `AdminSubmissionsModal.jsx` & `AssignmentWidget.jsx`); fixed `CourseDetailModal.jsx` (`!userId` guard, `.maybeSingle()`, `?mock=1`/`?mockClaim=1` gated to `import.meta.env.DEV`); fixed `useAuth.jsx` `signOut()` retry race (`currentUserIdRef = null; profileReqIdRef += 1`); tightened `functions/_lib/network.js` (`g.is_granted === true` + `DELETE` in CORS methods) | `20261221a_*`, `20261221c_*`, `functions/api/assignments.js`, `functions/_lib/network.js`, `AdminSubmissionsModal.jsx`, `AssignmentWidget.jsx`, `CourseDetailModal.jsx`, `useAuth.jsx` |
 | `b06a2ac` | **Security Surface Audit Fixes (ALL FIXED ✅):** Moved R2 signing server-side (`POST /api/r2-upload-url` with JWT + folder RBAC + MIME/ext/size allowlists; `s3Client-*.js` shrank **210.6 kB → 2.4 kB**, zero client R2 keys, removed `esm.sh/aws4fetch` CDN import); replaced regex sanitizer in `contentFormatter.js` with `DOMPurify.sanitize()`; blocked `image/svg+xml` in `PeopleManagerModal.jsx`; added `Referrer-Policy`, `HSTS`, `CSP-Report-Only` to `public/_headers`; validated `DynamicHomeSlider.jsx` `link_url`; switched `RichTextRenderer.jsx` to `ALLOWED_TAGS` allowlist + filtered inline `style`; removed `window.open` catch fallbacks in `OpportunityCard`/`OpportunityDetailModal`; removed non-atomic fallback in `UserManagementDashboard.jsx`; cleaned `.env.example` | `functions/api/r2-upload-url.js`, `src/utils/s3Client.js`, `adminLmsService.js`, `.env.example`, `contentFormatter.js`, `public/_headers`, `DynamicHomeSlider.jsx`, `RichTextRenderer.jsx`, `OpportunityCard.jsx`, `OpportunityDetailModal.jsx`, `UserManagementDashboard.jsx`, `PeopleManagerModal.jsx` |
 | `daa6ab1` | **Server-Side Quiz Grading:** Added `submitQuizAnswers(quizId, answers)` in `lmsService.js` calling live `public.submit_quiz_attempt` RPC; updated `QuizWidget.jsx` to grade via `onSubmitAnswers` (never trusts `opt.is_correct`); wired both in `CourseDetailModal.jsx` (`59/59` quiz/LMS tests pass, `npm run build` pass) | `lmsService.js`, `QuizWidget.jsx`, `CourseDetailModal.jsx` |
+| `92e744e` | **5 HIGH Bug Fixes + 28 Regression Tests:** Fixed `ArticleEditorPage.jsx` AR/EN silent overwrite & Cancel route (`'news-blog'`→`'news'`), added null `canvas.toBlob` guards in `ArticleEditorPage.jsx` & `RichTextEditor.jsx`, guarded `quillRef.current?.getEditor?.()` after async uploads, and fixed `flushTelemetry` double-counting/stale race in `CustomVideoPlayer.jsx` & `CustomAudioPlayer.jsx` (pre-await snapshot/zero + `flushingRef` lock + `.maybeSingle()` + error restore). Added `regression_security_and_high_fixes.test.jsx` (`19/19`) & `regression_high_fixes.test.jsx` (`9/9`) | `ArticleEditorPage.jsx`, `CustomVideoPlayer.jsx`, `CustomAudioPlayer.jsx`, `RichTextEditor.jsx`, `regression_security_and_high_fixes.test.jsx`, `regression_high_fixes.test.jsx` |
+| `8a4cdbb` | **Aligned 5 Drifted Test Suites (221/221 PASS):** `v2_api_and_services.test.js` (`85/85`), `red_flags_wave4_v2_and_api.test.jsx` (`25/25`), `v2_ecosystem_permissions_and_gating.test.jsx` (`68/68`), `v2_ui_edge_cases.test.jsx` (`24/24`), and `red_flags_wave3_router_utils.test.jsx` (`19/19`) — updated assertions for `401`/`server_error`, portal-rendered `PeopleManagerModal`, `publications_accessible`, `manage:fellowships`, blocked SVG, `window.confirm`, and server-signed `s3Client` | `src/__tests__/v2_api_and_services.test.js`, `red_flags_wave4_v2_and_api.test.jsx`, `v2_ecosystem_permissions_and_gating.test.jsx`, `v2_ui_edge_cases.test.jsx`, `red_flags_wave3_router_utils.test.jsx` |
 
 *(Previous handover with Waves 1–6 & `main` commits: [HANDOVER_2026_12_20_V2_AND_SECURITY.md](file:///c:/Users/CLICK/Desktop/climamedix-pwa/HANDOVER_2026_12_20_V2_AND_SECURITY.md).)*
 
@@ -52,7 +54,15 @@
 - **`npm run build`:** **PASS** (2.51s, 84 precached entries)
 - **Step 2 + Security Test Suites:** **187/189 passed** (`red_flags_step2_adversarial.test.jsx` **38/38**, `certificates_audit_and_verification.test.jsx` **52/52**, `red_flags_wave5_edge_and_editor.test.jsx` **25/25**, `red_flags_wave6_auth_and_people_deep.test.jsx` **22/22**, `network_functions_security.test.js` **27/27**, `red_flags_step2_try2.test.jsx` **23/25** — 2 documented LOW defense-in-depth notes).
 - **Try 2 verdict:** **NO CRITICAL / HIGH / MEDIUM bugs remain** in Step 2 code.
-- **Pre-existing test drift (4 older files, not regressions):** `v2_api_and_services.test.js`, `red_flags_wave4_v2_and_api.test.jsx`, `v2_ecosystem_permissions_and_gating.test.jsx`, `v2_ui_edge_cases.test.jsx` (assertions written before Waves 4–6 hardened `401`/`403`, generic error strings, `manage:fellowships` header gate, and `window.confirm` in `PeopleManagerModal`).
+- **Previously drifted test suites (now ALL FIXED & GREEN in `8a4cdbb` ✅):**
+  - `v2_api_and_services.test.js`: **85/85 PASS**
+  - `red_flags_wave4_v2_and_api.test.jsx`: **25/25 PASS**
+  - `v2_ecosystem_permissions_and_gating.test.jsx`: **68/68 PASS**
+  - `v2_ui_edge_cases.test.jsx`: **24/24 PASS**
+  - `red_flags_wave3_router_utils.test.jsx`: **19/19 PASS**
+- **New regression suites (28/28 PASS in `92e744e` ✅):**
+  - `regression_security_and_high_fixes.test.jsx`: **19/19 PASS**
+  - `regression_high_fixes.test.jsx`: **9/9 PASS**
 
 ---
 
@@ -76,14 +86,14 @@
 ### Security Surface Audit Findings (2026-12-21 — **ALL FIXED in `b06a2ac` & `daa6ab1` ✅**)
 > **Required manual action on deploy:** Rotate R2 API token in Cloudflare Dashboard, set server-only `R2_ACCESS_KEY_ID` & `R2_SECRET_ACCESS_KEY` in Cloudflare Pages, and delete `VITE_R2_ACCESS_KEY_ID` & `VITE_R2_SECRET_ACCESS_KEY`.
 
-### Whole-Codebase Bug Hunt (Remaining Areas — 2026-12-21, NOT YET FIXED)
-- **HIGH (5):**
-  1. `ArticleEditorPage.jsx:200-202` — silent AR/EN content overwrite on create/edit (single buffer writes both columns).
-  2. `CustomVideoPlayer.jsx:103-138` & `CustomAudioPlayer.jsx:33-64` — `flushTelemetry` double-counting & stale race (snapshot/zero `actualPlayDuration` before `await`).
+### Whole-Codebase Bug Hunt (Remaining Areas — 2026-12-21)
+- **HIGH (5 — ALL FIXED in `92e744e` ✅):**
+  1. `ArticleEditorPage.jsx:200-202` — silent AR/EN content overwrite on create/edit (only writes active language column).
+  2. `CustomVideoPlayer.jsx:103-138` & `CustomAudioPlayer.jsx:33-64` — `flushTelemetry` double-counting & stale race (snapshot/zero before `await` + `flushingRef` lock + `.maybeSingle()` + error restore).
   3. `ArticleEditorPage.jsx:398` — broken Cancel route (`'news-blog'` → `'news'`).
-  4. `RichTextEditor.jsx:144,193,229,263` — null-deref `quillRef.current.getEditor()` if unmounted during upload.
-  5. `ArticleEditorPage.jsx:29-33` & `RichTextEditor.jsx:78-80` — `new File([null])` when `canvas.toBlob` returns `null`.
-- **MEDIUM (10):** `EventCard.jsx:8-9` (UTC off-by-one day), `EventsPage.jsx:84-86` (uncaught invalid date `RangeError`), `CustomVideoPlayer.jsx:1519-1524` (online Retry doesn't re-fetch signed URL), `CustomAudioPlayer.jsx:75-115` (`AudioContext` leak), `CustomVideoPlayer.jsx:492-531` (subtitle fetch race), `NewsMap.jsx` (unbounded retry/listener leaks), `RichTextEditor.jsx:153-279` (stale `useCallback(..., [])` closures), `NetworkAdminDashboard.jsx:61-71` (`useLoader` race), `UserStatsDashboard.jsx:73,113` ("Unknown" role filter bug), `CalendarSidebarWidget.jsx:33-38,52` (EN shows Arabic).
+  4. `RichTextEditor.jsx:144,193,229,263` — null-deref `quillRef.current?.getEditor?.()` if unmounted during upload.
+  5. `ArticleEditorPage.jsx:29-33` & `RichTextEditor.jsx:78-80` — rejects cleanly when `canvas.toBlob` returns `null`.
+- **MEDIUM (10 — NOT YET FIXED):** `EventCard.jsx:8-9` (UTC off-by-one day), `EventsPage.jsx:84-86` (uncaught invalid date `RangeError`), `CustomVideoPlayer.jsx:1519-1524` (online Retry doesn't re-fetch signed URL), `CustomAudioPlayer.jsx:75-115` (`AudioContext` leak), `CustomVideoPlayer.jsx:492-531` (subtitle fetch race), `NewsMap.jsx` (unbounded retry/listener leaks), `RichTextEditor.jsx:153-279` (stale `useCallback(..., [])` closures), `NetworkAdminDashboard.jsx:61-71` (`useLoader` race), `UserStatsDashboard.jsx:73,113` ("Unknown" role filter bug), `CalendarSidebarWidget.jsx:33-38,52` (EN shows Arabic).
 - **LOW (9):** `CustomVideoPlayer` drag listeners leak, `CourseAnalyticsPanel` `NaN` sort comparator, unrevoked Object URLs, uncleaned 2s redirect timeout, hardcoded AR in EN mode, `shortId.js:24` redundant prefix check, `EventCard` `registration_link` unwired, global Quill tooltip query, `t.loadError` undefined key.
 - **Verified clean:** `subtitleParser.js`, `geoUtils.js`, `ics.js`, `NetworkAdminDashboard` route guard, `NetworkContact.jsx`, `NewsMap` popup HTML escaping.
 

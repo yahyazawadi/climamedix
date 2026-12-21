@@ -1,0 +1,122 @@
+# ClimaMedix Handover — 2026-12-21 (Step 1 Done, Step 2 Tested & Hardened, Ready for Merge → `main`)
+
+> **Resume prompt for next session:**
+> *"Read `HANDOVER_2026_12_21_STEP1_2_AND_SPEC.md`. We are on branch `feat/v2-ecosystem` at commit `69cefad` (do NOT push to `main` without explicit permission). Pick up at: **merge `feat/v2-ecosystem` → `main`**, then apply **Step 3** (`supabase/migrations/20261221b_deferred_rls_part_b_locks.sql`) live via Supabase CLI."*
+
+---
+
+## 1. Git Branch & Commit Status
+
+- **Current branch:** `feat/v2-ecosystem` (pushed to `origin`, **`main` untouched**)
+- **Supabase CLI:** `npx --yes supabase` **v3.7.0** — `SUPABASE_ACCESS_TOKEN` is saved permanently as a **Windows User env var** via `setx`. Load in PowerShell with:
+  ```powershell
+  $env:SUPABASE_ACCESS_TOKEN = [System.Environment]::GetEnvironmentVariable('SUPABASE_ACCESS_TOKEN', 'User')
+  ```
+- **Local dev server:** `npm run dev` serves `http://localhost:9090/` (strict port; does not run Cloudflare Pages `/api/*`).
+- **Untracked / generated local files (do NOT commit):** `src/generated/assets-manifest.json`, `supabase/.temp/`.
+
+### New Commits Added This Session (on top of `00badc1`)
+| Commit | Summary | Key Files |
+|---|---|---|
+| `6f2bdac` | **Step 2:** Removed silent course auto-enroll (on load & card click) in `LearningHubPage.jsx`; switched `CertificateVerificationPage.jsx` to non-PII `verify_certificate` RPC; switched `HomePage`, `ResearchHubPage`, `ResearchDetailPage` to `publications_accessible`; switched `lmsService.js:fetchLessonComments` & `ArticleReaderPage.jsx` to `public_profiles` (omitting `role`); split deferred RLS migration into **Part A (additive)** & **Part B (locks)**; discarded whitespace-only formatter diffs (`NewsFeed.jsx`, `DynamicHomeSlider.jsx`, `OpportunitiesPage.jsx`) | `LearningHubPage.jsx`, `CertificateVerificationPage.jsx`, `lmsService.js`, `HomePage.jsx`, `ArticleReaderPage.jsx`, `ResearchHubPage.jsx`, `ResearchDetailPage.jsx`, `certificates_audit_and_verification.test.jsx`, `20261221a_*`, `20261221b_*` |
+| `e783922` | **Try 1 & Try 2 Adversarial Fixes (11 real bugs fixed):** strict `row.status === 'approved' && Boolean(row.id)` allowlist + trim/reject blank `certId` in `CertificateVerificationPage.jsx`; `http:`/`https:` protocol check on `pdf_url` + `typeof url === 'string'` guard in `ResearchDetailPage.jsx` & `ResearchHubPage.jsx` + `loadError` alert in `ResearchDetailPage.jsx`; migrated `lmsService.js:postLessonComment` from raw `profiles`(+`role`) to `public_profiles` (no `role`) + `.filter(Boolean)` in `fetchLessonComments`; `Array.isArray(...)` guards + `enrollingRef` double-submit lock in `LearningHubPage.jsx`; wrapped `ArticleReaderPage.jsx` avatar fetch in its own `try/catch` + `.maybeSingle()`; added `pubsError` alert in `HomePage.jsx`. Added Try 1 & Try 2 test suites | `CertificateVerificationPage.jsx`, `ResearchDetailPage.jsx`, `ResearchHubPage.jsx`, `lmsService.js`, `LearningHubPage.jsx`, `ArticleReaderPage.jsx`, `HomePage.jsx`, `red_flags_step2_adversarial.test.jsx`, `red_flags_step2_try2.test.jsx` |
+| `69cefad` | **Bug Hunter A & B Fixes:** Fixed live `verify_certificate()` (`cr.created_at` → **`cr.requested_at`**) & added missing `SELECT` policy on `certificate_requests` (`20261221c_*`); closed **stored XSS** in `POST /api/assignments` (`http:`/`https:` validation + length caps + safe `href` guards in `AdminSubmissionsModal.jsx` & `AssignmentWidget.jsx`); fixed `CourseDetailModal.jsx` (`!userId` guard, `.maybeSingle()`, `?mock=1`/`?mockClaim=1` gated to `import.meta.env.DEV`); fixed `useAuth.jsx` `signOut()` retry race (`currentUserIdRef = null; profileReqIdRef += 1`); tightened `functions/_lib/network.js` (`g.is_granted === true` + `DELETE` in CORS methods) | `20261221a_*`, `20261221c_*`, `functions/api/assignments.js`, `functions/_lib/network.js`, `AdminSubmissionsModal.jsx`, `AssignmentWidget.jsx`, `CourseDetailModal.jsx`, `useAuth.jsx` |
+
+*(Previous handover with Waves 1–6 & `main` commits: [HANDOVER_2026_12_20_V2_AND_SECURITY.md](file:///c:/Users/CLICK/Desktop/climamedix-pwa/HANDOVER_2026_12_20_V2_AND_SECURITY.md).)*
+
+---
+
+## 2. Live Supabase State (`wzytekdfbjlbtvsbxuyi`)
+
+### Migrations Applied Live This Session
+1. **`supabase/migrations/20261221a_deferred_rls_part_a_additive.sql`** — **APPLIED LIVE ✅**
+   - Created `public.public_profiles` view with **ONLY `["id", "full_name", "avatar_url"]`** (no `role`, no email/phone/PII), `security_invoker=false`.
+   - Created `public.verify_certificate(p_cert_id text)` RPC (`SECURITY DEFINER`, `search_path = public`, executable by `anon` & `authenticated`, zero PII).
+   - Verified `news_articles_accessible` & `publications_accessible` have `reloptions: null` (default `security_invoker=false`, safe for Part B policy drops).
+2. **`supabase/migrations/20261221c_fix_cert_requests_and_verify_rpc.sql`** — **APPLIED LIVE ✅**
+   - Fixed `public.verify_certificate()` column bug (`cr.created_at` → **`cr.requested_at`**). Verified live via `pg_get_functiondef`.
+   - Added missing `SELECT` policy **`cert_requests_select_own_or_admin`** on `public.certificate_requests` (`auth.uid() = user_id OR has_permission(auth.uid(), 'issue:certs') OR is_admin_or_superadmin()`). Previously `certificate_requests` had RLS enabled with **NO `SELECT` policy**, hiding all 56 pending requests from admins and breaking student "My Certificates".
+3. **`supabase/migrations/20261221b_deferred_rls_part_b_locks.sql`** — **NOT YET APPLIED (RUN IN STEP 3, AFTER `main` DEPLOY)**
+   - Drops `"Allow public read access on profiles"` (replaces with `profiles_select_own_or_admin`).
+   - Drops `"Public Read Certificates"` (replaces with `certificates_select_own_or_admin`).
+   - Drops `"Anyone can view articles"` on `news_articles` & `"Allow public to view publications"` on `publications`.
+   - Sets `search_path = public` on `handle_update_timestamp` & `protect_superadmin_role`.
+   - Verified: **0 users** hold `view:join_requests` right now (note `JoinUsPage.jsx` coupling below).
+
+---
+
+## 3. Test & Build Verification
+
+- **`npm run build`:** **PASS** (2.51s, 84 precached entries)
+- **Step 2 + Security Test Suites:** **187/189 passed** (`red_flags_step2_adversarial.test.jsx` **38/38**, `certificates_audit_and_verification.test.jsx` **52/52**, `red_flags_wave5_edge_and_editor.test.jsx` **25/25**, `red_flags_wave6_auth_and_people_deep.test.jsx` **22/22**, `network_functions_security.test.js` **27/27**, `red_flags_step2_try2.test.jsx` **23/25** — 2 documented LOW defense-in-depth notes).
+- **Try 2 verdict:** **NO CRITICAL / HIGH / MEDIUM bugs remain** in Step 2 code.
+- **Pre-existing test drift (4 older files, not regressions):** `v2_api_and_services.test.js`, `red_flags_wave4_v2_and_api.test.jsx`, `v2_ecosystem_permissions_and_gating.test.jsx`, `v2_ui_edge_cases.test.jsx` (assertions written before Waves 4–6 hardened `401`/`403`, generic error strings, `manage:fellowships` header gate, and `window.confirm` in `PeopleManagerModal`).
+
+---
+
+## 4. Deferred Non-Blocking Backlog (From Bug Hunters A & B)
+
+- **Step 3 DB hygiene:** Revoke `EXECUTE` from `anon`/`authenticated` on internal trigger functions (`check_profile_role_update`, `handle_*`, `sync_profile_role_to_rbac`), remove hardcoded email in `protect_superadmin_role()`, enable **Leaked Password Protection** in Supabase Auth, wire `RESEND_API_KEY` in Cloudflare Pages, remove dead `lmsService.js:305,320` direct `certificates` inserts, fix `1 courses` plural in `FellowshipProgramsSection.jsx`.
+- **LOW defense-in-depth (Try 2):** Reject protocol-relative `//evil.com/x.pdf` in `isSafeHttpUrl` (`ResearchDetailPage.jsx`, `ResearchHubPage.jsx`); optional `isSafeHttpUrl` on `HomePage.jsx` `pub.cover_image`.
+- **API hardening (Bug Hunter A):**
+  - `functions/api/assignments.js`: enrollment check, UUID validation, `upsert` race handling, chunked `.in('id', userIds)`.
+  - `functions/api/admin-course-analytics.js`: add `onRequestOptions`, paginate `listUsers`, chunk `.in('id', userIds)`, check query errors.
+  - `functions/api/network-contact.js`: IP-based rate limit layered over per-email limit.
+  - `supabase/functions/get-video-url/index.ts`: strict `https://` regex for `.climamedix.pages.dev` & `decodeURIComponent` before `..` check.
+  - `functions/api/fellowships.js`, `people.js`, `network-membership.js`: minor `401`/`400`/`409` status-code polish.
+- **UI polish (Bug Hunter B):**
+  - `PeopleManagerModal.jsx`: `fileInputRef` reset, `isSafePhotoUrl` on pasted preview, busy lock on toggle/delete, `Escape` handler.
+  - `FellowshipProgramsSection.jsx`: show error alert for non-managers when `fetchFellowships` fails, `saving` lock on submit buttons.
+  - `ProfilePage.jsx`: wait for `auth.loading` before redirect, refresh `userProfile` on save, reset avatar file input.
+  - `JoinUsPage.jsx`: guard Approve button when `profilesErr` occurs.
+  - `FellowsPage.jsx`: unmount `active` guard & reactive `isAr` error text.
+
+---
+
+## 5. ClimaMedix 2.0 ChatGPT Spec, UI Tree & Captured Mockups
+
+- **Source URL:** `https://chatgpt.com/s/t_6b2014b240c881918e2d3107d6c78a20`
+- **Full verbatim text snapshot (1,247 lines, AR/EN):**
+  `C:\Users\CLICK\.gemini\antigravity\brain\827ad4aa-e9ce-432b-901a-ba503c0fce7d\.system_generated\steps\26\output.txt`
+- **Fresh accessibility snapshot (from visual capture session):**
+  `C:\Users\CLICK\.gemini\antigravity\brain\3d8bb7eb-69d6-45f8-97e9-3133aefecf37\.system_generated\steps\11\output.txt`
+- **Full browser recording of the ChatGPT page:**
+  `C:\Users\CLICK\.gemini\antigravity\brain\3d8bb7eb-69d6-45f8-97e9-3133aefecf37\recording.mp4`
+- **Session artifacts (this conversation `76bc7a57-0136-4e18-8d10-563292f70f7f`):**
+  - **Final 10-step plan:** `C:\Users\CLICK\.gemini\antigravity\brain\76bc7a57-0136-4e18-8d10-563292f70f7f\climamedix_v2_plan.md`
+  - **Complete UI Tree & Behavior Map (AR/EN, role matrix, 3 Mermaid flowcharts):** `C:\Users\CLICK\.gemini\antigravity\brain\76bc7a57-0136-4e18-8d10-563292f70f7f\climamedix_v2_ui_tree.md`
+  - **Index of all 26 captured HTML/SVG visual mockup sections (32 PNGs):** `C:\Users\CLICK\.gemini\antigravity\brain\76bc7a57-0136-4e18-8d10-563292f70f7f\climamedix_v2_mockups.md`
+
+### Key Mockup PNG Quick Links (Sections 1–26)
+- **§1 Platform Architecture card:** `3d8bb7eb-...\steps\41\media_0.png`
+- **§2 Homepage wireframe:** `3d8bb7eb-...\steps\47\media_0.png`, `steps\53\media_0.png`
+- **§3.2 Explore Courses / §3.5 Progress:** `steps\65\media_0.png`, `steps\77\media_0.png`
+- **§4.3 Fellowships / §4.5 Course Reuse / §4.6 Tracks:** `steps\83\media_0.png`, `steps\101\media_0.png`, `steps\107\media_0.png`
+- **§5.2 Community Dashboard:** `steps\119\media_0.png`
+- **§6.2 Interdisciplinary Team / §6.3 Research Workspace:** `steps\236\media_0.png`, `steps\131\media_0.png`
+- **§7.1 Nabd Akhdar 8-stage pipeline:** `steps\137\media_0.png`
+- **§9.3 My Dashboard:** `steps\155\media_0.png`
+- **§10.3 Certificate Verification:** `steps\161\media_0.png`
+- **§12 Admin Dashboard (12 modules):** `steps\167\media_0.png`
+- **§13.1 Impact Analytics chart:** `steps\173\media_0.png`
+- **§16 Color Palette (`#167568`, `#164B40`, `#E1F0E8`, `#F7F8F7`, `#25352F`):** `steps\191\media_0.png`
+- **§18 Checklist (0/25) & Roadmap Gantt:** `steps\197\media_0.png`, `steps\203\media_0.png`, `steps\250\media_0.png`
+
+---
+
+## 6. Final Agreed 10-Step ClimaMedix 2.0 Plan (2-Agent Debate Outcome)
+
+**Core Architecture Rule:** **3 administratively independent pillars** under 1 unified account — buying a course **≠** Fellowship acceptance **≠** Community membership (and graduating a Fellowship does **NOT** auto-activate Community).
+
+| # | Step | Status | Summary |
+|---|---|---|---|
+| **1** | Part A Additive DB Prep (`20261221a` + `20261221c`) | **DONE & LIVE ✅** | `public_profiles` (no `role`), `verify_certificate` RPC (`cr.requested_at`), `cert_requests_select_own_or_admin` |
+| **2** | Test, Clean & Merge `feat/v2-ecosystem` → `main` | **READY (pending user "merge to main")** | All code hardened (`69cefad`), Try 1+2 + Bug Hunters A+B complete |
+| **3** | Part B Destructive RLS Lock (`20261221b`) & Ops Hygiene | **NEXT** | Run AFTER `main` deploy; lock `profiles`, `certificates`, `news_articles`, `publications`; `search_path`; revoke trigger RPCs; Leaked Password Protection; `RESEND_API_KEY` |
+| **4** | Academy Backend Foundation | Pending | `academy_metadata.sql` (`level`, `language`, `price_cents`, `is_fellowship_only`, `prerequisite_course_ids`, `completion_rules`) + disciplines `PATCH` + server guards |
+| **5** | Academy UI Vertical Slice (Mockups #3–6) | Pending | `CourseBuilderPage`, catalog filters, rich details, final-assessment cert gate, separation copy |
+| **6** | Fellowships Route Split & Core API | Pending | Split `/fellows` vs `/fellowships` + `/admin/fellowships`; finish `PATCH update_cohort`; add `fellowship-applications.js` |
+| **7** | Fellowships Core MVP UI (Mockups #7–9) | Pending | Public `/fellowships`, `/admin/fellowships`, structured JSON form editor (no drag-and-drop v1), review panel; remove hardcoded cards in `FellowsPage.jsx` |
+| **8** | Fellowship Training & 2-Track Pipeline (Mockups #10–11) | Pending | `fellowship_training.sql`, `fellowship-enrollments.js`, `CourseReuseLinker` (reviewer-confirmed waivers), `FellowDashboardPage`, sessions/attendance |
+| **9** | 3-Pillar Shell, `My Dashboard` & Community Workspaces (Mockups #1–2, #12–19) | Pending | 3-pillar nav + Homepage path selector + `My Dashboard`; `community_workspaces.sql` (`min 2 disciplines`, Nabd Akhdar 8-stage gates, directory privacy, `opportunities.audience`) |
+| **10** | Certificates v2, Manual Payment Bridge, 13 Emails & Admin Hub (Mockups #20–22) | Pending | `SEQUENCE` IDs (`CMX-2027-CRS/FEL-XXXXXX`), revocation audit log, manual bank-transfer/scholarship bridge, 13 Resend triggers, M&E CSV/Excel exports |

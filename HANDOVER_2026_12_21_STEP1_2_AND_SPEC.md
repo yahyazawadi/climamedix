@@ -1,13 +1,13 @@
 # ClimaMedix Handover — 2026-12-21 (Step 1 Done, Step 2 Tested & Hardened, Ready for Merge → `main`)
 
 > **Resume prompt for next session:**
-> *"Read `HANDOVER_2026_12_21_STEP1_2_AND_SPEC.md`. ALL 10 STEPS of ClimaMedix 2.0 are merged & LIVE on `main` (`9b45934`), all Supabase migrations `20261221a`–`n` are live on `wzytekdfbjlbtvsbxuyi`, and R2 token rotation (`climamedix-pages-r2`, server-only `R2_ACCESS_KEY_ID`/`R2_SECRET_ACCESS_KEY`, deleted `VITE_R2_*`) is deployed. Extra Edge/API hardening (`get-video-url`, `assignments`, `admin-course-analytics`, `network-contact`, `network-membership`) is kept ONLY on `feat/v2-ecosystem` (do NOT merge to `main` without explicit permission)."*
+> *"Read `HANDOVER_2026_12_21_STEP1_2_AND_SPEC.md`. ALL 10 STEPS of ClimaMedix 2.0 + extra Edge/API hardening + nav wiring + shared `PageBanner` refactor + `/admin/fellowships` redesign are merged & LIVE on `main` (`ea81852`) at `https://climamedix.org`, all Supabase migrations `20261221a`–`n` are live on `wzytekdfbjlbtvsbxuyi`, and R2 token rotation (`climamedix-pages-r2`, server-only `R2_ACCESS_KEY_ID`/`R2_SECRET_ACCESS_KEY`, deleted `VITE_R2_*`) is deployed."*
 
 ---
 
 ## 1. Git Branch & Commit Status
 
-- **Current branch:** `feat/v2-ecosystem` (synced with `main` at **`9a6abd0`** — live on `https://climamedix.org`)
+- **Current branch:** `feat/v2-ecosystem` (synced with `main` at **`ea81852`** — live on `https://climamedix.org`)
 - **Supabase CLI:** `npx --yes supabase` **v3.7.0** — `SUPABASE_ACCESS_TOKEN` is saved permanently as a **Windows User env var** via `setx`. Load in PowerShell with:
   ```powershell
   $env:SUPABASE_ACCESS_TOKEN = [System.Environment]::GetEnvironmentVariable('SUPABASE_ACCESS_TOKEN', 'User')
@@ -321,3 +321,33 @@ climamedix.org/ (Home)
 - Events: https://climamedix.org/events · Opportunities: https://climamedix.org/opportunities · Join Us: https://climamedix.org/join
 - Profile: https://climamedix.org/profile · Auth: https://climamedix.org/auth
 - Network sub-pages: https://climamedix.org/network/membership · https://climamedix.org/network/community
+
+---
+
+## 9. Session Log — Navigation, Shared `PageBanner`, Live Smoke Test & `/admin/fellowships` Redesign
+
+### Commits Merged & Pushed to `main` (on top of `9b45934`)
+
+| Commit | Summary | Key Files |
+|---|---|---|
+| `30352a2` | **Extra Edge/API hardening** (merged to `main` with user approval) | `get-video-url/index.ts`, `assignments.js`, `admin-course-analytics.js`, `network-contact.js`, `network-membership.js` |
+| `d9c36e1` | Added Section 7 (Local Dev Preview & Changed Pages Index) | `HANDOVER_2026_12_21_STEP1_2_AND_SPEC.md` |
+| `ebb5ded` | **User paths wiring:** added `/my-dashboard` & `/fellowship/dashboard` to Header dropdown, mobile drawer, and Footer; added `/fellowships` to mobile drawer & Footer; fixed `Manage Fellowships` → `/admin/fellowships` (`manage:fellowships \| manage:disciplines`); removed dead `#debug` link; added `Fellow Dashboard` button to `/fellowships` hero; updated 3 `#debug` test assertions | `Header.jsx`, `Footer.jsx`, `FellowshipsPage.jsx`, `header_and_navigation_matrix.test.jsx` |
+| `9a6abd0` | **Top-level navigation promotion:** added `برامج الزمالة / Fellowships` (`/fellowships`, everyone) and `لوحة حسابي / My Dashboard` (`/my-dashboard`, signed-in) directly to the **desktop top bar**; added `/my-dashboard` and `/fellowship/dashboard` as full-width top-level links in the **mobile drawer** | `Header.jsx` |
+| `d6ac8dc` | Added Section 8 (Live URLs & User Navigation Paths) | `HANDOVER_2026_12_21_STEP1_2_AND_SPEC.md` |
+| `d5850e9` | **Shared `PageBanner` + `MyDashboard` bugfix + ASCII sitemap:** extracted `src/features/shared/components/PageBanner.jsx` (`CLIMAMEDIX_BANNER_GRADIENT` `#15b47a → #004c6d` from `/fellows`) and applied to first 5 pages (`FellowsPage`, `FellowshipsPage`, `FellowDashboardPage`, `FellowshipAdminDashboard`, `MyDashboardPage`); fixed live **`حالة العضوية: 200`** bug in `MyDashboardPage.jsx` (was reading HTTP status `200` from `networkApi.getMyMembership()` instead of `res.data.status` + added AR/EN status labels); added ASCII navigation tree to Section 8 | `PageBanner.jsx`, `FellowsPage.jsx`, `FellowshipsPage.jsx`, `FellowDashboardPage.jsx`, `FellowshipAdminDashboard.jsx`, `MyDashboardPage.jsx`, `step8_9_redteam.test.jsx`, `HANDOVER_2026_12_21_STEP1_2_AND_SPEC.md` |
+| `ea81852` | **Full `PageBanner` rollout + `/admin/fellowships` redesign (22 files):** extended `PageBanner.jsx` (`align`, `dir`, `className`, `style`) and replaced duplicated top gradient banners across all remaining pages (removing duplicate CSS gradients in `CourseBuilderPage.css`, `LegalPage.css`, `network.css`, `ArticleEditorPage.css`); redesigned `/admin/fellowships` body to match ClimaMedix admin dashboards (`#f8fafc`, `Tajawal`/`Outfit`, full-width `1140px` segmented pill tab bar with `lucide-preact` icons, navy `#0b2849` active tab + `#15b47a` icon accent, styled cohort selector bar, `AlertCircle` error alert, dashed `FolderOpen` empty state, `embedded` prop on `FellowshipProgramsSection.jsx` leaving `/fellows` untouched) | `PageBanner.jsx`, `FellowshipAdminDashboard.jsx`, `FellowshipProgramsSection.jsx`, `CertificateAuditDashboard.jsx`, `SliderManagerPage.jsx`, `EventsPage.jsx`, `JoinUsPage.jsx`, `CourseBuilderPage.jsx/css`, `LearningHubPage.jsx`, `CopyrightPolicyPage.jsx`, `PrivacyPolicyPage.jsx`, `LegalPage.css`, `NetworkUi.jsx`, `network.css`, `ArticleEditorPage.jsx/css`, `NewsPage.jsx`, `OpportunitiesPage.jsx`, `ResearchDetailPage.jsx`, `ResearchHubPage.jsx`, `ResearchUploadPage.jsx` |
+
+### Live Browser Smoke Test Results (2026-12-21, authenticated as Yahya Amoodi)
+- **`/fellowships`:** HTTP `200` on `/api/fellowships` & `/api/fellowship-applications`, 0 console errors.
+- **`/fellowship/dashboard`:** HTTP `200` on `/api/fellowship-enrollments`, 0 console errors.
+- **`/admin/fellowships`:** HTTP `200` on `/api/fellowships?includeDrafts=true`, 0 console errors.
+- **`/my-dashboard`:** HTTP `200` on `/api/fellowship-applications`, `/api/fellowship-enrollments`, `/api/network-membership`, 0 console errors *(caught & fixed `حالة العضوية: 200` bug in `d5850e9`)*.
+
+### Test & Build Status
+- `step7_fellowships_ui.test.jsx`, `v2_ui_edge_cases.test.jsx`, `v2_ecosystem_permissions_and_gating.test.jsx`: **95/95 passed**
+- `step8_fellowship_training.test.jsx`: **6/6 passed**
+- `red_flags_wave3_network_people.test.jsx`: **11/11 passed**
+- `npm run build`: **passed** (`2.27s`)
+- **Known pre-existing test debt (untouched):** 4 `#research` header link assertions in `header_and_navigation_matrix.test.jsx`; 2 API red-team tests in `step8_9_redteam.test.jsx` asserting old unhardened behavior.
+- **Note on local dev:** `npm run dev` (Vite `localhost:9090`) does **not** execute Cloudflare Pages Functions under `functions/api/*` (only `/api/assets`), so API-backed pages throw `Invalid fellowships response format` locally unless run via `wrangler pages dev` or tested on `https://climamedix.org`.

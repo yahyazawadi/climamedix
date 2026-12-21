@@ -7,7 +7,7 @@
 
 ## 1. Git Branch & Commit Status
 
-- **Current branch:** `feat/v2-ecosystem` (`main` is at `9b45934`; new Edge/API hardening stays strictly on `feat/v2-ecosystem`)
+- **Current branch:** `feat/v2-ecosystem` (synced with `main` at **`9a6abd0`** — live on `https://climamedix.org`)
 - **Supabase CLI:** `npx --yes supabase` **v3.7.0** — `SUPABASE_ACCESS_TOKEN` is saved permanently as a **Windows User env var** via `setx`. Load in PowerShell with:
   ```powershell
   $env:SUPABASE_ACCESS_TOKEN = [System.Environment]::GetEnvironmentVariable('SUPABASE_ACCESS_TOKEN', 'User')
@@ -212,3 +212,49 @@
 - **Network Pages:** `http://localhost:9090/network` · `http://localhost:9090/network/membership` · `http://localhost:9090/network/community` · `http://localhost:9090/admin/network`
 - **Admin Dashboards:** `http://localhost:9090/admin/users` · `http://localhost:9090/admin/stats` · `http://localhost:9090/admin/certificates` · `http://localhost:9090/admin/slider`
 - **Auth:** `http://localhost:9090/auth`
+
+---
+
+## 8. Live URLs & User Navigation Paths (`main` @ `9a6abd0`)
+
+> **Commits:** `ebb5ded` (wired missing paths across Header dropdown, mobile drawer, Footer, `/fellowships` hero; fixed `Manage Fellowships` → `/admin/fellowships`; removed dead `#debug` link) and `9a6abd0` (promoted `Fellowships` & `My Dashboard` to top-level desktop header + top-level mobile drawer links).
+
+### New / Core V2 Pages — How Users Reach Them
+
+| Page | Live URL | Access | Desktop Top Bar | Account Dropdown (`حسابي / My Account`) | Mobile Drawer | Footer | In-Page Entry |
+|---|---|---|---|---|---|---|---|
+| **My Dashboard** (3-pillar hub) | https://climamedix.org/my-dashboard | Signed-in user | `لوحة حسابي / My Dashboard` | Top button | Top-level link + chip | `My Account` column | — |
+| **Fellowships** (public & apply) | https://climamedix.org/fellowships | Public | `برامج الزمالة / Fellowships` | — | Top-level link | `Quick Links` column | `/fellows` CTA, `/my-dashboard` |
+| **Fellow Dashboard** (tracks & waivers) | https://climamedix.org/fellowship/dashboard | Signed-in user | — *(via `My Dashboard` or `Fellowships`)* | Button | Top-level link + chip | `My Account` column | `/my-dashboard`, `/fellowships` hero |
+| **Fellowships Admin** (programmes, form builder, course linker, review/CSV) | https://climamedix.org/admin/fellowships | `manage:fellowships` or `manage:disciplines` | — | `إدارة الزمالات / Manage Fellowships` | Chip | — | `/fellowships` hero *(managers only)* |
+| **Fellows & Alumni** | https://climamedix.org/fellows | Public | `الزملاء والخريجون / Fellows` | — | Top-level link | — | — |
+| **Learning Hub** (Academy) | https://climamedix.org/courses | Public | `المركز التعليمي / Learning Hub` | — | Top-level link | `Quick Links` & `My Account` | `/my-dashboard` |
+| **Our Community** (Network) | https://climamedix.org/network | Public *(member actions gated server-side)* | `مجتمعنا / Our Community` | — | Top-level link | — | `/my-dashboard` |
+
+### Admin & Creator Pages (Permission-Gated)
+
+| Page | Live URL | Permission | Entry Path |
+|---|---|---|---|
+| **User Management** | https://climamedix.org/admin/users | `manage:system` or `approve:users` | Account Dropdown → `إدارة المستخدمين` / Mobile chip |
+| **Course Builder** | https://climamedix.org/admin/courses | `manage:any_course`, `manage:courses`, or `write:courses` | Account Dropdown → `منشئ المساقات` / Mobile chip |
+| **Network Admin** | https://climamedix.org/admin/network | `manage:network` | Account Dropdown → `إدارة شبكة المهنيين` / Mobile chip |
+| **Certificate Audit** | https://climamedix.org/admin/certificates | `issue:certs` or `manage:system` | Account Dropdown → `تدقيق الشهادات` / Mobile chip |
+| **Slider Manager** | https://climamedix.org/admin/slider | `manage:slider` | Account Dropdown → `إدارة الرئيسية` |
+| **Statistics** | https://climamedix.org/admin/stats | `view:user_stats` *(superadmin in dropdown)* | Account Dropdown → `الإحصائيات` / Mobile chip |
+| **Research Upload** | https://climamedix.org/research-upload | `write:research` | `/research` (via Account Dropdown → `إدارة البحث`) |
+| **Article Editor** | https://climamedix.org/write-article | `write:articles` or `manage:any_article` | `/news` (via Account Dropdown → `إدارة المقالات`) or Footer → `كتابة مقال` |
+
+### Standard User Journeys
+
+1. **Guest discovering Fellowships:** Desktop/Mobile header → `برامج الزمالة / Fellowships` (`/fellowships`) → browse open cohorts → click Apply (prompts sign-in if logged out) → submit application.
+2. **Signed-in user navigating all 3 pillars:** Desktop/Mobile header → `لوحة حسابي / My Dashboard` (`/my-dashboard`) → jump to **Academy** (`/courses`), **Fellowships** (`/fellowships` or `/fellowship/dashboard`), or **Community** (`/network`).
+3. **Accepted Fellow:** Header → `برامج الزمالة` → `لوحة الزميل` (or `My Dashboard` → `Fellow Dashboard`) → `/fellowship/dashboard` for tracks, linked courses, and waivers.
+4. **Fellowship Manager / Admin:** Account Dropdown → `إدارة الزمالات / Manage Fellowships` (or `/fellowships` hero button) → `/admin/fellowships` for programmes/cohorts, linked courses, form builder, applicant review, and CSV export.
+5. **Certificate verification (public):** Direct link `/verify/<CERT-ID>` (no login required; non-PII RPC).
+
+### Other Public Live Links
+
+- Home: https://climamedix.org/ · About: https://climamedix.org/about · Research: https://climamedix.org/research · News: https://climamedix.org/news
+- Events: https://climamedix.org/events · Opportunities: https://climamedix.org/opportunities · Join Us: https://climamedix.org/join
+- Profile: https://climamedix.org/profile · Auth: https://climamedix.org/auth
+- Network sub-pages: https://climamedix.org/network/membership · https://climamedix.org/network/community

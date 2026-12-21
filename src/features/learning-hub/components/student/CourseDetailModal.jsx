@@ -223,6 +223,21 @@ export function CourseDetailModal({ lang = 'ar', course, userId, userProfile: pr
       alert(lang === 'ar' ? 'يرجى إدخال اسمك باللغتين العربية والإنجليزية.' : 'Please enter your name in both Arabic and English.');
       return;
     }
+
+    // Step 5: Enforce completion_rules.require_final_assessment if configured on the course
+    if (course?.completion_rules?.require_final_assessment) {
+      const quizLessons = allLessons.filter((l) => l.is_quiz);
+      const pendingQuizzes = quizLessons.filter((l) => !completedSet.has(l.id));
+      if (pendingQuizzes.length > 0) {
+        alert(
+          lang === 'ar'
+            ? 'يجب اجتياز التقييم النهائي/الاختبارات المطلوبة قبل طلب الشهادة.'
+            : 'Please complete the required final assessment/quizzes before requesting your certificate.'
+        );
+        return;
+      }
+    }
+
     setCertRequestLoading(true);
 
     const isMock = import.meta.env.DEV && typeof window !== 'undefined' && (new URLSearchParams(window.location.search).get('mock') === '1' || new URLSearchParams(window.location.search).get('mockClaim') === '1');

@@ -161,6 +161,36 @@ export async function adminDeleteQuestion(questionId) {
   if (error) throw error;
 }
 
+// ─── ADMIN COURSE DISCIPLINE TAGGING ──────────────────────────────────────────
+
+export async function adminFetchCourseDisciplines(courseId) {
+  const { data, error } = await supabase
+    .from('course_disciplines')
+    .select('discipline_id')
+    .eq('course_id', courseId);
+  if (error) throw error;
+  return (data || []).map((r) => r.discipline_id);
+}
+
+export async function adminSetCourseDisciplines(courseId, disciplineIds = []) {
+  const { error: delErr } = await supabase
+    .from('course_disciplines')
+    .delete()
+    .eq('course_id', courseId);
+  if (delErr) throw delErr;
+
+  const uniqueIds = Array.from(new Set(disciplineIds.filter(Boolean)));
+  if (uniqueIds.length === 0) return [];
+
+  const rows = uniqueIds.map((discipline_id) => ({ course_id: courseId, discipline_id }));
+  const { data, error: insErr } = await supabase
+    .from('course_disciplines')
+    .insert(rows)
+    .select();
+  if (insErr) throw insErr;
+  return data || [];
+}
+
 // ─── R2 VIDEO UPLOAD ──────────────────────────────────────────────────────────
 
 /**

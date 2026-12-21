@@ -32,8 +32,11 @@ export function CustomAudioPlayer({ src, title = 'Audio Track', userId, lessonId
 
   const flushingRef = useRef(false);
 
+  const prevSrcRef = useRef(src);
   const activeLessonRef = useRef(lessonId);
   useEffect(() => {
+    const srcChanged = prevSrcRef.current !== src;
+    prevSrcRef.current = src;
     activeLessonRef.current = lessonId;
     telemetry.current = {
       maxPercentage: 0,
@@ -43,7 +46,11 @@ export function CustomAudioPlayer({ src, title = 'Audio Track', userId, lessonId
     };
     setIsPlaying(false);
     setCurrentTime(0);
-    setDuration(0);
+    if (srcChanged) {
+      setDuration(0);
+    } else if (audioRef.current && Number.isFinite(audioRef.current.duration) && audioRef.current.duration > 0) {
+      setDuration(audioRef.current.duration);
+    }
   }, [lessonId, src]);
 
   const flushTelemetry = async () => {

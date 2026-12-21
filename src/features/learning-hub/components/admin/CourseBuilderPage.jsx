@@ -21,8 +21,11 @@ import {
   adminCreateQuestion,
   adminCreateOption,
   adminDeleteQuiz,
-  adminDeleteQuestion
+  adminDeleteQuestion,
+  adminFetchCourseDisciplines,
+  adminSetCourseDisciplines,
 } from '../../services/adminLmsService';
+import { fetchActiveDisciplines } from '../../services/academyCatalogService';
 import './CourseBuilderPage.css';
 import { useLmsDragDrop } from '../../hooks/useLmsDragDrop';
 import { RichTextEditor } from '../../../shared/components/RichTextEditor';
@@ -82,8 +85,22 @@ export function CourseBuilderPage({ lang = 'ar', onNavigate }) {
     cover_image: '',
     duration: '',
     full_access_permission_key: 'view:all_courses',
-    teaser_permission_key: 'view:free_content'
+    teaser_permission_key: 'view:free_content',
+    level: 'beginner',
+    language: 'bilingual',
+    price_cents: 0,
+    currency: 'USD',
+    is_fellowship_only: false,
+    is_published: true,
+    estimated_minutes: '',
+    completion_rules: {
+      require_all_lessons: true,
+      min_quiz_score: null,
+      require_final_assessment: false,
+    },
   });
+  const [availableDisciplines, setAvailableDisciplines] = useState([]);
+  const [selectedDisciplineIds, setSelectedDisciplineIds] = useState([]);
 
   // Modal / Form state for Module
   const [showModuleModal, setShowModuleModal] = useState(false);
@@ -215,10 +232,24 @@ export function CourseBuilderPage({ lang = 'ar', onNavigate }) {
   async function saveCourse(e) {
     e.preventDefault();
     try {
+      const payload = {
+        ...courseForm,
+        price_cents: Math.max(0, Math.round(Number(courseForm.price_cents) || 0)),
+        estimated_minutes: courseForm.estimated_minutes === '' || courseForm.estimated_minutes === null
+          ? null
+          : Math.max(0, Math.round(Number(courseForm.estimated_minutes) || 0)),
+      };
+      let saved;
       if (editingCourse) {
-        await adminUpdateCourse(editingCourse.id, courseForm);
+        saved = await adminUpdateCourse(editingCourse.id, payload);
       } else {
-        await adminCreateCourse(courseForm);
+        saved = await adminCreateCourse(payload);
+      }
+      const targetCourseId = saved?.id || editingCourse?.id;
+      if (targetCourseId && typeof adminSetCourseDisciplines === 'function') {
+        await adminSetCourseDisciplines(targetCourseId, selectedDisciplineIds).catch((discErr) => {
+          console.warn('Failed to save course disciplines:', discErr);
+        });
       }
       setShowCourseModal(false);
       loadCourses();
@@ -256,8 +287,27 @@ export function CourseBuilderPage({ lang = 'ar', onNavigate }) {
       cover_image: course.cover_image || '',
       duration: course.duration || '',
       full_access_permission_key: course.full_access_permission_key || 'view:all_courses',
-      teaser_permission_key: course.teaser_permission_key || 'view:free_content'
+      teaser_permission_key: course.teaser_permission_key || 'view:free_content',
+      level: course.level || 'beginner',
+      language: course.language || 'bilingual',
+      price_cents: Number(course.price_cents) || 0,
+      currency: course.currency || 'USD',
+      is_fellowship_only: Boolean(course.is_fellowship_only),
+      is_published: course.is_published !== false,
+      estimated_minutes: course.estimated_minutes ?? '',
+      completion_rules: {
+        require_all_lessons: course.completion_rules?.require_all_lessons !== false,
+        min_quiz_score: course.completion_rules?.min_quiz_score ?? null,
+        require_final_assessment: Boolean(course.completion_rules?.require_final_assessment),
+      },
     });
+    setSelectedDisciplineIds([]);
+    if (typeof fetchActiveDisciplines === 'function') {
+      fetchActiveDisciplines().then((d) => setAvailableDisciplines(Array.isArray(d) ? d : [])).catch(() => {});
+    }
+    if (typeof adminFetchCourseDisciplines === 'function' && course?.id) {
+      adminFetchCourseDisciplines(course.id).then((ids) => setSelectedDisciplineIds(Array.isArray(ids) ? ids : [])).catch(() => {});
+    }
     setShowCourseModal(true);
   }
 
@@ -826,6 +876,127 @@ export function CourseBuilderPage({ lang = 'ar', onNavigate }) {
                   </select>
                 </div>
               </div>
+
+              <div className="cb-form-row">
+                <div className="cb-form-group">
+                  <label>{lang === 'ar' ? 'المستوى' : 'Level'}</label>
+                  <select
+                    value={courseForm.level}
+                    onChange={e => setCourseForm({ ...courseForm, level: e.target.value })}
+                  >
+                    <option value="beginner">{lang === 'ar' ? 'مبتدئ' : 'Beginner'}</option>
+                    <option value="intermediate">{lang === 'ar' ? 'متوسط' : 'Intermediate'}</option>
+                    <option value="advanced">{lang === 'ar' ? 'متقدم' : 'Advanced'}</option>
+                  </select>
+                </div>
+                <div className="cb-form-group">
+                  <label>{lang === 'ar' ? 'لغة المساق' : 'Language'}</label>
+                  <select
+                    value={courseForm.language}
+                    onChange={e => setCourseForm({ ...courseForm, language: e.target.value })}
+                  >
+                    <option value="bilingual">{lang === 'ar' ? 'ثنائي اللغة' : 'Bilingual'}</option>
+                    <option value="ar">{lang === 'ar' ? 'عربي' : 'Arabic'}</option>
+                    <option value="en">{lang === 'ar' ? 'إنجليزي' : 'English'}</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="cb-form-row">
+                <div className="cb-form-group">
+                  <label>{lang === 'ar' ? 'السعر (بالسنت، 0 = مجاني)' : 'Price (cents, 0 = Free)'}</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={courseForm.price_cents}
+                    onInput={e => setCourseForm({ ...courseForm, price_cents: e.target.value })}
+                  />
+                </div>
+                <div className="cb-form-group">
+                  <label>{lang === 'ar' ? 'العملة' : 'Currency'}</label>
+                  <select
+                    value={courseForm.currency}
+                    onChange={e => setCourseForm({ ...courseForm, currency: e.target.value })}
+                  >
+                    <option value="USD">USD</option>
+                    <option value="EUR">EUR</option>
+                    <option value="SAR">SAR</option>
+                    <option value="JOD">JOD</option>
+                    <option value="EGP">EGP</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="cb-form-row" style={{ flexWrap: 'wrap', gap: '14px' }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '13px' }}>
+                  <input
+                    type="checkbox"
+                    checked={courseForm.is_published !== false}
+                    onChange={e => setCourseForm({ ...courseForm, is_published: e.target.checked })}
+                  />
+                  {lang === 'ar' ? 'منشور في الكتالوج' : 'Published in catalog'}
+                </label>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '13px' }}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(courseForm.is_fellowship_only)}
+                    onChange={e => setCourseForm({ ...courseForm, is_fellowship_only: e.target.checked })}
+                  />
+                  {lang === 'ar' ? 'مخصص للزمالة فقط' : 'Fellowship-only course'}
+                </label>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '13px' }}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(courseForm.completion_rules?.require_final_assessment)}
+                    onChange={e => setCourseForm({
+                      ...courseForm,
+                      completion_rules: {
+                        ...(courseForm.completion_rules || {}),
+                        require_final_assessment: e.target.checked,
+                      },
+                    })}
+                  />
+                  {lang === 'ar' ? 'يتطلب اجتياز التقييم النهائي للشهادة' : 'Require final assessment for certificate'}
+                </label>
+              </div>
+
+              {availableDisciplines.length > 0 && (
+                <div className="cb-form-group">
+                  <label>{lang === 'ar' ? 'التخصصات المرتبطة' : 'Disciplines'}</label>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                    {availableDisciplines.map((d) => {
+                      const checked = selectedDisciplineIds.includes(d.id);
+                      return (
+                        <label
+                          key={d.id}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            padding: '5px 10px',
+                            borderRadius: '999px',
+                            border: `1px solid ${checked ? '#167568' : '#cbd5e1'}`,
+                            background: checked ? '#e1f0e8' : '#fff',
+                            fontSize: '12.5px',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => {
+                              setSelectedDisciplineIds((prev) =>
+                                prev.includes(d.id) ? prev.filter((id) => id !== d.id) : [...prev, d.id]
+                              );
+                            }}
+                          />
+                          {lang === 'ar' ? (d.name_ar || d.name_en) : (d.name_en || d.name_ar)}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div className="cb-form-actions">
                 <Button type="button" variant="outline" onClick={() => setShowCourseModal(false)}>{lang === 'ar' ? 'إلغاء' : 'Cancel'}</Button>

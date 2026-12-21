@@ -36,7 +36,7 @@ export async function fetchEnrollments(userId) {
 }
 
 /**
- * Enroll the current user in a course.
+ * Enroll the current user in a course (direct insert guarded by DB trigger).
  */
 export async function enrollInCourse(userId, courseId) {
   const { data, error } = await supabase
@@ -47,6 +47,42 @@ export async function enrollInCourse(userId, courseId) {
 
   if (error) throw error;
   return data;
+}
+
+/**
+ * Enroll the current user via server-side /api/academy-enroll endpoint.
+ * Returns structured guard errors (fellowship_only, prerequisites_not_met, payment_required).
+ */
+export async function enrollInCourseViaApi(courseId) {
+  const { data: sessionData } = await supabase.auth.getSession();
+  const token = sessionData?.session?.access_token;
+  if (!token) {
+    const err = new Error('Authentication required');
+    err.code = 'unauthorized';
+    err.status = 401;
+    throw err;
+  }
+
+  const res = await fetch('/api/academy-enroll', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ course_id: courseId }),
+  });
+
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(payload.error || `Enrollment failed (${res.status})`);
+    err.code = payload.error || 'enrollment_blocked';
+    err.status = res.status;
+    err.missing_prerequisites = payload.missing_prerequisites || [];
+    err.price_cents = payload.price_cents;
+    err.currency = payload.currency;
+    throw err;
+  }
+  return payload;
 }
 
 /**

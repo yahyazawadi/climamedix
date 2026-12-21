@@ -14,6 +14,10 @@ import {
   issueCertificate,
   fetchUserCertificates,
 } from '../../services/lmsService';
+import {
+  fetchActiveDisciplines,
+  fetchCourseDisciplinesMap,
+} from '../../services/academyCatalogService';
 import { matchEntityByShortOrFullId, toShortId } from '../../../../utils/shortId';
 
 export function LearningHubPage({ lang, onNavigate }) {
@@ -35,6 +39,15 @@ export function LearningHubPage({ lang, onNavigate }) {
   const [activeTab, setActiveTab] = useState('discover'); // 'discover' | 'my-courses'
   const [continueAsGuest, setContinueAsGuest] = useState(false);
 
+  // Step 5: Dynamic catalog filters (disciplines, level, language, access, search)
+  const [disciplines, setDisciplines] = useState([]);
+  const [courseDiscMap, setCourseDiscMap] = useState({});
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterDiscipline, setFilterDiscipline] = useState('all');
+  const [filterLevel, setFilterLevel] = useState('all');
+  const [filterLanguage, setFilterLanguage] = useState('all');
+  const [filterAccess, setFilterAccess] = useState('all'); // 'all' | 'free' | 'paid' | 'fellowship_only'
+
   // ─── Load Data ───────────────────────────────────────────────────────────
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -54,10 +67,12 @@ export function LearningHubPage({ lang, onNavigate }) {
   async function loadData() {
     setLoading(true);
     try {
-      const [courses, initialEnrollments, certs] = await Promise.all([
+      const [courses, initialEnrollments, certs, activeDiscs, discMap] = await Promise.all([
         fetchCourses(),
         user ? fetchEnrollments(user.id) : Promise.resolve([]),
         user ? fetchUserCertificates(user.id) : Promise.resolve([]),
+        fetchActiveDisciplines().catch(() => []),
+        fetchCourseDisciplinesMap().catch(() => ({})),
       ]);
 
       const safeCourses = Array.isArray(courses) ? courses : [];
@@ -66,6 +81,8 @@ export function LearningHubPage({ lang, onNavigate }) {
 
       setAllCourses(safeCourses);
       setUserCerts(safeCerts);
+      setDisciplines(Array.isArray(activeDiscs) ? activeDiscs : []);
+      setCourseDiscMap(discMap && typeof discMap === 'object' ? discMap : {});
 
       // Enrich each enrollment with progress data
       const enriched = await Promise.all(
@@ -173,7 +190,28 @@ export function LearningHubPage({ lang, onNavigate }) {
       setActiveTab('my-courses');
     } catch (err) {
       console.error('Enrollment error:', err);
-      alert(lang === 'ar' ? 'حدث خطأ أثناء التسجيل' : 'Error during enrollment');
+      const rawMsg = String(err?.code || err?.message || '');
+      let msg;
+      if (rawMsg.includes('fellowship_only')) {
+        msg = lang === 'ar'
+          ? 'هذا المساق مخصص لمنتسبي برنامج الزمالة فقط.'
+          : 'This course is reserved for Fellowship cohort participants.';
+      } else if (rawMsg.includes('prerequisites_not_met')) {
+        msg = lang === 'ar'
+          ? 'يرجى إتمام المساقات المتطلبة مسبقاً قبل التسجيل في هذا المساق.'
+          : 'Please complete the required prerequisite courses before enrolling.';
+      } else if (rawMsg.includes('payment_required')) {
+        msg = lang === 'ar'
+          ? 'هذا المساق مدفوع ويتطلب إتمام الدفع أو الحصول على منحة قبل التسجيل.'
+          : 'This is a paid course and requires payment or scholarship approval before enrolling.';
+      } else if (rawMsg.includes('course_unpublished')) {
+        msg = lang === 'ar'
+          ? 'هذا المساق غير متاح للتسجيل حالياً.'
+          : 'This course is currently unpublished.';
+      } else {
+        msg = lang === 'ar' ? 'حدث خطأ أثناء التسجيل' : 'Error during enrollment';
+      }
+      alert(msg);
     } finally {
       enrollingRef.current = false;
       setEnrollingId(null);
@@ -339,6 +377,37 @@ export function LearningHubPage({ lang, onNavigate }) {
     ...completedCourses.map(c => c.id),
   ]);
 
+  const filteredCourses = allCourses.filter((c) => {
+    if (c.is_published === false && !hasPermission('manage:any_course')) return false;
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      const hay = `${c.title_ar || ''} ${c.title_en || ''} ${c.description_ar || ''} ${c.description_en || ''} ${c.category || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    if (filterDiscipline !== 'all') {
+      const tags = courseDiscMap[c.id] || [];
+      if (!tags.includes(filterDiscipline)) return false;
+    }
+    if (filterLevel !== 'all' && (c.level || 'beginner') !== filterLevel) return false;
+    if (filterLanguage !== 'all' && (c.language || 'bilingual') !== filterLanguage) return false;
+    if (filterAccess === 'fellowship_only' && !c.is_fellowship_only) return false;
+    if (filterAccess === 'paid' && !(Number(c.price_cents) > 0)) return false;
+    if (filterAccess === 'free' && (c.is_fellowship_only || Number(c.price_cents) > 0)) return false;
+    return true;
+  });
+
+  const LEVEL_LABELS = {
+    beginner: lang === 'ar' ? 'مبتدئ' : 'Beginner',
+    intermediate: lang === 'ar' ? 'متوسط' : 'Intermediate',
+    advanced: lang === 'ar' ? 'متقدم' : 'Advanced',
+  };
+
+  const LANG_LABELS = {
+    ar: lang === 'ar' ? 'عربي' : 'Arabic',
+    en: lang === 'ar' ? 'إنجليزي' : 'English',
+    bilingual: lang === 'ar' ? 'ثنائي اللغة' : 'Bilingual',
+  };
+
   // ─── Render ───────────────────────────────────────────────────────────────
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f8fafc', direction: lang === 'ar' ? 'rtl' : 'ltr' }}>
@@ -402,12 +471,103 @@ export function LearningHubPage({ lang, onNavigate }) {
         {/* ── Tab: Discover ── */}
         {activeTab === 'discover' && (
           <div>
+            {/* Pillar separation notice (ClimaMedix 2.0 core architecture rule) */}
+            <div style={{
+              marginBottom: '20px',
+              padding: '12px 16px',
+              borderRadius: '12px',
+              background: '#e1f0e8',
+              border: '1px solid rgba(22, 117, 104, 0.25)',
+              color: '#164b40',
+              fontSize: '13.5px',
+              lineHeight: '1.6',
+            }}>
+              {lang === 'ar'
+                ? 'ملاحظة: التسجيل في مساقات الأكاديمية أو إتمامها مستقل إدارياً عن القبول في برامج الزمالة أو عضوية المجتمع.'
+                : 'Note: Enrolling in or completing Academy courses is independent from Fellowship acceptance and Community membership.'}
+            </div>
+
+            {/* Catalog filter bar (shown when multiple courses or filters exist) */}
+            {(allCourses.length > 1 || disciplines.length > 0) && (
+              <div style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '10px',
+                marginBottom: '24px',
+                padding: '14px',
+                borderRadius: '14px',
+                background: '#ffffff',
+                border: '1px solid rgba(11, 40, 73, 0.1)',
+                boxShadow: '0 4px 16px rgba(11, 40, 73, 0.04)',
+              }}>
+                <input
+                  type="search"
+                  aria-label={lang === 'ar' ? 'بحث في المساقات' : 'Search courses'}
+                  placeholder={lang === 'ar' ? 'ابحث في المساقات...' : 'Search courses...'}
+                  value={searchQuery}
+                  onInput={(e) => setSearchQuery(e.target.value)}
+                  style={{ flex: '1 1 200px', minWidth: '180px', padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(11,40,73,0.18)', fontSize: '13.5px' }}
+                />
+                {disciplines.length > 0 && (
+                  <select
+                    aria-label={lang === 'ar' ? 'تصفية حسب التخصص' : 'Filter by discipline'}
+                    value={filterDiscipline}
+                    onChange={(e) => setFilterDiscipline(e.target.value)}
+                    style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(11,40,73,0.18)', fontSize: '13.5px', background: '#fff' }}
+                  >
+                    <option value="all">{lang === 'ar' ? 'كل التخصصات' : 'All disciplines'}</option>
+                    {disciplines.map((d) => (
+                      <option key={d.id} value={d.id}>{lang === 'ar' ? (d.name_ar || d.name_en) : (d.name_en || d.name_ar)}</option>
+                    ))}
+                  </select>
+                )}
+                <select
+                  aria-label={lang === 'ar' ? 'تصفية حسب المستوى' : 'Filter by level'}
+                  value={filterLevel}
+                  onChange={(e) => setFilterLevel(e.target.value)}
+                  style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(11,40,73,0.18)', fontSize: '13.5px', background: '#fff' }}
+                >
+                  <option value="all">{lang === 'ar' ? 'كل المستويات' : 'All levels'}</option>
+                  <option value="beginner">{LEVEL_LABELS.beginner}</option>
+                  <option value="intermediate">{LEVEL_LABELS.intermediate}</option>
+                  <option value="advanced">{LEVEL_LABELS.advanced}</option>
+                </select>
+                <select
+                  aria-label={lang === 'ar' ? 'تصفية حسب اللغة' : 'Filter by language'}
+                  value={filterLanguage}
+                  onChange={(e) => setFilterLanguage(e.target.value)}
+                  style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(11,40,73,0.18)', fontSize: '13.5px', background: '#fff' }}
+                >
+                  <option value="all">{lang === 'ar' ? 'كل اللغات' : 'All languages'}</option>
+                  <option value="ar">{LANG_LABELS.ar}</option>
+                  <option value="en">{LANG_LABELS.en}</option>
+                  <option value="bilingual">{LANG_LABELS.bilingual}</option>
+                </select>
+                <select
+                  aria-label={lang === 'ar' ? 'تصفية حسب الوصول' : 'Filter by access'}
+                  value={filterAccess}
+                  onChange={(e) => setFilterAccess(e.target.value)}
+                  style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(11,40,73,0.18)', fontSize: '13.5px', background: '#fff' }}
+                >
+                  <option value="all">{lang === 'ar' ? 'الكل' : 'All access'}</option>
+                  <option value="free">{lang === 'ar' ? 'مجاني' : 'Free'}</option>
+                  <option value="paid">{lang === 'ar' ? 'مدفوع' : 'Paid'}</option>
+                  <option value="fellowship_only">{lang === 'ar' ? 'للزمالة فقط' : 'Fellowship only'}</option>
+                </select>
+              </div>
+            )}
+
             {loading ? (
               <LoadingSkeleton />
-            ) : allCourses.length === 0 ? (
-              <EmptyState lang={lang} message={lang === 'ar' ? 'لا توجد مساقات متاحة حالياً.' : 'No courses available yet.'} />
-            ) : allCourses.length === 1 ? (() => {
-              const course = allCourses[0];
+            ) : filteredCourses.length === 0 ? (
+              <EmptyState
+                lang={lang}
+                message={allCourses.length === 0
+                  ? (lang === 'ar' ? 'لا توجد مساقات متاحة حالياً.' : 'No courses available yet.')
+                  : (lang === 'ar' ? 'لا توجد مساقات مطابقة لمعايير البحث.' : 'No courses match your filters.')}
+              />
+            ) : filteredCourses.length === 1 ? (() => {
+              const course = filteredCourses[0];
               const access = getCourseAccess(course);
               const isAlreadyEnrolled = enrolledCourseIds.has(course.id);
               const title = lang === 'ar' ? course.title_ar : (course.title_en || course.title_ar);
@@ -564,7 +724,7 @@ export function LearningHubPage({ lang, onNavigate }) {
               );
             })() : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '28px' }}>
-                {allCourses.map(course => {
+                {filteredCourses.map(course => {
                   const access = getCourseAccess(course);
                   const isAlreadyEnrolled = enrolledCourseIds.has(course.id);
                   const title = lang === 'ar' ? course.title_ar : (course.title_en || course.title_ar);
@@ -615,6 +775,31 @@ export function LearningHubPage({ lang, onNavigate }) {
                       {/* Body */}
                       <div style={{ padding: '20px', flexGrow: 1, display: 'flex', flexDirection: 'column', gap: '10px' }}>
                         <h3 style={{ color: '#0b2849', fontSize: '16px', fontWeight: 'bold', margin: 0, lineHeight: '1.4' }}>{title}</h3>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                          {course.level && (
+                            <span style={{ fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: '#f1f5f9', color: '#334155' }}>
+                              {LEVEL_LABELS[course.level] || course.level}
+                            </span>
+                          )}
+                          {course.language && (
+                            <span style={{ fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: '#eff6ff', color: '#1d4ed8' }}>
+                              {LANG_LABELS[course.language] || course.language}
+                            </span>
+                          )}
+                          {course.is_fellowship_only ? (
+                            <span style={{ fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: '#fef3c7', color: '#92400e' }}>
+                              {lang === 'ar' ? 'للزمالة فقط' : 'Fellowship Only'}
+                            </span>
+                          ) : Number(course.price_cents) > 0 ? (
+                            <span style={{ fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: '#ede9fe', color: '#5b21b6' }}>
+                              {`${(Number(course.price_cents) / 100).toFixed(0)} ${course.currency || 'USD'}`}
+                            </span>
+                          ) : (
+                            <span style={{ fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: '#e1f0e8', color: '#164b40' }}>
+                              {lang === 'ar' ? 'مجاني' : 'Free'}
+                            </span>
+                          )}
+                        </div>
                         {desc && <p style={{ color: 'rgba(11,40,73,0.65)', fontSize: '13px', lineHeight: '1.6', margin: 0 }}>{desc.slice(0, 120)}{desc.length > 120 ? '…' : ''}</p>}
                         {course.duration && (
                           <span style={{ fontSize: '12px', color: '#15b47a', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '4px' }}>

@@ -24,10 +24,18 @@ export function QuizWidget({ quizData, onQuizFinished, onSubmitAnswers, onClose,
   const [questionResults, setQuestionResults] = useState(initialQuestionResults);
   const [serverGradedSummary, setServerGradedSummary] = useState(false);
 
-  const prevQuizIdRef = useRef(quizData?.id);
+  const prevQuizStateRef = useRef({ id: quizData?.id, reviewMode, pastScore, passingScore });
   useEffect(() => {
-    if (prevQuizIdRef.current === quizData?.id) return;
-    prevQuizIdRef.current = quizData?.id;
+    const prev = prevQuizStateRef.current;
+    if (
+      prev.id === quizData?.id &&
+      prev.reviewMode === reviewMode &&
+      prev.pastScore === pastScore &&
+      prev.passingScore === passingScore
+    ) {
+      return;
+    }
+    prevQuizStateRef.current = { id: quizData?.id, reviewMode, pastScore, passingScore };
     setCurrentIndex(0);
     setSelectedOptionIds({});
     selectionsRef.current = {};

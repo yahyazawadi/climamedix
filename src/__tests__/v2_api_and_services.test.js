@@ -593,7 +593,7 @@ describe('functions/api/fellowships.js', () => {
               fellowship_id: 'f1',
               cohort_label: 'Cohort 1',
               status: 'bogus',
-              available_seats: 'abc',
+              available_seats: '',
               available_tracks: [],
             },
           }),
@@ -935,8 +935,8 @@ describe('functions/api/fellowships.js', () => {
         }),
         env: ENV,
       });
-      expect(res2.status).toBe(200);
-      expect(captured.payload).toEqual({ application_deadline: null });
+      expect(res2.status).toBe(400);
+      expect((await res2.json()).error).toBe('invalid_status');
     });
 
     it('returns 500 on update_cohort DB error', async () => {

@@ -30,6 +30,7 @@ const NetworkSection = lazy(() => import('./features/network/components/NetworkS
 const NetworkAdminDashboard = lazy(() => import('./features/network/components/admin/NetworkAdminDashboard').then(m => ({ default: m.NetworkAdminDashboard })));
 const AssetsExplorerPage = lazy(() => import('./features/assets/AssetsExplorerPage').then(m => ({ default: m.AssetsExplorerPage })));
 const FellowsPage = lazy(() => import('./features/people/FellowsPage').then(m => ({ default: m.FellowsPage })));
+const FellowshipProgramsSection = lazy(() => import('./features/fellowships/FellowshipProgramsSection').then(m => ({ default: m.FellowshipProgramsSection })));
 
 const ROUTE_ALIASES = {
   // Public Pages
@@ -37,6 +38,8 @@ const ROUTE_ALIASES = {
   'home': ['/home', '/newhome', '/index', '/main', '/', '/footer', '/contact'],
   'about': ['/about', '/about-us', '/info', '/who-we-are'],
   'fellows': ['/fellows', '/alumni', '/our-fellows'],
+  'fellowships': ['/fellowships', '/programs/fellowships'],
+  'admin-fellowships': ['/admin/fellowships'],
   'auth': ['/login', '/auth', '/signin', '/register', '/signup'],
   'join': ['/join', '/apply', '/membership', '/register-network'],
   'profile': ['/profile', '/account', '/me', '/settings'],
@@ -523,6 +526,12 @@ export function AppRouter({ currentView, setCurrentView, lang, setOpenedModal, n
     
     if (currentView === 'verify') return <CertificateVerificationPage lang={lang} certId={window.location.pathname.split('/').pop()} />;
     if (currentView === 'fellows') return <FellowsPage lang={lang} />;
+    if (currentView === 'fellowships') return <FellowshipProgramsSection lang={lang} />;
+    if (currentView === 'admin-fellowships') return (
+      <ProtectedRoute permission={['manage:fellowships', 'manage:disciplines']} lang={lang} onNavigate={simpleNav}>
+        <FellowshipProgramsSection lang={lang} />
+      </ProtectedRoute>
+    );
     
     if (currentView === 'loading') return <LoadingViewerPage lang={lang} />;
     if (currentView === 'assets') return <AssetsExplorerPage lang={lang} onNavigate={simpleNav} />;

@@ -4,18 +4,22 @@
 //   PATCH  { action: 'update_fellowship' | 'update_cohort' | 'update_discipline', id, ... }
 //   DELETE ?type=course_requirement&id=<uuid>
 import {
-  json, adminClient, getCaller, hasNetworkPermission, readJson,
+  json, options, adminClient, getCaller, hasNetworkPermission, readJson,
 } from '../_lib/network.js';
-
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, content-type',
-  'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-};
 
 const FELLOWSHIP_TYPES = ['multidisciplinary', 'discipline_specific', 'thematic'];
 const COHORT_STATUSES = ['draft', 'upcoming', 'open', 'active', 'completed', 'archived'];
 const REQUIREMENT_TYPES = ['general_required', 'discipline_required', 'elective', 'fellowship_only'];
+const ALLOWED_TRACKS = ['research', 'health_education'];
+
+function mapPgError(error) {
+  if (!error) return null;
+  if (error.code === 'PGRST116') return json({ error: 'not_found' }, 404);
+  if (error.code === '23505') return json({ error: 'conflict' }, 409);
+  if (error.code === '23503') return json({ error: 'invalid_reference' }, 404);
+  if (error.code === '22P02') return json({ error: 'invalid_input' }, 400);
+  return null;
+}
 
 function slugify(value) {
   return String(value ?? '')
@@ -41,7 +45,7 @@ async function authorize(request, env, permKey) {
 }
 
 export async function onRequestOptions() {
-  return new Response(null, { status: 204, headers: CORS_HEADERS });
+  return options();
 }
 
 export async function onRequestGet({ request, env }) {
@@ -108,57 +112,42 @@ export async function onRequestGet({ request, env }) {
 
 export async function onRequestPost({ request, env }) {
   try {
-    const auth = await authorize(request, env, 'manage:fellowships');
-    const body = await readJson(request);
-    if (!auth || auth.response) {
-      // Allow discipline creation only for callers with manage:disciplines
-      if (body && typeof body === 'object' && body.action === 'create_discipline') {
-        const discAuth = await authorize(request, env, 'manage:disciplines');
-        if (discAuth.response) return discAuth.response;
-        const name_ar = cleanText(body.name_ar, 120);
-        const name_en = cleanText(body.name_en, 120);
-        const slug = slugify(body.slug || name_en || name_ar);
-        if (!name_ar || !name_en || !slug) return json({ error: 'discipline_fields_required' }, 400);
-        const { data, error } = await discAuth.sb
-          .from('disciplines')
-          .insert({
-            slug,
-            name_ar,
-            name_en,
-            sort_order: Number.isFinite(Number(body.sort_order)) ? Number(body.sort_order) : 0,
-          })
-          .select()
-          .single();
-        if (error) throw error;
-        return json({ discipline: data }, 201);
-      }
-      return auth.response;
-    }
+    const user = await getCaller(request, env);
+    if (!user) return json({ error: 'unauthorized' }, 401);
+    const sb = adminClient(env);
 
+    const body = await readJson(request);
     if (!body || typeof body !== 'object') return json({ error: 'invalid_json' }, 400);
 
     if (body.action === 'create_discipline') {
-      const discAuth = await authorize(request, env, 'manage:disciplines');
-      if (discAuth.response) return discAuth.response;
-      const name_ar = cleanText(body.name_ar, 120);
-      const name_en = cleanText(body.name_en, 120);
+      if (!(await hasNetworkPermission(sb, user.id, 'manage:disciplines'))) {
+        return json({ error: 'forbidden' }, 403);
+      }
+      const name_ar = typeof body.name_ar === 'string' ? cleanText(body.name_ar, 120) : '';
+      const name_en = typeof body.name_en === 'string' ? cleanText(body.name_en, 120) : '';
       const slug = slugify(body.slug || name_en || name_ar);
       if (!name_ar || !name_en || !slug) return json({ error: 'discipline_fields_required' }, 400);
-      const { data, error } = await discAuth.sb
+      const { data, error } = await sb
         .from('disciplines')
         .insert({
           slug,
           name_ar,
           name_en,
-          sort_order: Number.isFinite(Number(body.sort_order)) ? Number(body.sort_order) : 0,
+          sort_order: Number.isFinite(Number(body.sort_order)) ? Math.trunc(Number(body.sort_order)) : 0,
         })
         .select()
         .single();
-      if (error) throw error;
+      if (error) {
+        const mapped = mapPgError(error);
+        if (mapped) return mapped;
+        throw error;
+      }
       return json({ discipline: data }, 201);
     }
 
-    const { user, sb } = auth;
+    if (!(await hasNetworkPermission(sb, user.id, 'manage:fellowships'))) {
+      return json({ error: 'forbidden' }, 403);
+    }
 
     if (body.action === 'create_fellowship') {
       const name_ar = cleanText(body.name_ar, 200);
@@ -202,7 +191,11 @@ export async function onRequestPost({ request, env }) {
         })
         .select()
         .single();
-      if (error) throw error;
+      if (error) {
+        const mapped = mapPgError(error);
+        if (mapped) return mapped;
+        throw error;
+      }
       return json({ fellowship: data }, 201);
     }
 
@@ -213,9 +206,12 @@ export async function onRequestPost({ request, env }) {
       const status = COHORT_STATUSES.includes(body.status) ? body.status : 'draft';
       const rawSeats = body.available_seats;
       let available_seats = null;
-      if (rawSeats !== '' && rawSeats !== null && rawSeats !== undefined && Number.isFinite(Number(rawSeats))) {
-        available_seats = Number(rawSeats);
-        if (available_seats < 0) return json({ error: 'invalid_available_seats' }, 400);
+      if (rawSeats !== '' && rawSeats !== null && rawSeats !== undefined) {
+        const parsedSeats = Number(rawSeats);
+        if (!Number.isInteger(parsedSeats) || parsedSeats < 0) {
+          return json({ error: 'invalid_available_seats' }, 400);
+        }
+        available_seats = parsedSeats;
       }
       const { data, error } = await sb
         .from('fellowship_cohorts')
@@ -354,26 +350,53 @@ export async function onRequestPatch({ request, env }) {
 
     if (body.action === 'update_cohort') {
       const updates = {};
-      if (body.status !== undefined && COHORT_STATUSES.includes(body.status)) updates.status = body.status;
+      if (body.status !== undefined) {
+        if (!COHORT_STATUSES.includes(body.status)) return json({ error: 'invalid_status' }, 400);
+        updates.status = body.status;
+      }
       if (body.cohort_label !== undefined) {
         const label = cleanText(body.cohort_label, 60);
         if (!label) return json({ error: 'cohort_label_required' }, 400);
         updates.cohort_label = label;
       }
-      if (
-        body.available_seats !== undefined &&
-        body.available_seats !== null &&
-        body.available_seats !== '' &&
-        Number.isFinite(Number(body.available_seats))
-      ) {
-        const seats = Number(body.available_seats);
-        if (seats < 0) return json({ error: 'invalid_available_seats' }, 400);
-        updates.available_seats = seats;
+      if (body.name_ar !== undefined) updates.name_ar = cleanText(body.name_ar, 200);
+      if (body.name_en !== undefined) updates.name_en = cleanText(body.name_en, 200);
+      if (body.available_seats !== undefined) {
+        if (body.available_seats === null || body.available_seats === '') {
+          updates.available_seats = null;
+        } else {
+          const seats = Number(body.available_seats);
+          if (!Number.isInteger(seats) || seats < 0) {
+            return json({ error: 'invalid_available_seats' }, 400);
+          }
+          updates.available_seats = seats;
+        }
       }
+      if (body.application_open_at !== undefined) updates.application_open_at = body.application_open_at || null;
       if (body.application_deadline !== undefined) updates.application_deadline = body.application_deadline || null;
+      if (body.start_date !== undefined) updates.start_date = body.start_date || null;
+      if (body.end_date !== undefined) updates.end_date = body.end_date || null;
+      if (body.track_deadline_at !== undefined) updates.track_deadline_at = body.track_deadline_at || null;
+      if (body.available_tracks !== undefined) {
+        if (!Array.isArray(body.available_tracks)) return json({ error: 'invalid_tracks' }, 400);
+        const tracks = body.available_tracks.filter((t) => ALLOWED_TRACKS.includes(t));
+        if (tracks.length === 0) return json({ error: 'invalid_tracks' }, 400);
+        updates.available_tracks = tracks;
+      }
+      if (body.application_schema !== undefined) {
+        if (!Array.isArray(body.application_schema)) return json({ error: 'invalid_application_schema' }, 400);
+        updates.application_schema = body.application_schema;
+      }
+      if (body.completion_rules !== undefined) {
+        if (!body.completion_rules || typeof body.completion_rules !== 'object' || Array.isArray(body.completion_rules)) {
+          return json({ error: 'invalid_completion_rules' }, 400);
+        }
+        updates.completion_rules = body.completion_rules;
+      }
       const { data, error } = await sb.from('fellowship_cohorts').update(updates).eq('id', body.id).select().single();
       if (error) {
-        if (error.code === 'PGRST116') return json({ error: 'not_found' }, 404);
+        const mapped = mapPgError(error);
+        if (mapped) return mapped;
         throw error;
       }
       return json({ cohort: data });

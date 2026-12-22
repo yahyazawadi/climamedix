@@ -105,8 +105,31 @@ const USER_UPLOAD_FOLDERS = new Set([
   'uploads',
 ]);
 
+async function hasExplicitPermission(sb, userId, permKey) {
+  if (!userId) return false;
+  const { data: perm, error: permErr } = await sb
+    .from('permissions')
+    .select('id')
+    .eq('perm_key', permKey)
+    .maybeSingle();
+  if (permErr || !perm?.id) return false;
+
+  const { data: grant, error: grantErr } = await sb
+    .from('user_permissions')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('permission_id', perm.id)
+    .eq('is_granted', true)
+    .is('resource_type', null)
+    .is('resource_id', null)
+    .maybeSingle();
+  if (grantErr) return false;
+  return Boolean(grant?.id);
+}
+
 async function isAuthorizedForFolder(sb, userId, folder) {
   const top = folder.split('/')[0].toLowerCase();
+  if (top === 'site-content') return hasExplicitPermission(sb, userId, 'edit:site_content');
   if (top === 'people') return hasNetworkPermission(sb, userId, 'manage:people');
   if (
     top === 'videos' ||

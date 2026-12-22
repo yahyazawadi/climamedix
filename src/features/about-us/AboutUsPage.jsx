@@ -6,6 +6,7 @@ import iconCommunity from '../../assets/icons/icon_community.svg';
 import aboutBg from '../../assets/about_bg.webp';
 import { translations } from '../../i18n/translations';
 import { PeopleSection } from '../people/PeopleSection';
+import { EditableText } from '../site-content/EditableContent';
 
 export function AboutUsPage({ onJoinClick, lang }) {
   const t = translations[lang] || translations.ar;
@@ -24,7 +25,13 @@ export function AboutUsPage({ onJoinClick, lang }) {
           <div className="au-card">
             <h2 className="au-heading">{t.ourVision}</h2>
             <p className="au-body">
-              {t.visionText}
+              <EditableText
+                contentKey="about.vision.text"
+                lang={lang}
+                fallbackAr={translations.ar.visionText}
+                fallbackEn={translations.en.visionText}
+                label={lang === 'ar' ? 'نص الرؤية' : 'Vision Text'}
+              />
             </p>
           </div>
         </div>
@@ -36,7 +43,13 @@ export function AboutUsPage({ onJoinClick, lang }) {
           <div className="au-card">
             <h2 className="au-heading">{t.ourMission}</h2>
             <p className="au-body">
-              {t.missionText}
+              <EditableText
+                contentKey="about.mission.text"
+                lang={lang}
+                fallbackAr={translations.ar.missionText}
+                fallbackEn={translations.en.missionText}
+                label={lang === 'ar' ? 'نص المهمة' : 'Mission Text'}
+              />
             </p>
           </div>
         </div>

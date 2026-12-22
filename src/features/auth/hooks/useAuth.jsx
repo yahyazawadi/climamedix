@@ -76,7 +76,9 @@ export const ALL_SYSTEM_PERMISSIONS = [
   'review:network_content',  // Network Content Editor
   'manage:people',           // Team & Fellows/Alumni Editor
   'manage:disciplines',      // Dynamic Healthcare Disciplines
-  'manage:fellowships'       // Fellowships & Cohorts Manager
+  'manage:fellowships',      // Fellowships & Cohorts Manager
+  // Inline Site Content Editor — strictly decoupled, NEVER added to ROLE_PERMISSIONS.
+  'edit:site_content'
 ];
 
 export function evaluatePermission(perm, role, custom_permissions = [], disabledPermissions = []) {

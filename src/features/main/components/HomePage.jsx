@@ -7,6 +7,7 @@ import { translations } from '../../../i18n/translations'
 import { CalendarSidebarWidget } from '../../events/components/CalendarSidebarWidget'
 import { DynamicHomeSlider } from './DynamicHomeSlider'
 import { ArabWorldMapSVG } from './ArabWorldMapSVG'
+import { EditableImage } from '../../site-content/EditableContent'
 import doctorImg from '../../../assets/bg_3.webp'
 import whiteLogo from '../../../assets/footer_logo.svg'
 import whiteLogoEn from '../../../assets/logo_en_white.webp'
@@ -113,7 +114,14 @@ export function HomePage({ lang, setCurrentView, setOpenedModal, onNavigate }) {
               
               {/* Left Side: Doctor Image Circle */}
               <div className="figma-hero-doctor-wrap">
-                <img src={doctorImg} className="figma-hero-doctor-img" alt="ممارس صحي" />
+                <EditableImage
+                  contentKey="home.hero.doctor_image"
+                  lang={lang}
+                  fallbackSrc={doctorImg}
+                  className="figma-hero-doctor-img"
+                  alt="ممارس صحي"
+                  label={lang === 'ar' ? 'صورة الواجهة الرئيسية' : 'Homepage Hero Image'}
+                />
               </div>
               
               {/* Right Side: Text Column */}

@@ -124,33 +124,7 @@ export function AboutUsPage({ onJoinClick, lang }) {
         <div className="au-container">
           <div className="au-card">
             <h2 className="au-heading">{t.ourPartnerships}</h2>
-            <p className="au-body">
-              {lang === 'ar'
-                ? 'نعمل بالتعاون مع مؤسسات بحثية، جامعات، ومنظمات عالمية لدعم الأبحاث المتخصصة في الصحة البيئية. هذه الشراكات تتيح لنا تنفيذ دراسات موسعة، وتبادل الخبرات بين الباحثين، والمشاركة في المؤتمرات العلمية.'
-                : 'We work in cooperation with research institutions, universities, and global organizations to support specialized research in environmental health. These partnerships allow us to conduct extensive studies, exchange expertise, and participate in scientific conferences.'}
-            </p>
-            <ul className="au-checklist">
-              <li>
-                {lang === 'ar'
-                  ? 'للمؤسسات والجامعات والمنظمات الراغبة في بناء شراكة بحثية أو مجتمعية معنا، يمكنكم التواصل معنا مباشرة.'
-                  : 'For institutions, universities, and organizations interested in building a research or community partnership with us, please reach out directly.'}
-              </li>
-              <li>
-                {lang === 'ar'
-                  ? 'إذا كنت مهتماً بالبحث العلمي في مجال الصحة والتغير المناخي، يمكنك الانضمام إلى فريق ClimaMedix البحثي.'
-                  : 'If you are interested in scientific research in health and climate change, you can join the ClimaMedix research team.'}
-              </li>
-              <li>
-                {lang === 'ar'
-                  ? 'نحن نبحث عن باحثين وعلميين مهتمين بتطوير حلول علمية لمشاكل الصحة البيئية.'
-                  : 'We look for researchers and scientists interested in developing scientific solutions to environmental health issues.'}
-              </li>
-              <li>
-                {lang === 'ar'
-                  ? 'شارك في أبحاثنا وكن جزءاً من فريق يقود التغيير العلمي نحو مستقبل صحي مستدام.'
-                  : 'Participate in our research and be part of a team leading scientific change towards a healthy, sustainable future.'}
-              </li>
-            </ul>
+            {/* Partner logos and names will be rendered here once added */}
             <div className="au-btn-actions">
               <a
                 className="au-btn-secondary"

@@ -66,8 +66,8 @@ export function FellowsPage({ lang, onNavigate }) {
             </h2>
             <p className="au-body" style={{ marginBottom: '20px' }}>
               {isAr
-                ? 'تعرفوا على المشاركين والخريجين في زمالات كلايما ميدكس من مختلف التخصصات الصحية.'
-                : 'Meet the healthcare professionals and researchers who are part of ClimaMedix fellowships and alumni cohorts.'}
+                ? 'تعرفوا على خريجي زمالات كلايما ميدكس من مختلف التخصصات الصحية.'
+                : 'Meet the graduates and alumni of ClimaMedix fellowships across healthcare disciplines.'}
             </p>
 
             {cohorts.length > 0 && (

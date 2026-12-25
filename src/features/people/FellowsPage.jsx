@@ -62,7 +62,7 @@ export function FellowsPage({ lang, onNavigate }) {
         <div className="au-container">
           <div className="au-card">
             <h2 className="au-heading" style={{ marginBottom: '10px' }}>
-              {isAr ? 'زملاء وخريجو كلايما ميدكس' : 'Our Fellows & Alumni'}
+              {isAr ? 'زملاء زمالة كلايماميدكس VSCHEF 2026' : 'ClimaMedix VSCHEF 2026 Fellows'}
             </h2>
             <p className="au-body" style={{ marginBottom: '20px' }}>
               {isAr

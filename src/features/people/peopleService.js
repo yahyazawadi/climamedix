@@ -9,7 +9,7 @@ async function authHeaders() {
 }
 
 export async function fetchPeople({ kind = 'all', includeHidden = false } = {}) {
-  const params = new URLSearchParams({ kind });
+  const params = new URLSearchParams({ kind, _t: String(Date.now()) });
   if (includeHidden) params.set('includeHidden', 'true');
 
   const headers = includeHidden ? await authHeaders() : {};

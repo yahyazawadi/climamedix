@@ -84,7 +84,9 @@ export async function onRequestGet({ request, env }) {
       headers: {
         ...CORS_HEADERS,
         'Content-Type': 'application/json',
-        'Cache-Control': 'no-store, no-cache, must-revalidate',
+        'Cache-Control': 'no-store, no-cache, must-revalidate, private',
+        'Pragma': 'no-cache',
+        'X-Accel-Expires': '0',
       },
     });
   } catch (err) {

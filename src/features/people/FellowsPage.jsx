@@ -96,6 +96,10 @@ export function FellowsPage({ lang, onNavigate }) {
               kind="fellow"
               lang={lang}
               cohortFilter={selectedCohort}
+              onPeopleChange={(list) => {
+                const unique = Array.from(new Set(list.map((p) => p.cohort).filter(Boolean)));
+                setCohorts(unique);
+              }}
               emptyText={
                 isAr
                   ? 'سيتم نشر ملفات زملاء دفعة 2026 قريباً.'

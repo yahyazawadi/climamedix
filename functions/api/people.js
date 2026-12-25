@@ -79,7 +79,14 @@ export async function onRequestGet({ request, env }) {
 
     const { data, error } = await query;
     if (error) throw error;
-    return json({ people: data || [] });
+    return new Response(JSON.stringify({ people: data || [] }), {
+      status: 200,
+      headers: {
+        ...CORS_HEADERS,
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-store, no-cache, must-revalidate',
+      },
+    });
   } catch (err) {
     console.error('people API error:', err);
     return json({ error: 'server_error' }, 500);

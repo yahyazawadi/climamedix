@@ -3,7 +3,7 @@ import { fetchPeople } from './peopleService';
 import { PeopleManagerModal } from './PeopleManagerModal';
 import { useAuth } from '../auth/hooks/useAuth';
 
-export function PeopleSection({ kind, lang, cohortFilter = 'all', title, emptyText }) {
+export function PeopleSection({ kind, lang, cohortFilter = 'all', title, emptyText, onPeopleChange }) {
   const isAr = lang === 'ar';
   const { hasPermission } = useAuth();
   const canManage = typeof hasPermission === 'function' && hasPermission('manage:people');
@@ -13,22 +13,24 @@ export function PeopleSection({ kind, lang, cohortFilter = 'all', title, emptyTe
   const [loadError, setLoadError] = useState('');
   const [managerOpen, setManagerOpen] = useState(false);
 
-  const load = async () => {
-    setLoading(true);
+  const load = async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     setLoadError('');
     try {
       const list = await fetchPeople({ kind });
-      setPeople(list);
+      const safeList = Array.isArray(list) ? list : [];
+      setPeople(safeList);
+      if (typeof onPeopleChange === 'function') onPeopleChange(safeList);
     } catch (err) {
       console.error('Error loading people:', err);
-      setPeople([]);
+      if (!silent) setPeople([]);
       setLoadError(
         isAr
           ? 'حدث خطأ أثناء تحميل القائمة.'
           : 'Failed to load directory entries.'
       );
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -178,7 +180,7 @@ export function PeopleSection({ kind, lang, cohortFilter = 'all', title, emptyTe
           kind={kind}
           lang={lang}
           onClose={() => setManagerOpen(false)}
-          onSaved={load}
+          onSaved={() => load({ silent: true })}
         />
       )}
     </div>

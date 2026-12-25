@@ -13,7 +13,10 @@ export async function fetchPeople({ kind = 'all', includeHidden = false } = {}) 
   if (includeHidden) params.set('includeHidden', 'true');
 
   const headers = includeHidden ? await authHeaders() : {};
-  const res = await fetch(`/api/people?${params.toString()}`, { headers });
+  const res = await fetch(`/api/people?${params.toString()}`, {
+    headers,
+    cache: 'no-store',
+  });
   if (!res.ok) {
     // Graceful fallback to direct Supabase public read when local Vite dev
     // is running without Cloudflare Pages Functions.

@@ -39,6 +39,7 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
   const [uploading, setUploading] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
   const [form, setForm] = useState(() => EMPTY_FORM(kind));
   const fileInputRef = useRef(null);
 
@@ -81,20 +82,24 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
 
   const loadReqIdRef = useRef(0);
 
-  const loadAll = async () => {
+  const loadAll = async ({ silent = false } = {}) => {
     const reqId = ++loadReqIdRef.current;
-    setLoading(true);
-    setError('');
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const list = await fetchPeople({ kind, includeHidden: true });
       if (loadReqIdRef.current !== reqId) return;
       setItems(Array.isArray(list) ? list : []);
     } catch (e) {
       if (loadReqIdRef.current !== reqId) return;
-      setError(e?.message || 'Error loading list');
-      setItems([]);
+      if (!silent) {
+        setError(e?.message || 'Error loading list');
+        setItems([]);
+      }
     } finally {
-      if (loadReqIdRef.current === reqId) setLoading(false);
+      if (!silent && loadReqIdRef.current === reqId) setLoading(false);
     }
   };
 
@@ -111,16 +116,24 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
     }
     setSaving(true);
     setError('');
+    setSuccessMsg('');
     try {
-      if (form.id) {
-        await updatePerson(form);
-      } else {
-        await createPerson(form);
+      const isEdit = Boolean(form.id);
+      const saved = isEdit ? await updatePerson(form) : await createPerson(form);
+      if (saved && saved.id) {
+        setItems((prev) => (isEdit
+          ? prev.map((item) => (item.id === saved.id ? saved : item))
+          : [saved, ...prev.filter((item) => item.id !== saved.id)]));
       }
       setForm(EMPTY_FORM(kind));
       if (fileInputRef.current) fileInputRef.current.value = '';
-      await loadAll();
+      setSuccessMsg(
+        isEdit
+          ? (isAr ? 'تم حفظ التعديلات بنجاح.' : 'Changes saved successfully.')
+          : (isAr ? 'تمت الإضافة بنجاح وتظهر الآن في القائمة.' : 'Added successfully and now visible in the list.')
+      );
       if (onSaved) onSaved();
+      loadAll({ silent: true }).catch(() => {});
     } catch (err) {
       setError(err?.message || 'Save failed');
     } finally {
@@ -132,10 +145,14 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
     if (busyId) return;
     setBusyId(item.id);
     setError('');
+    setSuccessMsg('');
     try {
-      await updatePerson({ id: item.id, is_visible: !item.is_visible });
-      await loadAll();
+      const updated = await updatePerson({ id: item.id, is_visible: !item.is_visible });
+      if (updated && updated.id) {
+        setItems((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+      }
       if (onSaved) onSaved();
+      loadAll({ silent: true }).catch(() => {});
     } catch (err) {
       setError(err?.message || 'Update failed');
     } finally {
@@ -151,11 +168,13 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
     }
     setBusyId(id);
     setError('');
+    setSuccessMsg('');
     try {
       await deletePerson(id);
+      setItems((prev) => prev.filter((x) => x.id !== id));
       if (form.id === id) setForm(EMPTY_FORM(kind));
-      await loadAll();
       if (onSaved) onSaved();
+      loadAll({ silent: true }).catch(() => {});
     } catch (err) {
       setError(err?.message || 'Delete failed');
     } finally {
@@ -218,6 +237,12 @@ export function PeopleManagerModal({ kind, lang, onClose, onSaved }) {
             {isAr ? 'إغلاق' : 'Close'}
           </button>
         </div>
+
+        {successMsg && (
+          <div role="status" style={{ background: '#dcfce7', color: '#166534', padding: '10px 14px', borderRadius: '10px', marginBottom: '14px', fontSize: '14px', fontWeight: 600 }}>
+            {successMsg}
+          </div>
+        )}
 
         {error && (
           <div style={{ background: '#fee2e2', color: '#991b1b', padding: '10px 14px', borderRadius: '10px', marginBottom: '14px', fontSize: '14px' }}>

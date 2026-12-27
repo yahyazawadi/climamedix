@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'preact/hooks';
 import { useAuth } from '../auth/hooks/useAuth';
+import { uploadFileToR2 } from '../../utils/s3Client';
 import { fetchFellowships, fellowshipAction } from './fellowshipsService';
 
 const TYPE_LABELS = {
@@ -31,7 +32,9 @@ export function FellowshipProgramsSection({ lang, embedded = false }) {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
-  const [newF, setNewF] = useState({ name_ar: '', name_en: '', type: 'multidisciplinary', description_ar: '', description_en: '', is_published: true });
+  const [newF, setNewF] = useState({ name_ar: '', name_en: '', type: 'multidisciplinary', description_ar: '', description_en: '', cover_url: '', is_published: true });
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const coverInputRef = useRef(null);
   const [newC, setNewC] = useState({ fellowship_id: '', cohort_label: '2027', status: 'upcoming', available_seats: '' });
   const [newD, setNewD] = useState({ name_ar: '', name_en: '' });
 
@@ -65,11 +68,34 @@ export function FellowshipProgramsSection({ lang, embedded = false }) {
     setMsg('');
     try {
       await fellowshipAction('POST', { action: 'create_fellowship', ...newF });
-      setNewF({ name_ar: '', name_en: '', type: 'multidisciplinary', description_ar: '', description_en: '', is_published: true });
+      setNewF({ name_ar: '', name_en: '', type: 'multidisciplinary', description_ar: '', description_en: '', cover_url: '', is_published: true });
+      if (coverInputRef.current) coverInputRef.current.value = '';
       setMsg(isAr ? 'تم إنشاء الزمالة بنجاح.' : 'Fellowship created.');
       await load();
     } catch (error) {
       setErr(error.message);
+    }
+  };
+
+  const handleCoverUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
+    if (!allowed.includes(String(file.type || '').toLowerCase())) {
+      setErr(isAr ? 'الرجاء اختيار صورة فقط (JPG, PNG, WebP, GIF, AVIF)' : 'Please choose a JPG, PNG, WebP, GIF, or AVIF image');
+      if (coverInputRef.current) coverInputRef.current.value = '';
+      return;
+    }
+    setUploadingCover(true);
+    setErr('');
+    try {
+      const url = await uploadFileToR2(file, 'site-content');
+      if (url) setNewF((p) => ({ ...p, cover_url: url }));
+    } catch (error) {
+      setErr(error?.message || (isAr ? 'فشل رفع الصورة' : 'Cover upload failed'));
+    } finally {
+      setUploadingCover(false);
+      if (coverInputRef.current) coverInputRef.current.value = '';
     }
   };
 
@@ -196,7 +222,22 @@ export function FellowshipProgramsSection({ lang, embedded = false }) {
                   <option value="discipline_specific">{isAr ? 'تخصصي' : 'Discipline-Specific'}</option>
                   <option value="thematic">{isAr ? 'موضوعي' : 'Thematic'}</option>
                 </select>
-                <button type="submit" style={btn}>{isAr ? 'إضافة زمالة' : 'Add Fellowship'}</button>
+                <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <input ref={coverInputRef} type="file" accept="image/*" onChange={handleCoverUpload} style={{ display: 'none' }} />
+                  <button type="button" disabled={uploadingCover} onClick={() => coverInputRef.current?.click()} style={{ ...btn, background: '#0b2849' }}>
+                    {uploadingCover ? (isAr ? 'جاري رفع الصورة...' : 'Uploading...') : (isAr ? '+ صورة إعلان الزمالة' : '+ Announcement Image')}
+                  </button>
+                  <input
+                    style={{ ...inp, flex: 1, minWidth: '180px' }}
+                    placeholder={isAr ? 'أو الصق رابط صورة (اختياري): https://...' : 'Or paste image URL (optional): https://...'}
+                    value={newF.cover_url}
+                    onInput={(e) => setNewF((p) => ({ ...p, cover_url: e.target.value }))}
+                  />
+                  {newF.cover_url && (
+                    <img src={newF.cover_url} alt="" style={{ width: '48px', height: '32px', objectFit: 'cover', borderRadius: '6px', border: '1px solid #cbd5e1' }} />
+                  )}
+                </div>
+                <button type="submit" disabled={uploadingCover} style={btn}>{isAr ? 'إضافة زمالة' : 'Add Fellowship'}</button>
               </form>
 
               {fellowships.length > 0 && (
@@ -234,7 +275,16 @@ export function FellowshipProgramsSection({ lang, embedded = false }) {
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               {fellowships.map((f) => (
-                <div key={f.id} style={{ border: '1px solid rgba(11,40,73,0.08)', borderRadius: '14px', padding: '18px 20px', background: embedded ? '#f8fafc' : '#fff', transition: 'border-color 0.2s ease' }}>
+                <div key={f.id} style={{ border: '1px solid rgba(11,40,73,0.08)', borderRadius: '14px', overflow: 'hidden', background: embedded ? '#f8fafc' : '#fff', transition: 'border-color 0.2s ease' }}>
+                  {f.cover_url && (
+                    <img
+                      src={f.cover_url}
+                      alt={isAr ? (f.name_ar || f.name_en) : (f.name_en || f.name_ar)}
+                      loading="lazy"
+                      style={{ width: '100%', maxHeight: '240px', objectFit: 'cover', display: 'block' }}
+                    />
+                  )}
+                  <div style={{ padding: '18px 20px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#0b2849' }}>
                       {isAr ? (f.name_ar || f.name_en) : (f.name_en || f.name_ar)}
@@ -278,6 +328,7 @@ export function FellowshipProgramsSection({ lang, embedded = false }) {
                       })}
                     </div>
                   )}
+                  </div>
                 </div>
               ))}
             </div>

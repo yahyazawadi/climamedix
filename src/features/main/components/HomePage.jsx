@@ -7,7 +7,8 @@ import { translations } from '../../../i18n/translations'
 import { CalendarSidebarWidget } from '../../events/components/CalendarSidebarWidget'
 import { DynamicHomeSlider } from './DynamicHomeSlider'
 import { ArabWorldMapSVG } from './ArabWorldMapSVG'
-import { EditableImage } from '../../site-content/EditableContent'
+import { EditableHeroSlideshow } from '../../site-content/EditableHeroSlideshow'
+import { PeopleSection } from '../../people/PeopleSection'
 import doctorImg from '../../../assets/bg_3.webp'
 import whiteLogo from '../../../assets/footer_logo.svg'
 import whiteLogoEn from '../../../assets/logo_en_white.webp'
@@ -101,6 +102,7 @@ export function HomePage({ lang, setCurrentView, setOpenedModal, onNavigate }) {
     'upcoming',
     'community',
     'about',
+    'team',
     'newsletter'
   ];
 
@@ -112,15 +114,13 @@ export function HomePage({ lang, setCurrentView, setOpenedModal, onNavigate }) {
             {/* Frame 43 */}
             <div className="figma-frame-43">
               
-              {/* Left Side: Doctor Image Circle */}
+              {/* Left Side: Doctor Image Circle Slideshow */}
               <div className="figma-hero-doctor-wrap">
-                <EditableImage
-                  contentKey="home.hero.doctor_image"
+                <EditableHeroSlideshow
                   lang={lang}
                   fallbackSrc={doctorImg}
                   className="figma-hero-doctor-img"
                   alt="ممارس صحي"
-                  label={lang === 'ar' ? 'صورة الواجهة الرئيسية' : 'Homepage Hero Image'}
                 />
               </div>
               
@@ -255,6 +255,18 @@ export function HomePage({ lang, setCurrentView, setOpenedModal, onNavigate }) {
                 {lang === 'ar' ? 'تصفح جميع الأبحاث' : 'Browse All Research'}
               </Button>
             </div>
+          </div>
+        </section>
+      );
+      case 'team': return (
+        <section key="team" id="team" className="figma-training-section" style={{ position: 'relative', zIndex: 5 }}>
+          <div className="figma-section-container">
+            <PeopleSection
+              kind="team"
+              lang={lang}
+              title={lang === 'ar' ? 'فريقنا' : 'Our Team'}
+              emptyText={lang === 'ar' ? 'سيتم إضافة أعضاء الفريق قريباً.' : 'Team members will be added soon.'}
+            />
           </div>
         </section>
       );

@@ -224,7 +224,7 @@ function AppContent() {
         lang={lang}
         toggleLanguage={toggleLanguage}
         onNavigate={navigate}
-        onJoinClick={() => navigate('join')} 
+        onJoinClick={() => navigate('network-membership')} 
       />
             <AppRouter 
         currentView={currentView}
@@ -239,7 +239,7 @@ function AppContent() {
         currentView={currentView}
         user={user}
         onLogout={handleLogout}
-        onJoinClick={() => navigate('join')} 
+        onJoinClick={() => navigate('network-membership')} 
         onNavigate={navigate}
       />
     </div>

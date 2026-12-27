@@ -265,8 +265,8 @@ export function HomePage({ lang, setCurrentView, setOpenedModal, onNavigate }) {
             <p className="figma-cta-description">
               {lang === 'ar' ? 'نحن نخطط لإطلاق عدد من المشاريع البحثية الجديدة قريبًا. إذا كنت مهتمًا بالمشاركة، يمكنك التقديم عبر نموذج التسجيل أدناه.' : 'We plan to launch several new research projects soon. If you are interested in participating, you can apply via the registration form below.'}
             </p>
-            <Button variant="gradient" onClick={() => onNavigate('join')}>
-              {lang === 'ar' ? 'انضم لفريق البحث' : 'Join the Research Team'}
+            <Button variant="gradient" onClick={() => onNavigate('network-membership')}>
+              {lang === 'ar' ? 'الانضمام إلى المجتمع' : 'Join the Community'}
             </Button>
           </div>
         </section>
@@ -288,7 +288,7 @@ export function HomePage({ lang, setCurrentView, setOpenedModal, onNavigate }) {
             <ArabWorldMapSVG lang={lang} />
             
             <div style={{ textAlign: 'center', marginTop: '30px' }}>
-              <Button variant="gradient" style={{ padding: '14px 36px' }} onClick={() => onNavigate('join')}>
+              <Button variant="gradient" style={{ padding: '14px 36px' }} onClick={() => onNavigate('network')}>
                 {lang === 'ar' ? 'استعرض دليل السفراء والأعضاء' : 'Browse Network Directory'}
               </Button>
             </div>

@@ -417,7 +417,7 @@ export function AppRouter({ currentView, setCurrentView, lang, setOpenedModal, n
 
   const renderView = () => {
     if (currentView === 'home' || currentView === 'newhome' || currentView === 'debug') return <NewHomePage lang={lang} setCurrentView={setCurrentView} setOpenedModal={setOpenedModal} onNavigate={simpleNav} />;
-    if (currentView === 'about') return <AboutUsPage lang={lang} onJoinClick={() => navigate('join')} onNavigate={(view, sectionId) => navigate(view, sectionId)} />;
+    if (currentView === 'about') return <AboutUsPage lang={lang} onJoinClick={() => navigate('network-membership')} onNavigate={(view, sectionId) => navigate(view, sectionId)} />;
     if (currentView === 'auth') return (
       <AuthPage 
         lang={lang} 

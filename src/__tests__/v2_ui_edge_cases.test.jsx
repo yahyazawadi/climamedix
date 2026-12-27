@@ -509,7 +509,7 @@ describe('3. AboutUsPage partnership and join buttons', () => {
     const partnerLink = screen.getByRole('link', { name: 'تواصل للشراكات' });
     expect(partnerLink.getAttribute('href')).toContain('mailto:contact@climamedix.org');
 
-    const joinBtn = screen.getByRole('button', { name: 'انضم لفريق كلايماميدكس' });
+    const joinBtn = screen.getByRole('button', { name: 'الانضمام إلى المجتمع' });
     fireEvent.click(joinBtn);
     expect(onJoinClick).toHaveBeenCalledTimes(1);
   });
@@ -521,7 +521,7 @@ describe('3. AboutUsPage partnership and join buttons', () => {
     const partnerLink = screen.getByRole('link', { name: 'Partner With Us' });
     expect(partnerLink.getAttribute('href')).toContain('mailto:contact@climamedix.org');
 
-    const joinBtn = screen.getByRole('button', { name: 'Join the ClimaMedix Team' });
+    const joinBtn = screen.getByRole('button', { name: 'Join the Community' });
     fireEvent.click(joinBtn);
     expect(onJoinClick).toHaveBeenCalledTimes(1);
   });
